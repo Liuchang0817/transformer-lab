@@ -1,5 +1,6 @@
 import { PROMPT, MAX_NEW, WIDTH, LAYERS, HEADS, HEAD_WIDTH, VOCAB_SIZE, viewAttention, distribution, randomAt, choose } from './engine.js';
 import { GPT2Tokenizer, EOS } from './gpt2-tokenizer.js';
+import { modelJSON, hasCachedGPT2 } from './gpt2-cache.js';
 
 const byId = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -439,12 +440,11 @@ byId('stage-content').addEventListener('change', ({ target }) => {
 });
 
 let tokenizerPromise;
+let modelPersisted = false;
 function ensureTokenizer() {
   if (tokenizer) return Promise.resolve();
   if (!tokenizerPromise) tokenizerPromise = (async () => {
-    const data = await fetch(new URL('./gpt2/tokenizer.json', import.meta.url), { cache: 'force-cache' });
-    if (!data.ok) throw new Error(`分词器读取失败（HTTP ${data.status}）`);
-    tokenizer = new GPT2Tokenizer(await data.json());
+    tokenizer = new GPT2Tokenizer(await modelJSON(new URL('./gpt2/tokenizer.json', import.meta.url)));
     promptIds = tokenizer.encode(PROMPT);
     state.ids = promptIds.slice();
     state.row = Math.max(promptIds.length - 1, 0);
@@ -465,9 +465,12 @@ function status(message, fraction = null) {
 }
 
 function showProgress(progress) {
-  if (progress.phase === 'download') {
+  if (progress.phase === 'ready') {
+    modelPersisted = progress.persisted;
+  } else if (progress.phase === 'download' || progress.phase === 'restore') {
     const megabytes = amount => (amount / 1e6).toFixed(1);
-    status(`正在下载权重 · ${megabytes(progress.loaded)} / ${megabytes(progress.total)} MB`, progress.loaded / progress.total);
+    const action = progress.phase === 'restore' ? '正在读取本机缓存' : '正在下载并保存权重';
+    status(`${action} · ${megabytes(progress.loaded)} / ${megabytes(progress.total)} MB`, progress.loaded / progress.total);
   } else {
     status(`正在处理输入 · ${progress.done} / ${progress.total} 个 token`, progress.done / progress.total);
   }
@@ -515,7 +518,7 @@ async function prefill() {
   const artLabel = label(first[0].id);
   byId('art-next').textContent = artLabel.length <= 9 ? artLabel : artLabel.slice(0, 7) + '…';
   document.querySelectorAll('.art-bars i').forEach((bar, i) => { bar.style.height = `${Math.max(5, first[i].prob * 100)}%`; });
-  status('权重已加载。选择解码层和注意力头，或从控制台逐个生成 token。');
+  status(modelPersisted ? '模型已就绪并保存到本机，后续打开将自动恢复。' : '模型已就绪。浏览器未能保存完整缓存，下次打开可再次加载。');
 }
 
 async function loadModel() {
@@ -598,4 +601,6 @@ byId('sample-link').addEventListener('click', event => { event.preventDefault();
 
 drawHero();
 render();
-ensureTokenizer().catch(error => status(`${error.message}。点击「加载 GPT‑2」重试。`));
+ensureTokenizer().then(async () => {
+  if (await hasCachedGPT2()) await loadModel();
+}).catch(error => status(`${error.message}。点击「加载 GPT‑2」重试。`));
