@@ -51,7 +51,7 @@ function renderSource(lesson, question, escape) {
   </details>`;
 }
 
-function renderText(lesson, question, step, escape) {
+function renderText(lesson, question, step, escape, selected = 0) {
   const chars = [...question];
   const first = chars[0];
   const firstBytes = encoder.encode(first);
@@ -63,6 +63,7 @@ function renderText(lesson, question, step, escape) {
     explanation('连线从字节合成的 token 指向词表 ID，最下面按原顺序列出整个问题。', 'Token ID 是词表里的固定编号。下一页用同一排 ID 查词嵌入。'),
   ];
   const content = [caption('用户正文'), input];
+  if (step === 0 && lesson) content.push(caption(`真实分词预览 · ${lesson.tokens.length} 个 Token`), tokenList(lesson.tokens, selected, escape, { positions: true }));
   if (step >= 1) {
     const groups = step >= 2 && lesson ? lesson.tokens.flatMap(({ bytes }, i) => Array.from(bytes, () => i + 1)) : [];
     let offset = 0;
@@ -114,14 +115,12 @@ function renderEmbedding({ lesson, selected, step, rows, escape }) {
     explanation(`正文序号从 0 开始；聊天模板里，「${escape(label)}」的模型位置是 ${position}。图中两条线分别显示 ID 和位置的去向。`, '初始向量来自词嵌入。进入注意力时，RoPE 按模型位置旋转查询 Q 和键 K，把位置信息带进注意力计算。'),
     explanation(`整句的 ${tokens.length} 个 ID 各取一条 ${WIDTH} 维词嵌入，按原顺序排成 ${tokens.length} × ${WIDTH} 的初始表示。选任意 token 可查看对应向量。`, '这些向量直接送入第 1 层解码器。下一页会分别处理每个 token 的这条向量。', 'X[i] = E[token_id[i]]'),
   ];
-  if (step >= 1) {
-    content.push(`<div class="lesson-link-row reveal"><code class="id-chip">${id}</code>${arrow}<span class="table-chip">词嵌入表第 ${id} 行</span></div>`);
-  }
+  content.push(`<div class="lesson-link-row reveal"><code class="id-chip">${id}</code>${arrow}<span class="table-chip">词嵌入表第 ${id} 行</span></div>`);
   if (step >= 2) {
     content.push(`<div class="lesson-link-row lesson-position reveal" ${delay(2)}><span class="table-chip">正文序号 ${selected}</span>${arrow}<span class="table-chip">模型位置 ${position}</span>${arrow}<span class="table-chip">注意力内的 RoPE（Q / K）</span></div>`);
   }
-  if (step >= 1 && embedding) {
-    const name = step === 3 ? `初始向量 X[${position}]` : '查得的词嵌入';
+  if (embedding) {
+    const name = step === 3 ? `初始向量 X[${position}]` : step === 0 ? '已读取的词嵌入预览 · 前 4 个分量' : '查得的词嵌入';
     content.push(vector(embedding, name));
   }
   return [content.join(''), notes[step]];
@@ -183,7 +182,7 @@ export function renderLesson(options) {
     return `<button type="button" data-lesson-step="${number}"${number === step ? ' aria-current="step"' : ''}${number > step + 1 ? ' disabled' : ''}><span>${number}</span>${name}</button>`;
   }).join('')}</div>`;
   const waiting = '<p class="lesson-pending">正在读取千问分词器。</p>';
-  const [scene, notes] = stage === 0 ? renderText(lesson, question, step, escape) : !lesson ? [waiting, ''] : (stage === 1 ? renderEmbedding(options) : renderNorm(options));
+  const [scene, notes] = stage === 0 ? renderText(lesson, question, step, escape, options.selected) : !lesson ? [waiting, ''] : (stage === 1 ? renderEmbedding(options) : renderNorm(options));
   const firstPosition = lesson?.tokens[0].position;
   const pending = stage > 0 && !rows[firstPosition] ? `<div class="lesson-pending"><p>${loading ? '正在准备真实权重和中间值…' : '加载千问权重后即可查看这一页的实际数值。'}</p>${loading || options.workbench ? '' : '<button type="button" class="button quiet" data-load>加载 Qwen2.5</button>'}</div>` : '';
   if(options.workbench)return `<div class="workbench-visual lesson-visual" data-visual-stage="${stage}"><div class="subscene">${scene}${pending}</div><details class="inline-explanation"><summary>这一步为什么这样计算？</summary>${notes}</details></div>`;

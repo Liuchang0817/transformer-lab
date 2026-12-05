@@ -52,6 +52,20 @@ const stages = [
   ['拼接与循环生成', '追加 → 再推理 / 停止', '把新 token 追加到序列继续推理，直到生成 <|im_end|> 或达到上限。'],
 ];
 const stageNames = ['Tokenization', 'Embedding & Position', 'RMSNorm', 'Q/K/V Projection', 'Scaled Attention & Causal Mask', 'Attention Aggregation', 'Output Projection & Residual', 'FFN RMSNorm', 'SwiGLU FFN', 'Final RMSNorm & Logits', 'Probability & Sampling', 'Autoregressive Generation'];
+const stageHints = [
+  '先点一个 Token 查看 ID 和位置，再用「下一步」展开 UTF-8 字节与 BPE 合并。',
+  '选择一个 Token，对照它的词表 ID 与向量预览；「下一步」解释查表和序列位置。',
+  '对照归一化前后的同一分量；点击数值检查，用「下一步」分解 RMSNorm。',
+  '从同一个输入看 Q、K、V 三条投影；点击输出分量检查数值与权重来源。',
+  '先选一个 Query–Key 单元格，再切换 QKᵀ、缩放、Mask 和 Softmax 对照。',
+  '先选一个注意力单元格，再查看下方各位置的 Value 贡献和当前头输出。',
+  '从拼接的头输出沿箭头看输出投影，再对照输入、更新和残差结果。',
+  '对照注意力残差与前馈输入；点击分量检查第二次归一化的数值。',
+  '沿 Gate 与 Up 两条分支观察门控，点击 SiLU 或乘法节点检查所选特征。',
+  '先看候选 Logit 的正负与排名；点击候选检查分数和词向量来源。',
+  '点击候选对照原始概率与筛选后概率；正式采样设置在「采样参数」中。',
+  '先观察上下文与缓存的循环关系；用独立的「生成 1 Token」产生实际回答。',
+];
 
 function choiceButtons(items, key, current) {
   return `<div class="segmented">${items.map(([name, value]) => `<button type="button" data-${key}="${value}" aria-pressed="${value === current}">${name}</button>`).join('')}</div>`;
@@ -172,7 +186,7 @@ function renderTransport() {
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
   byId('context-inspector').hidden=!state.inspectorOpen;
-  byId('transport-explanation').textContent=mode==='history'?'回放已保存的生成轮次':state.lessonStep===names.length?(state.stage===11?'学习路线已完成，可选择阶段继续探索':'本阶段完成，点击「下一阶段」继续'):state.lessonStep===0?'从「下一步」开始，或播放当前阶段':TEACHING_STEPS[state.stage][state.lessonStep-1][1];
+  byId('transport-explanation').textContent=mode==='history'?'回放已保存的生成轮次；点击回答 Token 可切换对应输入与计算记录。':state.lessonStep===names.length?(state.stage===11?'学习路线已完成，可选择阶段继续探索':'本阶段完成，点击「下一阶段」继续'):state.lessonStep===0?stageHints[state.stage]:TEACHING_STEPS[state.stage][state.lessonStep-1][1];
   document.querySelectorAll('[data-transport-group]').forEach(el=>el.hidden=el.dataset.transportGroup!==mode);
   document.querySelectorAll('[data-playback-toggle]').forEach(el=>{el.textContent=playbackMode==='lesson'?'暂停':lessonPaused?'继续':'播放';el.disabled=(busy&&state.stage>0&&playbackMode!=='lesson')||!tokenizer;});
   document.querySelectorAll('[data-inspector-toggle]').forEach(el=>el.setAttribute('aria-expanded',String(state.inspectorOpen)));

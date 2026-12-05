@@ -28,6 +28,8 @@ try{
   console.log('PASS: real model loaded through browser Worker');
   assert.equal(await page.locator('.stage-nav-button').count(),12);
   assert.equal(await page.locator('#position').inputValue(),'24');
+  assert.equal(await page.locator('.lesson-token-list .token-box').count(),4,'first entry previews actual tokens');
+  assert.ok(await page.locator('.visualization-scroll #transport-explanation').isVisible(),'guidance belongs next to the visualization');
   for(let step=0;step<3;step++)await page.locator('#next').click();
   assert.match(await page.locator('#next').innerText(),/下一阶段/);
   await page.locator('[data-lesson-token="2"]').click();
@@ -36,6 +38,7 @@ try{
   await page.locator('[data-inspector-close]').click();
   await page.locator('#next').click();
   assert.equal(await page.locator('[aria-current=step]').getAttribute('data-stage'),'1');
+  assert.equal(await page.locator('.vec-preview .vcell').count(),4,'embedding has a real vector preview before advancing');
   await page.locator('[data-stage="3"]').click();
   assert.equal(await page.locator('.projection-lane').count(),3);
   assert.equal(await page.locator('.teaching-scene').count(),0,'central view must not nest another flow diagram');
@@ -48,6 +51,8 @@ try{
   await page.locator('[data-projection-cell="K:0"]').click();
   assert.equal(await page.locator('#context-inspector').isVisible(),true);
   assert.match(await page.locator('#learning-panel').innerText(),/K|k/);
+  assert.ok(await page.locator('.component-value').isVisible(),'selected value is immediately visible');
+  assert.equal(await page.locator('.tensor-weight-details').getAttribute('open'),null,'weight verification stays on demand');
   await shot('desktop-projection');
   await page.locator('[data-inspector-close]').click();
   await page.locator('[data-stage="4"]').click();
@@ -80,6 +85,7 @@ try{
   assert.equal(await page.locator('#replay-play').isVisible(),true);
   assert.equal(await page.locator('#generate').isVisible(),true);
   await page.locator('#transport-mode').selectOption('lesson');
+  const metrics=[];
   for(const width of [1440,1024,760,390,360]){
     await page.setViewportSize({width,height:844});
     await page.locator('[data-stage="3"]').click();
@@ -88,6 +94,12 @@ try{
     assert.ok(r.visual.height>=90,`main visualization remains usable at ${width}: ${JSON.stringify(r)}`);
     assert.ok(r.footer.bottom<=r.height+1,`teaching controls remain in viewport at ${width}`);
     assert.ok(r.generation.bottom<=r.footer.y+1,`separate model control region at ${width}`);
+    const text=await page.locator('#stage-title').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+    assert.ok(text>=23,`readable stage title at ${width}`);
+    if(width<=390)assert.ok(r.visual.height>=330,`more mobile space for visualization at ${width}: ${r.visual.height}`);
+    metrics.push({width,visualHeight:Math.round(r.visual.height),teachingHeight:Math.round(r.footer.height),generationHeight:Math.round(r.generation.height)});
+    for(const selector of ['#previous','[data-playback-toggle]','[data-stage-restart]','#next','#generate','#run','[data-playback-speed]'])assert.ok(await page.locator(selector).isVisible(),`${selector} remains visible at ${width}`);
+    await shot(`layout-${width}`);
     if(width===390)await shot('mobile-projection');
     await page.locator('[data-inspector-toggle]').click();
     assert.ok(await page.locator('[data-inspector-close]').isVisible());
@@ -97,7 +109,16 @@ try{
     await page.locator('[data-nav-toggle]').click();
     assert.equal(await page.locator('#lab').getAttribute('data-nav'),'collapsed');
     await page.locator('[data-nav-toggle]').click();
+    for(const stage of [0,1,4,8,10]){
+      await page.locator(`[data-stage="${stage}"]`).click();
+      assert.ok((await page.locator('#transport-explanation').innerText()).length>15);
+      assert.equal((await layout()).overflow,false,`stage ${stage} at ${width}`);
+    }
+    await page.locator('#transport-mode').selectOption('history');
+    assert.equal((await layout()).overflow,false,`history controls at ${width}`);
+    await page.locator('#transport-mode').selectOption('lesson');
   }
+  console.log('LAYOUT',JSON.stringify(metrics));
   await page.setViewportSize({width:1440,height:900});
   await page.locator('[data-stage="0"]').click();
   await shot('desktop-start');
