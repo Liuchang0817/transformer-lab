@@ -304,3 +304,42 @@ body{height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto auto min
   .lesson-visual .subscene{gap:16px}
   .lesson-visual .token-box small{font-size:11px}
 }
+
+/* Shared read-only matrix and vector surfaces inside the existing workspace. */
+.matrix-workbench{min-width:0;--matrix-blue:#2d6c9d;--matrix-selection:#c77912}
+.matrix-operation-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:15px}
+.matrix-operation-tabs button,.matrix-controls button,.matrix-controls select,.matrix-focus button,.dot-controls button{border:1px solid var(--line);border-radius:4px;background:white;padding:5px 9px;min-height:29px;font-size:11px;color:#536075}
+.matrix-operation-tabs button[aria-pressed=true]{background:var(--violet-soft);border-color:#c9c4e6;color:var(--violet-dark)}
+.matrix-equation{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.matrix-equation>strong{font:600 19px Cambria,serif;color:var(--ink)}.matrix-equation>small{font-size:12px;color:var(--muted);line-height:1.8}
+.matrix-focus{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px;font-size:12px;color:var(--muted)}
+.matrix-focus code{color:var(--violet-dark);font:12px var(--mono);overflow-wrap:anywhere}.matrix-focus label{display:flex;align-items:center;gap:4px}.matrix-focus input{width:70px}
+.matrix-touch-hint{font-size:10px;margin-left:auto}
+.operation-matrices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-width:0;align-items:start}
+.operation-matrices:has(>.matrix-view:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.operation-vectors{grid-template-columns:repeat(2,minmax(0,1fr))}
+.matrix-view{min-width:0;scroll-margin:20px}.matrix-header{min-height:65px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding-bottom:8px}
+.matrix-header strong{font-size:14px;color:var(--ink);overflow-wrap:anywhere}.matrix-header code{font:12px var(--mono);color:var(--violet-dark)}.matrix-header small{flex:1 0 100%;font-size:10px;color:var(--muted);line-height:1.7}
+.matrix-overview{display:block;width:100%;height:124px;cursor:crosshair;touch-action:pan-y;border:0}
+.matrix-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font:10px var(--mono);color:var(--muted);min-height:48px;line-height:1.6}
+.matrix-legend>small{font:10px/1.6 var(--sans);flex:1 0 100%}.legend-negative:before,.legend-positive:before{content:'';display:inline-block;width:9px;height:9px;background:#257aa6;margin-right:4px}.legend-positive:before{background:var(--violet)}
+.matrix-controls{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:10px;color:var(--muted)}.matrix-controls label{display:flex;align-items:center;gap:3px}.matrix-controls input{width:57px;font:11px var(--mono);min-height:26px;padding:3px 4px}.matrix-controls select,.matrix-controls button{font-size:10px;min-height:26px;padding:3px 5px}
+.matrix-scroll{overflow:auto;width:100%;height:184px;border-block:1px solid var(--line);scrollbar-width:thin;overscroll-behavior:contain;position:relative;max-width:100%}
+.matrix-extent{position:relative;min-height:100%}.matrix-detail{position:sticky;top:0;left:0;display:block;cursor:crosshair;max-width:none;touch-action:pan-x pan-y}
+.matrix-range{display:block;font:10px/1.8 var(--mono);color:var(--muted);padding-top:7px;overflow-wrap:anywhere;min-height:44px}
+.vector-view .matrix-overview{height:42px}.vector-view .matrix-scroll{height:84px}.vector-view .matrix-header{min-height:56px}
+.matrix-calculation{margin-top:24px;border-top:1px solid var(--line);padding-top:16px;min-width:0}.matrix-calculation>header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:15px Cambria,serif}.matrix-calculation>header>span{font:11px var(--sans);color:var(--muted)}
+.dot-controls{display:flex;gap:9px;align-items:center;margin:14px 0;flex-wrap:wrap}.dot-controls label{font:12px var(--mono);display:flex;gap:6px;align-items:center}.dot-controls input[type=range]{flex:1;min-width:90px;max-width:360px}.dot-controls input[type=number]{width:75px}
+.dot-current,.dot-final{display:flex;gap:18px;flex-wrap:wrap;font:11px var(--mono);color:var(--muted);margin:12px 0}.dot-current>span,.dot-final>span{display:grid;gap:5px}.dot-current b,.dot-final b{font:14px var(--mono);color:var(--ink)}
+.dot-terms-scroll{overflow:auto;scrollbar-width:thin;max-height:250px}.dot-terms{width:100%;border-collapse:collapse;font:11px/1.6 var(--mono);min-width:max-content}.dot-terms th,.dot-terms td{text-align:right;border-bottom:1px solid var(--line);padding:6px 10px;color:#536075}.dot-terms th{font-weight:500}.dot-terms tr[aria-current=true]{background:var(--violet-soft)}
+.element-equation{font:17px/1.9 Cambria,serif;color:var(--ink);overflow-wrap:anywhere}
+[data-full-expression] summary{font-size:12px;color:var(--violet-dark);cursor:pointer}[data-full-expression] pre{max-height:260px;overflow:auto;font:11px/1.8 var(--mono);background:var(--paper);padding:10px;white-space:pre}
+.matrix-inspector-vector{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.9 var(--mono);max-height:240px;overflow:auto;background:var(--paper);padding:8px}
+@media(max-width:1150px){.operation-matrices{gap:12px}.matrix-header strong{font-size:13px}.matrix-controls{gap:4px}}
+@media(max-width:760px){
+  .operation-matrices,.operation-matrices:has(>.matrix-view:nth-child(2):last-child){grid-template-columns:repeat(3,minmax(270px,82vw));overflow-x:auto;gap:16px;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:8px}
+  .operation-matrices:has(>.matrix-view:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(270px,82vw))}
+  .operation-vectors{grid-template-columns:repeat(2,minmax(260px,82vw))}.matrix-view{scroll-snap-align:start}
+  .matrix-focus{gap:7px}.matrix-touch-hint{margin:0;width:100%}.matrix-equation>strong{font-size:17px}.matrix-equation>small{font-size:11px}
+  .matrix-header{min-height:58px}.matrix-header strong{font-size:14px}.matrix-calculation{margin-top:17px}.matrix-operation-tabs{gap:5px}
+  .dot-current,.dot-final{gap:12px}.dot-current b,.dot-final b{font-size:13px}.matrix-range{font-size:10px}.element-equation{font-size:15px}
+}

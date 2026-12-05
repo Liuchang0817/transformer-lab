@@ -1,14 +1,21 @@
 import { loadQwen2 } from './qwen2-runtime.js';
+import { describeModel, createTensorInspection } from './tensor-inspection.js';
 
 let model;
+let inspectTensor;
 self.onmessage = async ({ data: { request, action, ids } }) => {
   try {
     if (action === 'load') {
       model = await loadQwen2(progress => self.postMessage({ progress }));
-      self.postMessage({ request, norms: model.norms });
+      inspectTensor = createTensorInspection(model);
+      self.postMessage({ request, norms: model.norms, tensorConfig: describeModel(model) });
       return;
     }
     if (!model) throw new Error('Qwen2 权重尚未加载');
+    if (action === 'inspectTensor') {
+      self.postMessage({request, tensor: inspectTensor(ids?.[0])});
+      return;
+    }
     if (action === 'inspectProjection') {
       self.postMessage({ request, inspection: model.inspectProjection(...ids) });
       return;

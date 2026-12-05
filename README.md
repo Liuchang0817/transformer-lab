@@ -36,6 +36,8 @@
 
 ## 验证
 
+第二轮已接入统一 MatrixView、MatrixMultiplication、VectorView 和 AttentionHeatmap。载入模型后，中央可操作完整矩阵概览、局部数值窗口和输出元素的真实乘加；右侧复用原有检查器。使用方法、只读 Worker 接口、数据布局和精度约定见 [矩阵引擎说明](MATRIX_ENGINE.md)。
+
 `node tests/learning-math.mjs` 检查数学性质与导数；`node build.mjs` 生成页面；`python -m unittest discover -s tests -p test_serve.py -v` 验证服务启动和地址切换。准备模型权重后，可运行 `node tests/computation-lessons.mjs`，验证真实权重下的子步骤数值与生成回放流程。
 
 ## 真实计算探索与回放

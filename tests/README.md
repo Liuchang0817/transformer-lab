@@ -8,10 +8,17 @@ node tests/learning-math.mjs
 node tests/inference-explorer.mjs
 node tests/model-cache.mjs
 node tests/worker-protocol.mjs
+node tests/matrix-engine.mjs
 node tests/workbench-shell.mjs
 node tests/computation-lessons.mjs
 node build.mjs
 ```
+
+第二轮浏览器验收：启动 `python serve.py --port 8877` 后运行 `node tests/browser-matrix-engine.mjs`。`LAB_URL` 默认 `http://127.0.0.1:8877/`；其他浏览器与截图配置沿用下述环境变量。它实际操作 Q/K/V、Attention、Aggregation、SwiGLU、Canvas 框选/缩放、Vector/RoPE、Embedding 和 LM Head，检查有界数据回复、检视不触发推理、1440/1024/390/360px 布局及检视后的真实生成。
+
+第二轮真实权重回归在原有测试中新增 116 组完整矩阵计算核对：Q/K/V 的输入行和权重列、不同层与 GQA 头、Attention 权重与运行时逐项一致、完整 A×V、FFN/LM Head、残差和门控。测试同时确认权重、激活、KV 缓存和上下文长度未被检视修改，并对完整 Wq 概览施加粗粒度性能上限；实际耗时由测试输出。
+
+第二轮执行记录（2026-12-05）：矩阵基础、真实权重、协议、数学、采样、缓存、结构和服务测试通过。新增 Chrome 矩阵验收通过全部四个场景、94 条有界张量回复、1440/1024/390/360px 布局、检视后真实生成及下一轮 34×34 记录；无浏览器脚本错误。详细接口、文件清单和范围边界见 `MATRIX_ENGINE.md`。
 
 第一轮工作台的浏览器集成验收：先启动 `python serve.py`，在安装了 `playwright-core` 和 Chrome 的 Node 环境运行 `node tests/browser-workbench.mjs`。可用 `LAB_URL` 指定本地服务、`PLAYWRIGHT_MODULE` 指定模块路径、`CHROME_PATH` 指定浏览器，`SCREENSHOT_DIR` 指定截图目录。测试使用随项目提供的真实权重，不替换 Worker 或模型。
 

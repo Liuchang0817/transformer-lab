@@ -13,6 +13,10 @@ import { attentionExperiment, ropeExperiment, dot } from '../learning-math.js';
 import { attentionRow, attentionContribution, renderInferenceExplorer } from '../inference-explorer.js';
 import * as workbench from '../workbench-view.js';
 import * as teaching from '../teaching-animation.js';
+import {createMatrixWorkbench,buildMatrixScene,MatrixMultiplication} from '../matrix-workbench.js';
+import {describeModel,createTensorInspection} from '../tensor-inspection.js';
+import {RemoteMatrix} from '../matrix-view.js';
+import {dotTrace,attentionMatrices,gqaHead} from '../tensor-data.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -189,7 +193,7 @@ source = source.replace(/^import .*;\r?\n/gm, '').replaceAll('import.meta.url', 
 source += '\nglobalThis.acceptance = { get state() { return state; }, go, navigate, showLessonStep, selectRound, selectPosition, setLayer, renderStage, renderLearning, readProjection, async ready(fixture) { tokenizer = fixture.tokenizer; questionLesson = fixture.questionLesson; promptIds = fixture.ids; norms = fixture.norms; state = { ...startState(), activations: fixture.rows, logits: fixture.logits }; worker = { postMessage(message) { const pending = workerPending; workerPending = undefined; pending.resolve(message.action === "inspectProjection" ? {inspection:fixture.inspect(...message.ids)} : fixture.append); } }; render(); } };';
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -355,4 +359,52 @@ const stressed=model.forward(chosen);
 assert.ok(stressed.layers[0].weights[0].every(Number.isFinite));near(stressed.layers[0].weights[0].reduce((s,x)=>s+x),1);
 savedKeys.forEach((k,j)=>model.cache[0][j].k.set(k));model.cache.forEach(layer=>layer.pop());model.length--;
 }
+// Second-round adapters and full dot-product traces use the same real records.
+const tensorConfig=describeModel(model),inspectTensor=createTensorInspection(model),matrixCache=new Map();
+const realWeight=(layer,name,transposed)=>{
+  const key=`${layer}:${name}:${transposed}`;
+  if(!matrixCache.has(key)){
+    const shape=name==='embedding'?[tensorConfig.vocab,tensorConfig.width]:tensorConfig.tensors[name];
+    matrixCache.set(key,new RemoteMatrix({id:key,name,shape:transposed?[shape[1],shape[0]]:shape,storedShape:shape,tensor:name,layer,transposed,request:async q=>inspectTensor(q)}));
+  }
+  return matrixCache.get(key);
+};
+let matrixProofs=0;
+const immutableBefore={length:model.length,weight:model.blocks[0].q_proj[0].weight.slice(),activation:rows[selected].layers[0].qRaw.slice(),cache:model.cache[0][0].k.slice()};
+for(const layer of [0,23])for(const head of [0,7,13]){
+  const opts={...options,stage:3,rows,trace:{ids,logits},row:selected,layerIndex:layer,head,norms:model.norms};
+  for(const tab of ['Q','K','V']){
+    const scene=buildMatrixScene(opts,tensorConfig,{tab},(name,t)=>realWeight(layer,name,t));
+    const h=tab==='Q'?head:gqaHead(head,tensorConfig);
+    assert.deepEqual(scene.A.shape,[ids.length,tensorConfig.width]);
+    for(const component of [0,17,63]){
+      const j=h*tensorConfig.headDim+component,t=await new MatrixMultiplication(scene).trace(selected,j);
+      near(t.result,t.actual,1e-3);assert.equal(t.n,tensorConfig.width);assert.equal(t.prefix.length,t.n+1);matrixProofs++;
+    }
+  }
+  const att=attentionMatrices(rows,layer,head,tensorConfig,ids.length);
+  for(const query of [0,selected,ids.length-1]){
+    near(att.actual.shape[0],ids.length);
+    for(let key=0;key<ids.length;key++){
+      assert.equal(att.actual.get(query,key),rows[query].layers[layer].weights[head][key]??0);
+      near(att.row(query).probability[key],att.actual.get(query,key),1e-7);
+      if(key>query){assert.equal(att.masked.get(query,key),-Infinity);assert.equal(att.actual.get(query,key),0);}
+    }
+    for(const d of [0,31,63]){const t=dotTrace(att.actual,att.V,query,d,{actual:att.H.get(query,d)});near(t.result,t.actual,1e-5);matrixProofs++;}
+  }
+}
+for(const stage of [2,6,7,8,9])for(const tab of stage===6?['projection','residual']:stage===8?['gate','up','silu','product','down','residual']:stage===9?['logits','norm']:['norm']){
+  const opts={...options,stage,rows,trace:{ids,logits},row:selected,layerIndex:0,head:7,norms:model.norms};
+  const scene=buildMatrixScene(opts,tensorConfig,{tab},(name,t)=>realWeight(0,name,t));
+  assert.ok(scene);const i=scene.C.shape[0]===1?0:selected,j=stage===9&&tab==='logits'?ranked[0].id:17;
+  if(scene.kind==='multiplication'){const t=await new MatrixMultiplication(scene).trace(i,j);near(t.result,t.actual,2e-3);matrixProofs++;}
+  if(scene.kind==='elementwise'&&scene.operator==='+'){assert.equal(Math.fround(scene.A.get(i,j)+scene.B.get(i,j)),scene.C.get(i,j));matrixProofs++;}
+  if(scene.kind==='elementwise'&&scene.operator==='⊙'){assert.equal(Math.fround(scene.A.get(i,j)*scene.B.get(i,j)),scene.C.get(i,j));matrixProofs++;}
+}
+const tensorStarted=performance.now(),fullOverview=inspectTensor({name:'q_proj',mode:'overview',transposed:true});
+const tensorOverviewMs=performance.now()-tensorStarted;
+assert.equal(fullOverview.counts.reduce((a,b)=>a+b,0),tensorConfig.width**2);
+assert.ok(fullOverview.values.length<=65536);assert.ok(tensorOverviewMs<10000,'full overview coarse performance guard');
+assert.equal(model.length,immutableBefore.length);assert.deepEqual(model.blocks[0].q_proj[0].weight,immutableBefore.weight);assert.deepEqual(rows[selected].layers[0].qRaw,immutableBefore.activation);assert.deepEqual(model.cache[0][0].k,immutableBefore.cache);
+console.log(`PASS: ${matrixProofs} real matrix proofs across Q/K/V, GQA attention, A×V, Output/FFN/LM Head, residual and SwiGLU; bounded complete Wq overview ${tensorOverviewMs.toFixed(1)} ms; model/cache/weights/activations unchanged.`);
 console.log(`PASS: ${teachingScenes} teaching frames + ${scenes} real-weight calculation scenes + ${learningScenes} learning views + ${workbenchScenes} workbench views and 180 inspector views; FFN/cache inspection, FP32 attention provenance, shared state, tensor comparison, sampling isolation, playback/pause/reset, actual-run comparison, generation pause and runtime overflow regression. Cached attention inspection: ${inspectionMs.toFixed(1)} ms / 20 renders (window ≤144 cells).`);

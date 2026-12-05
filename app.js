@@ -7,6 +7,7 @@ import { LESSON_STEPS, prepareQuestion, renderLesson } from './lesson.js';
 import { COMPUTATION_STEPS, renderComputation, rankedFor } from './computation-lesson.js';
 import { renderLearningPanel, renderTensorInspector, renderLabOutput, tensorDefinitions } from './learning-lab.js';
 import { LEARNING_CONTENT } from './learning-content.js';
+import { createMatrixWorkbench } from './matrix-workbench.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -22,7 +23,9 @@ let promptIds = [];
 let worker;
 let workerRequest = 0;
 let workerPending;
+let workerJobs = [];
 let norms;
+let tensorConfig;
 let busy = false;
 let generationRunning = false, generationContinue = false;
 let playbackTimer, playbackEpoch = 0, playbackMode = null;
@@ -32,6 +35,12 @@ const savedRuns = [];
 const initialConfig = () => ({ temperature: 0.7, method: 'top-p', k: 20, p: 0.8, seed: 42 });
 const startState = () => ({ learningDepth: 'intuition', inspectorOpen: false, inspectorTab: 'details', inspectorTool: 'tensor', selection: null, navCollapsed: false, transportMode: 'lesson', completedStages: {}, derivations: {}, symbols: {}, experiments: {}, quizAnswers: {}, tensorScope: 'component', tensorComponent: 0, tensorRowStart: null, tensorBaseline: null, projectionComponent: 0, projectionName: 'Q', projectionInspection: null, linearInspection: null, explorer: {}, cacheReport: null, cacheInspection: null, playbackDelay: 1000, reducedMotion: false, embeddingId: null, embeddingInspection: null, viewMode: 'guided', stage: 0, layer: 0, head: 0, row: questionLesson?.tokens[0].position ?? 0, lessonStep: 0, lessonToken: 0, round: 0, tabs: {}, pages: {}, history: [], ids: [...promptIds], config: initialConfig(), done: false, activations: [], logits: null });
 let state = startState();
+const matrixWorkbench = createMatrixWorkbench({root:byId('stage-content'),request:async query=>(await askWorker('inspectTensor',[query])).tensor,onSelection(selection){
+  state.selection=selection;if(selection.inspect!==false){state.inspectorOpen=true;state.inspectorTab='details';}
+  if(Number.isInteger(selection.head)){state.head=selection.head;const picker=byId('stage-tools').querySelector('[data-head-select]');if(picker)picker.value=state.head;}
+  if(Number.isInteger(selection.position)&&selection.position>=0&&selection.position<selectedRound().length)selectPosition(selection.position);
+  renderHeader(selectedRound());renderLearning();
+}});
 
 const usesIntroLesson = () => state.stage < 2 || (state.stage === 2 && state.layer === 0 &&
   (!questionLesson || questionLesson.tokens.some(token => token.position === state.row)));
@@ -255,8 +264,12 @@ function renderStage() {
   const withHead=state.stage>=3&&state.stage<=6||state.stage===11;
   byId('stage-tools').innerHTML=withHead?`<label class="head-select">Head <select data-head-select aria-label="查询头">${Array.from({length:HEADS},(_,h)=>`<option value="${h}"${h===state.head?' selected':''}>Q${h+1} → KV${Math.floor(h/7)+1}</option>`).join('')}</select></label>`:'';
   const opts=learningOptions();
-  const scene=state.stage<2?renderLesson({workbench:true,stage:state.stage,step:Math.min(state.lessonStep,3),question:QUESTION,lesson:questionLesson,selected:state.lessonToken,rows:state.activations,norms,loading:busy,escape}):renderWorkbenchVisual({...opts,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route});
-  paintCalculation(scene);
+  if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
+  else {
+    matrixWorkbench.dispose();
+    const scene=state.stage<2?renderLesson({workbench:true,stage:state.stage,step:Math.min(state.lessonStep,3),question:QUESTION,lesson:questionLesson,selected:state.lessonToken,rows:state.activations,norms,loading:busy,escape}):renderWorkbenchVisual({...opts,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route});
+    paintCalculation(scene);
+  }
   byId('scene-footnote').innerHTML=`<span class="visual-status">${round.logits?'● 真实前向记录':state.stage===0&&tokenizer?'● 真实分词结果':'○ 模型准备中'}</span><span>点击 Token、数值或运算节点检查详情</span>`;
   const finished=state.lessonStep===stepNames().length;
   byId('next').textContent=finished?(state.stage===11?'学习完成':'下一阶段 →'):'下一步 →';
@@ -278,6 +291,10 @@ function learningOptions() {
 }
 function renderLearning() {
   const view=renderLearningPanel(learningOptions());
+  if((state.selection?.kind==='matrix'||!state.selection&&matrixWorkbench.active)&&state.inspectorTab==='details'){
+    const detail=matrixWorkbench.inspector();
+    if(detail){view.title=detail.title;view.panel=detail.body;}
+  }
   byId('learning-controls').innerHTML=view.controls;
   byId('inspector-title').textContent=view.title??'当前对象';
   byId('learning-panel').hidden=state.inspectorTab==='sampling';
@@ -661,23 +678,36 @@ function startWorker() {
     else resolve(data);
   });
   worker.addEventListener('error', error => {
-    workerPending?.reject(new Error(error.message || '浏览器无法启动推理进程'));
+    const failure=new Error(error.message || '浏览器无法启动推理进程');
+    workerPending?.reject(failure);
     workerPending = undefined;
+    worker?.terminate();worker=undefined;
+    const queued=workerJobs;workerJobs=[];for(const job of queued)job.reject(failure);
   });
 }
 
 function askWorker(action, ids) {
-  if (workerPending) return Promise.reject(new Error('上一项计算尚未完成，请稍后重试'));
+  if(!worker)return Promise.reject(new Error('模型会话尚未就绪，请加载模型后重试'));
   const request = ++workerRequest;
   return new Promise((resolve, reject) => {
-    workerPending = { request, resolve, reject };
-    worker.postMessage({ request, action, ids });
+    const finish=callback=>value=>{if(workerPending?.request===request)workerPending=undefined;callback(value);Promise.resolve().then(pumpWorker);};
+    workerJobs.push({request,action,ids,resolve:finish(resolve),reject:finish(reject)});
+    pumpWorker();
   });
+}
+function pumpWorker(){
+  if(workerPending||!worker||!workerJobs.length)return;
+  workerPending=workerJobs.shift();
+  const {request,action,ids}=workerPending;
+  worker.postMessage({request,action,ids});
 }
 
 function modelError(error) {
   worker?.terminate();
   worker = undefined;
+  for(const job of workerJobs)job.reject(new Error('模型会话已结束'));
+  workerJobs=[];
+  tensorConfig=undefined;matrixWorkbench.dispose();
   norms = undefined;
   const { stage, config, lessonStep, lessonToken } = state;
   state = { ...startState(), stage, config, lessonStep, lessonToken, row: questionLesson?.tokens[lessonToken].position ?? 0 };
@@ -703,7 +733,8 @@ async function loadModel() {
   try {
     await ensureTokenizer();
     startWorker();
-    norms = (await askWorker('load')).norms;
+    const loaded = await askWorker('load');
+    norms = loaded.norms;tensorConfig=loaded.tensorConfig;
     await prefill();
     byId('load-model').hidden = true;
   } catch (error) {
