@@ -11,37 +11,40 @@
 <header class="app-header">
   <a href="#lab" class="brand"><span class="brand-mark" aria-hidden="true">T</span><strong>Transformer <span>Lab</span></strong></a>
   <div class="model-identity"><span class="status-dot"></span><span id="model-title">Qwen2.5-0.5B-Instruct</span><span class="local-label">浏览器本地推理</span></div>
-  <div class="global-input"><span>输入</span><strong>你叫什么名字</strong></div>
+  <div class="global-input"><span>输入</span><strong id="input-text">你叫什么名字</strong></div>
+  <div class="header-context" id="header-context" aria-label="当前计算上下文"></div>
   <button class="icon-button" type="button" data-inspector-tab="about" aria-label="实验说明">?</button>
 </header>
 <div class="model-status" role="status"><span id="model-message">正在准备真实分词器与模型…</span><progress id="model-progress" hidden max="1" value="0" aria-label="模型加载进度"></progress><button id="load-model" type="button" class="text-button">加载模型</button></div>
 <main class="inference-workbench" id="lab">
   <aside class="stage-sidebar" aria-label="推理流程">
-    <div class="side-heading"><strong>推理流程</strong><button type="button" class="icon-button" data-nav-toggle aria-label="收起阶段导航" aria-expanded="true">‹</button></div>
+    <div class="side-heading"><strong>推理阶段</strong><button type="button" class="icon-button" data-nav-toggle aria-label="收起阶段导航" aria-expanded="true">‹</button></div>
     <nav id="stage-nav" aria-label="推理步骤"></nav>
     <div class="nav-bottom"><span id="step-count">01 / 12</span><span>同一个模型 · 逐步探索</span></div>
   </aside>
   <section class="central-workspace" aria-label="推理可视化工作区">
-    <header class="workspace-heading"><div id="stage-intro"></div><button type="button" class="text-button" data-inspector-toggle aria-controls="context-inspector" aria-expanded="false">检查器 ↗</button></header>
+    <header class="workspace-heading"><div id="stage-intro"></div><button type="button" class="button quiet" data-inspector-toggle aria-controls="context-inspector" aria-expanded="false">检查器</button></header>
     <div class="workspace-options"><div id="learning-controls"></div><div id="stage-tools"></div></div>
     <div id="stage-input-context"></div>
     <div class="visualization-scroll"><div id="stage-content" tabindex="-1" aria-label="当前阶段可视化"></div></div>
     <div class="scene-footnote" id="scene-footnote"></div>
-    <section class="generation-output" aria-label="真实生成结果"><span id="generation-count">0 个 token</span><div id="decoded-reply" aria-live="polite"></div><div id="generated" aria-label="点击生成 Token 查看对应轮次"></div></section>
-    <footer class="transport" aria-label="统一播放控制">
+    <section class="generation-dock" aria-label="真实模型生成">
+      <div class="generation-actions"><strong><span class="status-dot" aria-hidden="true"></span>真实生成</strong><span class="generation-hint">调用 Qwen · 追加回答 Token</span><button id="generate" type="button" class="button quiet">生成 1 Token</button><button id="run" type="button" class="button primary">连续生成</button><button type="button" class="text-button" data-inspector-tab="sampling">采样参数</button><button id="reset" type="button" class="icon-button" aria-label="重置整个实验" title="重置整个实验">↺</button></div>
+      <div class="generation-output" aria-label="真实生成结果"><span id="generation-count">0 个 token</span><div id="decoded-reply" aria-live="polite"></div><div id="generated" aria-label="点击生成 Token 查看对应轮次"></div></div>
+    </section>
+    <footer class="transport" aria-label="教学步骤控制">
       <div class="transport-main">
-        <label class="transport-mode-label"><span class="sr-only">控制模式</span><select id="transport-mode"><option value="lesson">教学计算</option><option value="generation">真实生成</option><option value="history">历史回放</option></select></label>
-        <div class="transport-buttons" data-transport-group="lesson"><button id="previous" type="button" class="icon-button" aria-label="上一步">←</button><button type="button" class="button primary" data-playback-toggle>播放</button><button type="button" class="text-button" data-stage-restart>重新播放</button><button id="next" type="button" class="button quiet">下一步 →</button></div>
-        <div class="transport-buttons" data-transport-group="generation" hidden><button id="generate" type="button" class="button quiet">生成 1 个 token</button><button id="run" type="button" class="button primary">连续生成</button><button type="button" class="text-button" data-inspector-tab="sampling">采样参数 ↗</button></div>
+        <label class="transport-mode-label"><span class="sr-only">教学或历史回放</span><select id="transport-mode"><option value="lesson">教学步骤</option><option value="history">历史回放</option></select></label>
+        <div class="transport-buttons" data-transport-group="lesson"><button id="previous" type="button" class="button quiet" aria-label="上一步">← 上一步</button><button type="button" class="button quiet" data-playback-toggle>播放</button><button type="button" class="icon-button" data-stage-restart aria-label="重播当前阶段" title="重播当前阶段">↺</button><button id="next" type="button" class="button primary">下一步 →</button></div>
         <div class="transport-buttons" data-transport-group="history" hidden><button id="replay-previous" type="button" class="icon-button" aria-label="前一轮">←</button><button id="replay-play" type="button" class="button primary">播放历史</button><button id="replay-next" type="button" class="icon-button" aria-label="后一轮">→</button><label><span class="sr-only">推理轮次</span><select id="round"></select></label></div>
-        <button id="reset" type="button" class="icon-button" aria-label="重置整个实验" title="重置整个实验">↺</button><div id="execution-controls"></div>
+        <div id="execution-controls" aria-live="polite"></div>
       </div>
-      <div class="transport-caption"><span id="transport-explanation"></span><label>速度 <select data-playback-speed><option value="700">快速</option><option value="1000" selected>标准 · 1s</option><option value="1800">慢速 · 1.8s</option><option value="3000">3s</option><option value="5000">5s</option></select></label><details class="playback-options"><summary aria-label="播放选项">···</summary><label><input type="checkbox" data-reduced-motion>减少动态效果</label><label><input type="checkbox" data-explore-mode>逐层探索（关闭后折叠重复层）</label></details></div>
+      <div class="transport-caption"><span id="transport-explanation"></span><label>速度 <select data-playback-speed><option value="700">快速</option><option value="1000" selected>标准 · 1s</option><option value="1800">慢速 · 1.8s</option><option value="3000">3s</option><option value="5000">5s</option></select></label><details class="playback-options"><summary aria-label="播放选项">···</summary><label><input type="checkbox" data-reduced-motion>减少动态效果</label></details></div>
     </footer>
   </section>
   <aside class="context-inspector" id="context-inspector" aria-label="上下文检查器" hidden>
     <header class="inspector-heading"><div><small>CONTEXT</small><strong id="inspector-title">选择一个对象</strong></div><button type="button" class="icon-button" data-inspector-close aria-label="关闭检查器">×</button></header>
-    <nav class="inspector-tabs" aria-label="检查内容"><button type="button" data-inspector-tab="details">所选对象</button><button type="button" data-inspector-tab="math">数学</button><button type="button" data-inspector-tab="experiment">实验</button><button type="button" data-inspector-tab="advanced">高级</button></nav>
+    <nav class="inspector-tabs" aria-label="检查内容"><button type="button" data-inspector-tab="details">所选对象</button><button type="button" data-inspector-tab="math">公式</button><button type="button" data-inspector-tab="experiment">实验</button><button type="button" data-inspector-tab="advanced">高级</button></nav>
     <div class="inspector-scroll">
       <div id="learning-panel"></div>
       <section id="sampling-controls" hidden aria-label="正式生成采样参数"><h3>正式生成参数</h3><p class="learning-note">调整下一次真实生成的采样。历史轮次仍使用该轮保存的设置。</p><label class="setting-label" for="method">策略</label><select id="method"><option value="greedy">贪心</option><option value="sample">完整分布采样</option><option value="top-k">Top-k</option><option value="top-p">Top-p</option><option value="top-k-p">Top-k → Top-p</option></select><div class="slider-label"><label for="temperature">Temperature</label><output id="temperature-value">0.7</output></div><input id="temperature" type="range" min="0.2" max="2" step="0.1" value="0.7"><div id="method-settings"><div class="slider-label"><label id="threshold-label" for="threshold">Top-p</label><output id="threshold-value">0.8</output></div><input id="threshold" type="range"></div><div id="combined-settings" hidden><label>Top-p <input id="combined-p" type="number" min="0.01" max="1" step="0.01" value="0.8"></label></div><label class="setting-label" for="seed">随机种子</label><input id="seed" type="number" min="0" max="4294967295" value="42"><button type="button" class="text-button" id="sample-link">在 Sampling 阶段查看分布 →</button></section>

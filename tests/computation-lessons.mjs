@@ -192,7 +192,7 @@ const timers=new Map();let timerId=0;
 const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
-  document: { getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
+  document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
   location: { hostname: 'localhost' }, matchMedia: () => ({ matches: false }), console,
 });
 vm.runInContext(source, context);
@@ -243,9 +243,10 @@ for(let stage=0;stage<12;stage++){
     if(step)await api.showLessonStep(step);
     teachingScenes++;
   }
-  api.navigate(1);assert.equal(api.state.stage,stage,'microsteps never switch stages');
-  assert.equal(api.state.lessonStep,steps.length);assert.equal(api.state.layer,0);
   api.navigate(-1);assert.equal(api.state.lessonStep,steps.length-1);
+  await api.showLessonStep(steps.length);
+  api.navigate(1);assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
+  assert.equal(api.state.lessonStep,stage===11?steps.length:0);assert.equal(api.state.layer,0);
   assert.deepEqual(rows[selected].layers[0].q,before);
 }
 assert.equal(api.state.history.length,0,'all teaching steps leave actual generation untouched');
@@ -299,8 +300,9 @@ click({selectTensor:'q',dimension:'9'});assert.equal(api.state.tensorComponent,9
 click({pickHead:'13'});assert.equal(api.state.head,13);
 click({pickHead:'7'});
 const previousHistoryCount=api.state.history.length;
-elements.get('transport-mode').listeners.change({target:{value:'generation'}});
-assert.equal(api.state.transportMode,'generation');assert.equal(api.state.stage,11);assert.equal(api.state.history.length,previousHistoryCount,'switching mode does not generate');
+const teachingStage=api.state.stage;
+elements.get('transport-mode').listeners.change({target:{value:'history'}});
+assert.equal(api.state.transportMode,'history');assert.equal(api.state.stage,teachingStage);assert.equal(api.state.history.length,previousHistoryCount,'switching replay mode does not generate');
 elements.get('transport-mode').listeners.change({target:{value:'lesson'}});assert.equal(api.state.transportMode,'lesson');
 api.go(4);
 const configBefore=JSON.stringify(api.state.config);

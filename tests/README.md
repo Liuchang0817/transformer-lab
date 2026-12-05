@@ -13,6 +13,12 @@ node tests/computation-lessons.mjs
 node build.mjs
 ```
 
+第一轮工作台的浏览器集成验收：先启动 `python serve.py`，在安装了 `playwright-core` 和 Chrome 的 Node 环境运行 `node tests/browser-workbench.mjs`。可用 `LAB_URL` 指定本地服务、`PLAYWRIGHT_MODULE` 指定模块路径、`CHROME_PATH` 指定浏览器，`SCREENSHOT_DIR` 指定截图目录。测试使用随项目提供的真实权重，不替换 Worker 或模型。
+
+浏览器测试覆盖 12 阶段、阶段完成衔接、Token/Layer/Head 联动、Q8→KV2、未来遮罩、已有数学实验、真实单 Token 生成、连续生成暂停、历史回放隔离、检查器开关与 Escape、导航收起，以及 1440/1024/760/390/360px 布局。最后刷新页面，验证缓存恢复不再请求二进制权重分片，并检查无浏览器脚本错误。
+
+第一轮执行记录（2026-12-05）：以上全部命令及浏览器集成验收通过。真实权重回归覆盖 76 个教学步骤画面、832 个计算场景、36 个学习视图、36 个工作台视图与 180 个检查器视图。服务启动的 6 个 Python 测试全部通过。浏览器确认各验收宽度无页面横向溢出、教学栏始终可见、刷新恢复无需重新请求权重分片；控制台无脚本错误。
+
 只有 `computation-lessons.mjs` 需要先准备 `qwen2.5/q8-v1/`。它使用项目真实权重核对计算画面、GQA 聚合、SwiGLU、残差、采样、回放和下一轮位置衔接；其他测试不需要权重。
 
 数学测试不需要权重，覆盖 Softmax 平移及雅可比、缩放方差、RoPE 相对旋转、RMSNorm 尺度条件、残差、SiLU 导数与温度熵导数。真实权重测试还覆盖完整投影行、候选词向量、36 种学习视图、深度切换、实验重置、只读边界及生成回放。

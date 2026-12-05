@@ -85,7 +85,7 @@ function renderText(lesson, question, step, escape) {
   }
   if (lesson && step >= 3) {
     const { tokens } = lesson;
-    content.push(caption('查词表'), `<div class="lesson-id-row">${tokens.map(({ id, label, bytes }, i) => `<div class="lesson-link-row reveal" ${delay(i, 155)}><strong>${escape(label)}</strong><code>${hex(bytes)}</code>${arrow}<code class="id-chip">${id}</code></div>`).join('')}</div>`, `<div class="id-summary"><span>整句输出 · ${tokens.length} 个 Token ID</span><code>[${tokens.map(token => token.id).join(', ')}]</code></div>`, renderSource(lesson, question, escape));
+    content.push(caption('查词表 · 点击 Token 检查位置和 ID'), `<div class="lesson-id-row">${tokens.map(({ id, label, bytes }, i) => `<button type="button" data-lesson-token="${i}" class="lesson-link-row reveal" ${delay(i, 155)}><strong>${escape(label)}</strong><code>${hex(bytes)}</code>${arrow}<code class="id-chip">${id}</code></button>`).join('')}</div>`, `<div class="id-summary"><span>整句输出 · ${tokens.length} 个 Token ID</span><code>[${tokens.map(token => token.id).join(', ')}]</code></div>`, renderSource(lesson, question, escape));
   }
   if (step === 1) {
     const scalar = first.codePointAt(0);
@@ -185,7 +185,7 @@ export function renderLesson(options) {
   const waiting = '<p class="lesson-pending">正在读取千问分词器。</p>';
   const [scene, notes] = stage === 0 ? renderText(lesson, question, step, escape) : !lesson ? [waiting, ''] : (stage === 1 ? renderEmbedding(options) : renderNorm(options));
   const firstPosition = lesson?.tokens[0].position;
-  const pending = stage > 0 && !rows[firstPosition] ? `<div class="lesson-pending"><p>${loading ? '正在准备真实权重和中间值…' : '加载千问权重后即可查看这一页的实际数值。'}</p>${loading ? '' : '<button type="button" class="button quiet" data-load>加载 Qwen2.5</button>'}</div>` : '';
+  const pending = stage > 0 && !rows[firstPosition] ? `<div class="lesson-pending"><p>${loading ? '正在准备真实权重和中间值…' : '加载千问权重后即可查看这一页的实际数值。'}</p>${loading || options.workbench ? '' : '<button type="button" class="button quiet" data-load>加载 Qwen2.5</button>'}</div>` : '';
   if(options.workbench)return `<div class="workbench-visual lesson-visual" data-visual-stage="${stage}"><div class="subscene">${scene}${pending}</div><details class="inline-explanation"><summary>这一步为什么这样计算？</summary>${notes}</details></div>`;
   return `${controls}<div class="substep-body"><div class="substep-anim subscene" id="lesson-scene">${scene}${pending}</div><aside class="substep-explain" aria-live="polite">${notes}</aside></div>`;
 }

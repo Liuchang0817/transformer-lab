@@ -51,6 +51,7 @@ const stages = [
   ['候选概率与采样', '温度 → Softmax → 筛选 → 选择', '温度缩放后算 Softmax，再按采样策略筛选并选出一个 token。'],
   ['拼接与循环生成', '追加 → 再推理 / 停止', '把新 token 追加到序列继续推理，直到生成 <|im_end|> 或达到上限。'],
 ];
+const stageNames = ['Tokenization', 'Embedding & Position', 'RMSNorm', 'Q/K/V Projection', 'Scaled Attention & Causal Mask', 'Attention Aggregation', 'Output Projection & Residual', 'FFN RMSNorm', 'SwiGLU FFN', 'Final RMSNorm & Logits', 'Probability & Sampling', 'Autoregressive Generation'];
 
 function choiceButtons(items, key, current) {
   return `<div class="segmented">${items.map(([name, value]) => `<button type="button" data-${key}="${value}" aria-pressed="${value === current}">${name}</button>`).join('')}</div>`;
@@ -78,9 +79,14 @@ function selectPosition(position) {
 }
 
 function inputContext(round) {
-  const focus=round.length?state.stage>=9?round.length-1:state.row:-1;
-  const positions=Array.from({length:round.length},(_,i)=>i);
-  return `<div class="input-context-line"><span>第 ${state.round+1} 轮 · 上下文 ${round.length} tokens</span><label>位置 <select id="position" ${!positions.length||state.stage>=9?'disabled':''}>${positions.map(i=>`<option value="${i}"${i===focus?' selected':''}>${i} · ${showToken(state.ids[i])}</option>`).join('')}</select></label><button type="button" class="context-token" data-inspect-token>${focus<0?'等待分词':positionLabel(focus)}</button><small>${state.stage>=9?'末尾位置预测下一个 Token':'正文与聊天模板均参与真实计算'}</small></div>`;
+  return `<div class="input-context-line"><span>第 ${state.round+1} 轮 / 上下文 ${round.length} Tokens</span><small>${state.stage>=9?'使用末尾位置预测下一个 Token':'选择中央对象，在检查器中查看真实数值和来源'}</small></div>`;
+}
+
+function renderHeader(round) {
+  const focus=round.length?(state.stage>=9?round.length-1:state.row):-1;
+  const inLayer=state.stage>=2&&state.stage<=8||state.stage===11;
+  byId('header-context').innerHTML=`<label>Layer <select id="layer" ${inLayer?'':'disabled'} aria-label="当前 Layer">${inLayer?Array.from({length:LAYERS},(_,i)=>`<option value="${i}"${i===state.layer?' selected':''}>${i+1} / ${LAYERS}</option>`).join(''):`<option>${state.stage>=9?'24 / 24':'输入'}</option>`}</select></label><label>Token <select id="position" ${focus<0||state.stage>=9?'disabled':''} aria-label="当前 Token">${Array.from({length:round.length},(_,i)=>`<option value="${i}"${i===focus?' selected':''}>${i} · ${showToken(state.ids[i])}</option>`).join('')||'<option>等待分词</option>'}</select></label><button type="button" class="icon-button" data-inspect-token aria-label="检查当前 Token" ${focus<0?'disabled':''}>⌖</button>`;
+  byId('input-text').textContent=QUESTION;
 }
 
 function templateDetails(round) {
@@ -108,17 +114,19 @@ function composeTrace(round) {
 
 function renderNav() {
   if (!byId('stage-nav').children.length) {
-    byId('stage-nav').innerHTML = stages.map(([title], index) => `${({ 0: '<div class="stage-group">输入</div>', 2: '<div class="stage-group">解码层 × 24</div>', 9: '<div class="stage-group">输出与生成</div>' })[index] ?? ''}<button type="button" class="stage-nav-button" data-stage="${index}"><span>${pad(index + 1)}</span>${title}<span class="stage-chevron" aria-hidden="true">›</span></button>`).join('');
+    byId('stage-nav').innerHTML = stages.map(([title], index) => `${({ 0: '<div class="stage-group">输入处理</div>', 2: '<div class="stage-group">Transformer Layer × 24</div>', 9: '<div class="stage-group">输出生成</div>' })[index] ?? ''}<button type="button" class="stage-nav-button" data-stage="${index}"><span class="stage-number">${pad(index + 1)}</span><span class="stage-name">${stageNames[index]}</span><span class="stage-state" aria-hidden="true"></span></button>`).join('');
   }
   byId('stage-nav').querySelectorAll('button').forEach(button => {
     if (+button.dataset.stage === state.stage) button.setAttribute('aria-current', 'step');
     else button.removeAttribute('aria-current');
     button.dataset.completed=String(Boolean(state.completedStages[button.dataset.stage]));
-    button.setAttribute('title',`${stages[Number(button.dataset.stage)][0]}${state.completedStages[button.dataset.stage]?' · 已查看':''}`);
+    const status=+button.dataset.stage===state.stage?'当前阶段':state.completedStages[button.dataset.stage]?'已完成':'未完成';
+    button.setAttribute('title',`${stages[Number(button.dataset.stage)][0]} · ${status}`);
+    button.setAttribute('aria-label',`${pad(+button.dataset.stage+1)} ${stageNames[+button.dataset.stage]} · ${status}`);
   });
   byId('step-count').textContent = `${pad(state.stage + 1)} / ${stages.length}`;
   byId('previous').disabled = state.lessonStep === 0;
-  byId('next').disabled = busy && state.stage>0 || state.lessonStep >= stepNames().length;
+  byId('next').disabled = busy && state.stage>0 || state.stage===11&&state.lessonStep>=stepNames().length;
 }
 
 function renderConsole() {
@@ -127,7 +135,7 @@ function renderConsole() {
   const reply = (tokenizer && decode(state.history.map(round => round.chosen), !state.done)) ?? '';
   byId('decoded-reply').textContent = reply || (emitted ? '等待拼成完整字符' : '');
   byId('decoded-reply').hidden = emitted === 0;
-  const html = state.history.length ? state.history.map((round, i) => `<button type="button" data-round="${i}" class="generated-token ${round.chosen === EOS || round.chosen === END_OF_TEXT ? 'eos' : ''} ${i === state.round ? 'is-selected' : ''}" aria-pressed="${i === state.round}" aria-label="第 ${i + 1} 轮，${showToken(round.chosen)}">${showToken(round.chosen)}</button>`).join('') : '<span class="placeholder">等待生成</span>';
+  const html = state.history.length ? state.history.map((round, i) => `<button type="button" data-round="${i}" class="generated-token ${round.chosen === EOS || round.chosen === END_OF_TEXT ? 'eos' : ''} ${i === state.round ? 'is-selected' : ''}" aria-pressed="${i === state.round}" aria-label="第 ${i + 1} 轮，${showToken(round.chosen)}">${showToken(round.chosen)}</button>`).join('') : '<span class="placeholder">模型就绪后，点击「生成 1 Token」开始回答</span>';
   if (byId('generated').innerHTML !== html) byId('generated').innerHTML = html;
   byId('generate').disabled = state.done || busy || !state.logits;
   byId('run').disabled = generationRunning ? !generationContinue : state.done || busy || !state.logits;
@@ -159,12 +167,12 @@ function renderConsole() {
 
 function renderTransport() {
   const names=stepNames(),mode=state.transportMode??'lesson';
-  byId('execution-controls').innerHTML=`<div class="execution-progress"><span>${state.lessonStep===0?'输入':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small></div>`;
+  byId('execution-controls').innerHTML=mode==='history'?`<div class="execution-progress"><span>${state.history.length?'生成记录':'还没有生成记录'}</span><progress max="${Math.max(1,state.history.length)}" value="${Math.min(state.history.length,state.round+1)}" aria-label="历史回放进度"></progress><small>${Math.min(state.history.length,state.round+1)}/${state.history.length}</small></div>`:`<div class="execution-progress"><span>${state.lessonStep===0?'准备开始':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small></div>`;
   byId('transport-mode').value=mode;
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
   byId('context-inspector').hidden=!state.inspectorOpen;
-  byId('transport-explanation').textContent=mode==='lesson'?'教学计算 · 当前阶段微步骤；只读回放，阶段由左侧切换':mode==='generation'?'真实生成 · 调用模型追加 Token；暂停在当前 Token 完成后生效':'历史回放 · 查看已保存轮次，不修改模型缓存';
+  byId('transport-explanation').textContent=mode==='history'?'回放已保存的生成轮次':state.lessonStep===names.length?(state.stage===11?'学习路线已完成，可选择阶段继续探索':'本阶段完成，点击「下一阶段」继续'):state.lessonStep===0?'从「下一步」开始，或播放当前阶段':TEACHING_STEPS[state.stage][state.lessonStep-1][1];
   document.querySelectorAll('[data-transport-group]').forEach(el=>el.hidden=el.dataset.transportGroup!==mode);
   document.querySelectorAll('[data-playback-toggle]').forEach(el=>{el.textContent=playbackMode==='lesson'?'暂停':lessonPaused?'继续':'播放';el.disabled=(busy&&state.stage>0&&playbackMode!=='lesson')||!tokenizer;});
   document.querySelectorAll('[data-inspector-toggle]').forEach(el=>el.setAttribute('aria-expanded',String(state.inspectorOpen)));
@@ -226,16 +234,18 @@ function renderStage() {
   const round=selectedRound(),positions=visiblePositions(round.length);
   if((state.row<0||state.row>=round.length)&&positions.length)selectPosition(positions.at(-1));
   renderTransport();
-  const [title,name,description]=stages[state.stage];
-  byId('stage-intro').innerHTML=`<div class="stage-overline"><span>${pad(state.stage+1)} / 12</span><span>${name}</span></div><h1 id="stage-title">${title}</h1>`;
+  renderHeader(round);
+  const [title,,description]=stages[state.stage];
+  byId('stage-intro').innerHTML=`<div class="stage-overline"><span>STAGE ${pad(state.stage+1)} / 12</span><span>${stageNames[state.stage]}</span></div><h1 id="stage-title">${title}</h1><p class="stage-description">${description}</p>`;
   byId('stage-input-context').innerHTML=inputContext(round);
-  const inLayer=state.stage>=2&&state.stage<=8||state.stage===11,withHead=state.stage>=3&&state.stage<=6||state.stage===11;
-  byId('stage-tools').innerHTML=`${inLayer?`<label>Layer <select id="layer">${Array.from({length:LAYERS},(_,i)=>`<option value="${i}"${i===state.layer?' selected':''}>${i+1} / 24</option>`).join('')}</select></label>`:''}${withHead?`<div class="head-picker" role="group" aria-label="查询头"><span>Head</span>${Array.from({length:HEADS},(_,h)=>`<button type="button" data-pick-head="${h}" aria-pressed="${h===state.head}" title="Q${h+1} → KV${Math.floor(h/7)+1}">${h+1}</button>`).join('')}</div>`:''}`;
+  const withHead=state.stage>=3&&state.stage<=6||state.stage===11;
+  byId('stage-tools').innerHTML=withHead?`<label class="head-select">Head <select data-head-select aria-label="查询头">${Array.from({length:HEADS},(_,h)=>`<option value="${h}"${h===state.head?' selected':''}>Q${h+1} → KV${Math.floor(h/7)+1}</option>`).join('')}</select></label>`:'';
   const opts=learningOptions();
-  paintCalculation(renderWorkbenchVisual({...opts,teaching:true,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route}));
-  byId('scene-footnote').innerHTML=`<span class="visual-status">${round.logits?'● 真实前向记录':'○ 模型准备中'}</span><span>${description}</span><button type="button" class="text-button" data-inspector-tab="math">理解公式 ↗</button>`;
+  const scene=state.stage<2?renderLesson({workbench:true,stage:state.stage,step:Math.min(state.lessonStep,3),question:QUESTION,lesson:questionLesson,selected:state.lessonToken,rows:state.activations,norms,loading:busy,escape}):renderWorkbenchVisual({...opts,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route});
+  paintCalculation(scene);
+  byId('scene-footnote').innerHTML=`<span class="visual-status">${round.logits?'● 真实前向记录':state.stage===0&&tokenizer?'● 真实分词结果':'○ 模型准备中'}</span><span>点击 Token、数值或运算节点检查详情</span>`;
   const finished=state.lessonStep===stepNames().length;
-  byId('next').textContent=finished?'本阶段完成':'下一步 →';
+  byId('next').textContent=finished?(state.stage===11?'学习完成':'下一阶段 →'):'下一步 →';
   renderLearning();
 }
 
@@ -265,12 +275,11 @@ function renderLearning() {
 
 }
 
-// Teaching only reads records. The new workbench scene uses stable graph nodes.
+// Teaching reads the same forward records as the contextual inspector.
 function paintCalculation(html) {
-  teachingPlayer.mount(byId('stage-content'),teachingFrame({...learningOptions(),step:state.lessonStep}),html,{
-    duration:state.playbackDelay*.85,
-    reduced:state.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches,
-  });
+  // Reuse the existing numerical views. Step timing stays in the transport;
+  // the main surface no longer nests a second, identical process graph.
+  preserveDetails(byId('stage-content'),html);
 }
 
 function render() {
@@ -283,7 +292,7 @@ function render() {
 
 function go(stage, scroll = false) {
   stopPlayback();
-  if (stage !== state.stage) {state.lessonStep = 0;state.selection=null;}
+  if (stage !== state.stage) {state.lessonStep = 0;state.selection=null;state.inspectorTab='details';state.inspectorOpen=false;}
   state.stage = stage;
   if (usesIntroLesson() && questionLesson && !visiblePositions().includes(state.row)) state.row = questionLesson.tokens[state.lessonToken].position;
   render();
@@ -307,6 +316,7 @@ async function showLessonStep(step) {
 
 function navigate(direction) {
   if(busy&&state.stage>0)return;
+  if(direction>0&&state.lessonStep===stepNames().length&&state.stage<11){go(state.stage+1);return;}
   showLessonStep(state.lessonStep+direction);
 }
 
@@ -375,7 +385,7 @@ document.addEventListener('click', event => {
   if(data.inspectToken!==undefined){openInspector('details',{kind:'token'});return;}
   if(data.candidate!==undefined){state.embeddingId=Number(data.candidate);openInspector('details',{kind:'candidate',id:Number(data.candidate)});return;}
   if(data.selectTensor!==undefined){state.symbols[state.stage]=data.selectTensor;selectComponent(Number(data.dimension));state.inspectorOpen=true;state.inspectorTab='details';state.selection={kind:'tensor',title:data.selectTensor};renderStage();return;}
-  if(data.pickHead!==undefined){stopPlayback();state.head=Number(data.pickHead);state.selection={kind:'node',title:`Q${state.head+1} → KV${Math.floor(state.head/7)+1}`};state.symbols[state.stage]=state.stage===3?'qRaw':state.stage===6?'H':'A';state.inspectorOpen=true;state.inspectorTab='details';renderStage();return;}
+  if(data.pickHead!==undefined){stopPlayback();state.head=Number(data.pickHead);state.selection={kind:'head',title:`Q${state.head+1} → KV${Math.floor(state.head/7)+1}`};state.symbols[state.stage]=state.stage===3?'qRaw':state.stage===6?'H':'A';state.inspectorOpen=true;state.inspectorTab='details';renderStage();return;}
   if(data.attentionView!==undefined){state.explorer.attentionView=data.attentionView;if(state.stage===5&&data.attentionView!=='actual'){go(4);}else renderStage();return;}
   if(data.inspectNode!==undefined){
     const key=data.inspectNode,map={norm:state.stage===7?'y':state.stage===9?'h':'y',y:'y',Wq:'Wq',Wk:'Wk',Wv:'Wv',g:'g',u:'u',D:'D',Y:'Y',R:'R',H:'H',O:'O',E:'E',chosen:'chosen'};
@@ -572,17 +582,6 @@ byId('learning-panel').addEventListener('change', ({ target }) => {
   if (target.hasAttribute('data-projection-component')) { state.tensorComponent=state.projectionComponent = Math.max(0, Math.min(63, Math.trunc(Number(target.value) || 0))); renderStage(); }
 });
 
-byId('stage-tools').addEventListener('change', ({ target }) => {
-  stopPlayback();
-  const key = { position: 'row', layer: 'layer', head: 'head' }[target.id];
-  if (!key) return;
-  if (key === 'layer') setLayer(Number(target.value));
-  else if (key === 'row') selectPosition(Number(target.value));
-  else state[key] = Number(target.value);
-  state.lessonStep = 0;
-  renderStage();
-  byId(target.id).focus({ preventScroll: true });
-});
 byId('stage-content').addEventListener('change', ({ target }) => {
   const field = ['matrixPage', 'listPage'].find(key => target.dataset[key]);
   if (!field) return;
@@ -622,6 +621,7 @@ function status(message, fraction = null) {
   const progress = byId('model-progress');
   progress.hidden = fraction === null;
   if (fraction !== null) progress.value = fraction;
+  document.documentElement.dataset.modelState = norms&&state.logits?'ready':fraction!==null?'loading':'pending';
 }
 
 function showProgress(progress) {
@@ -669,6 +669,7 @@ function modelError(error) {
   state = { ...startState(), stage, config, lessonStep, lessonToken, row: questionLesson?.tokens[lessonToken].position ?? 0 };
   byId('load-model').hidden = false;
   status(`${error.message}。可重新加载 Qwen2.5。`);
+  document.documentElement.dataset.modelState='error';
 }
 
 async function prefill() {
@@ -728,14 +729,14 @@ async function generate(all) {
   generationRunning=true;generationContinue=all;
   busy = true;
   renderConsole();
+  renderTransport();renderNav();
   status('Qwen2.5 正在生成回答…');
   try {
     do {
       await emitToken();
       renderConsole();
-      if(state.transportMode==='generation'&&state.stage===11)renderStage();
+      if(state.stage===11)renderStage();
     } while (all && generationContinue && !state.done);
-    if(state.transportMode==='generation')state.stage=11;
     state.lessonStep = 0;
     status(state.done ? '回答已结束，可逐轮回放。' : '权重已加载，下一轮可以继续生成。');
   } catch (error) {
@@ -770,12 +771,12 @@ byId('sample-link').addEventListener('click', event => { event.preventDefault();
 
 byId('transport-mode').addEventListener('change',({target})=>{
   stopPlayback();state.transportMode=target.value;
-  if(generationRunning&&target.value!=='generation')generationContinue=false;
-  if(target.value==='generation')go(11);
-  else render();
+  render();
 });
 document.addEventListener('change',({target})=>{
-  if(target.id==='position'){selectPosition(Number(target.value));state.selection={kind:'token'};renderStage();return;}
+  if(target.id==='layer'){stopPlayback();setLayer(Number(target.value));state.selection=null;render();byId('layer').focus({preventScroll:true});return;}
+  if(target.id==='position'){stopPlayback();selectPosition(Number(target.value));state.lessonStep=0;state.selection={kind:'token'};render();byId('position').focus({preventScroll:true});return;}
+  if(target.hasAttribute('data-head-select')){stopPlayback();state.head=Number(target.value);state.selection={kind:'head'};state.lessonStep=0;render();byId('stage-tools').querySelector('select')?.focus({preventScroll:true});return;}
   if(target.hasAttribute('data-key-window')){state.explorer.keyPosition=Math.max(0,Math.min(selectedRound().length-1,Number(target.value)||0));renderStage();return;}
   if(target.hasAttribute('data-feature-dimension')){state.explorer.featureDimension=Math.max(0,Math.min(4863,Number(target.value)||0));state.tensorComponent=state.explorer.featureDimension;state.symbols[8]='g';openInspector('details',{kind:'tensor',title:'gate 特征'});renderStage();return;}
   if(target.hasAttribute('data-playback-speed'))state.playbackDelay=Number(target.value);
