@@ -1,19 +1,67 @@
-# Transformer 生成实验室
+# Transformer 交互教材 · Qwen2.5
 
-[打开在线实验](https://nyhahaha.github.io/transformer-generation-lab/)
+用「你叫什么名字」观察阿里云 **Qwen2.5-0.5B-Instruct** 如何把问题套进聊天模板、经 24 层解码器（RMSNorm / RoPE / GQA / SwiGLU）、全词表打分与采样，逐步生成回答。每层的 14 个查询头、2 个 KV 头和 896 维中间表示均可检查。输入固定为「你叫什么名字」，套用 Qwen 聊天模板后逐 token 生成中文回答。
 
-用「你叫什么名字」观察 OpenAI 预训练的 GPT‑2 Small 如何按字节级 BPE 分词，再经 12 层解码器、全词表打分与采样，逐个生成 token。每层的 12 个注意力头和 768 维中间表示均可检查。GPT‑2 以文本续写为目标，同一中文字符也可能跨多个 token。
+## 学习方式
+
+面向具备线性代数、概率与计算机基础，希望学习 Transformer/LLM 的读者。保留 12 个计算模块；每页可在三个深度之间切换，选中的 token、层、注意力头和生成轮次保持对应：
+
+- **直觉**：中央突出当前模块的数据关系，点击可视化对象查看解释。
+- **计算**：在同一图形中显示实际数值；底部逐步推进，右侧按选中对象检视张量与来源。
+- **推导**：保留当前阶段与数据选择，在上下文检查器中查看公式、推导与实验。
+
+投影页可按需读取 Q/K/V 任意头内输出分量的完整权重行，核对全部 896 项乘加；最终打分页可读取任意有效候选的完整词向量，核对 logits。检视只读，不更新参数或 KV 缓存。反量化后的求和顺序与内核可能存在微小浮点差异。
+
+教学实验包括：标准正态独立向量的点积方差与 √d 缩放；真实头的查询分量、遮罩边界和缩放对照；Softmax 整体平移与单项分数变化；RoPE 分量对与共同位置平移；RMSNorm 的正尺度性质；残差分支系数；SiLU 门控及局部导数；完整有效词表的温度与熵。实验修改只存在于实验区，不混入正常生成。
+
+特别区分：统计实验维度不改变真实模型的 64 维头；取消遮罩是预填充记录上的单层信息泄漏对照；RMSNorm 在 ε=0 的理想条件下才严格正尺度不变；温度熵性质适用于固定 logits、正温度与筛选前分布。
+
+预测题和实现说明保留在检查器「高级」中。推荐先在第 5–6 阶段体验缩放点积、遮罩与 Softmax，再学习第 4 阶段的 RoPE。原论文链接按需显示，实际参数和形状以当前千问权重为准。
+
+## 在线访问
+
+[打开在线实验](https://nyhahaha.github.io/transformer-generation-lab/)。合并到 `main` 后，GitHub Actions 自动下载并量化千问权重，再发布到 GitHub Pages。模型权重不提交到 Git 仓库。
 
 ## 本地运行
 
-按下文生成本地权重，在仓库根目录运行 `python -m http.server 8000`，再打开浏览器中的 `http://localhost:8000/`。首次点击「加载 GPT‑2」后，浏览器会下载约 128 MB 的权重并在后台线程执行推理。通过 SHA‑256 校验的完整分片保存在 Cache Storage 中，后续打开自动从本机恢复模型。部分下载会在下次加载时复用，损坏的分片会重新获取。清除网站数据或浏览器回收存储后，需要重新下载。在线版所需权重由 GitHub Actions 构建并随 GitHub Pages 发布。
+从 GitHub 下载源码后，需先准备 `qwen2.5/q8-v1/` 下的模型权重；源码仓库不包含约 496 MB 的权重文件。安装 NumPy，从下文模型来源下载 `model.safetensors`，然后运行 `python pack_qwen.py /path/to/model.safetensors qwen2.5/q8-v1`。
 
-修改页面结构 `page.html` 或样式 `style.css` 后运行 `node build.mjs`，刷新根目录的 `index.html`。交互逻辑在 `app.js`，BPE 分词在 `gpt2-tokenizer.js`，前向计算在 `gpt2-runtime.js`。
+完整解压离线包，在 Windows 双击 `Start-Qwen.cmd`，或在 Python 3 环境里运行 `python serve.py --open`。浏览器会打开本机页面。使用时保持终端开着。分词器与约 496 MB 的 INT8 权重均随包提供，页面通过本机地址读取文件，推理在浏览器后台线程执行。关掉终端即可停止服务。
+
+修改页面结构 `page.html` 或样式 `style.css` 后运行 `node build.mjs`，再刷新网页。前三步动画在 `lesson.js`，BPE 分词在 `qwen2-tokenizer.js`，前向计算在 `qwen2-runtime.js`。离线包已包含生成好的 `index.html`，运行它只需要 Python 3 和支持 Web Workers 的现代浏览器。
+
+工作台只有一个核心可视化区域。左侧是可收起的阶段导航；Token 位置、Layer 和 Head 在图形附近选择。点击 Token、矩阵单元格、向量分量或计算节点，右侧检查器显示相应对象。桌面可并列显示检查器，窄屏改为可关闭的抽屉。默认逐步路线折叠重复层，底部「播放选项」可打开逐层探索；这不限制直接选择任意层和头。
+
+`workbench-view.js` 负责主图与对象详情，`learning-lab.js` 负责检查器的张量、数学和实验视图；`learning-content.js`、`learning-math.js` 和 `computation-lesson.js` 保留教学内容、数值实验及计算步骤。底部控制栏分为「教学计算」「真实生成」「历史回放」，三种操作有独立状态说明。正式采样参数只有检查器中的一个入口。启动器会依次检查 8765、随机端口和 IPv6 回环地址；使用自检成功后自动打开的实际地址。
+
+## 验证
+
+`node tests/learning-math.mjs` 检查数学性质与导数；`node build.mjs` 生成页面；`python -m unittest discover -s tests -p test_serve.py -v` 验证服务启动和地址切换。准备模型权重后，可运行 `node tests/computation-lessons.mjs`，验证真实权重下的子步骤数值与生成回放流程。
+
+## 真实计算探索与回放
+
+12 个阶段共用 token、层、查询头、轮次、张量选择和实验状态。计算演示支持连续播放、暂停、0.9–5 秒步间隔、前后移动与本阶段回到输入；三种深度切换保留计算子步骤。播放展示已保存的真实前向记录，直到本轮结束后暂停。第 12 阶段尚未生成的 token 会实际提交到 Worker；回看已有轮次不会重复追加。静态演示开关和系统减少动态效果设置均可关闭移动动画。
+
+以下能力被整合到主图和上下文检查器中；`inference-explorer.js` 提供高级只读来源核对：
+
+- Q/K/V 并列检视；Q1–Q7 映射 KV1、Q8–Q14 映射 KV2。点击头内分量按需读取三套真实反量化权重行，查看 896 项求和、偏置、局部乘积和累计和。
+- 注意力支持原始 QKᵀ、缩放分数、遮罩后分数和实际 Softmax 权重四种热力图。最多显示 12×12 窗口，可选择完整输入位置和任意键位置，包含聊天模板。点积来源可按维度查看；指数、完整行分母、概率和与运行时 FP32 舍入均可核对。
+- 指定 H 的输出维度后，检查所有键位置的 A×V 贡献与完整求和。未来位置贡献为 0；Mask 前的未来分数仅从真实 Q/K 只读重算，不送回模型。
+- RMSNorm 显示全向量平方和、均方、RMS、含 ε 的除数、γ 和选中分量；SwiGLU 支持任意升维特征以及 gate、up、down 的完整权重行与点积核对。
+- RoPE 对照实验可分别选择旋转位置、分量对及共同平移，比较旋转前后几何关系、角频率、角度与局部点积；修改位置仅用于局部数学实验。
+- 张量检视器提供类型、完整形状、已读取范围、直方图、指定行列窗口、热力图与切片差异基准。基准会记录轮次、位置、层和头；长度不同的切片不进行逐项比较。
+- 采样对照复用本轮 logits，可独立调整温度、Top-k、Top-p，显示候选原因及过滤前后概率，重复采样最多 64 次。组合策略先 Top-k，再在其归一化分布内执行 Top-p。教学抽样不写入回答；正式设置在生成控制台中调整。
+- 生成支持在当前 token 完成后暂停、继续、逐轮回放、自动历史播放，以及保存最多 4 次实际回答与逐轮设置进行比较。保存的回答可跨实验重置保留，刷新页面后清除。
+- Worker 返回真实 Prefill/Decode 元数据。缓存界面展示处理位置数、复用位置数、长度和 Shape，并可按层、KV 头、位置读取真实 Cache 副本，与前向记录核对。历史回放不回滚 Worker 缓存；界面分别标注历史长度和 Worker 当前长度。
+
+热力图只有中央一个入口，按行列窗口浏览；检查器提供选中位置的点积、权重与贡献，不再复制完整热力图。张量切片与分布通过检查器「高级」查看，候选缓存限制在最近一次检视。投影与 FFN 检视只传输一行权重，不复制整个权重矩阵。
+
+边界：这里提供核心模块的局部来源追踪，不构造完整可微计算图。统计实验、旋转位置修改和局部反事实实验均独立标记。当前 Prefill 内核仍逐位置执行；KV 缓存大小是实际 FP32 K/V 的逻辑字节数，不包含 JavaScript 对象开销。回答对比保存实际生成结果，不自动启动多分支模型或并行推理。长上下文、多浏览器和低内存设备的压力测试需另行开展。
 
 ## 权重来源
 
-权重来自 OpenAI GPT‑2 124M 的原始 TensorFlow 检查点。浏览器版线性权重和共享词嵌入做逐行对称 INT8 量化，其余参数保留 FP32。权重清单包含每个分片的 SHA‑256。[GPT‑2 原仓库](https://github.com/openai/gpt-2) · [分词器来源](https://huggingface.co/openai-community/gpt2/tree/607a30d783dfa663caf39e06633721c8d4cfcd7e) · [许可证](gpt2/LICENSE)
+权重来自 [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)（Qwen2ForCausalLM，BF16）。浏览器版线性权重和词嵌入做逐行对称 INT8 量化，归一化与偏差保留 FP32；输出投影与词嵌入共享权重（tied embedding）。权重清单包含每个分片的 SHA‑256。
 
-使用 Python 3.11+ 和 NumPy，运行 `python pack_gpt2.py /path/to/model.ckpt.index gpt2/q8-v1` 可以重打包权重。`model.ckpt.index` 和 `model.ckpt.data-00000-of-00001` 可以从 [OpenAI 官方下载路径](https://github.com/openai/gpt-2/blob/master/download_model.py) 获取。脚本也支持相同模型的 Safetensors 文件。
+使用 Python 3.11+ 和 NumPy，运行 `python pack_qwen.py /path/to/model.safetensors qwen2.5/q8-v1` 可以重打包权重。`model.safetensors` 和 `tokenizer.json` 可从上述 HuggingFace 仓库下载。
 
 交互设计参考 [Transformer Explainer](https://arxiv.org/abs/2408.04619)。

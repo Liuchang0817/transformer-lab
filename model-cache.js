@@ -1,4 +1,4 @@
-const CACHE_NAME = 'transformer-gpt2-model-v1';
+const CACHE_NAME = 'transformer-qwen2-model-v1';
 
 export async function openModelCache() {
   try {
@@ -57,13 +57,13 @@ export function shardCacheURL(base, shard) {
   return url;
 }
 
-export async function hasCachedGPT2() {
-  const base = new URL('./gpt2/q8-v1/', import.meta.url);
+export async function hasCachedQwen2() {
+  const base = new URL('./qwen2.5/q8-v1/', import.meta.url);
   const response = await cachedResponse(new URL('weights.json', base));
   if (!response) return false;
   try {
     const manifest = await response.json();
-    if (manifest.format !== 'gpt2-row-int8-v1' || manifest.shards?.length !== 13) return false;
+    if (manifest.format !== 'qwen2-row-int8-v1' || manifest.shards?.length !== 25) return false;
     const shards = await Promise.all(manifest.shards.map(shard => cachedResponse(shardCacheURL(base, shard))));
     return shards.every((saved, i) => saved?.headers.get('content-length') === String(manifest.shards[i].bytes));
   } catch {

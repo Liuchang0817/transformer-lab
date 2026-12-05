@@ -1,98 +1,53 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="用真实 GPT-2 Small 预训练权重，逐步查看“你叫什么名字”如何经过 Transformer 解码器。">
-  <meta name="theme-color" content="#ffffff">
-  <title>Transformer 生成实验室</title>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在一个推理工作台中探索 Qwen2.5 的真实 Transformer 计算。">
+  <meta name="theme-color" content="#f7f8fc"><title>Transformer Lab · 推理工作台</title>
   <style>/* INLINE_STYLE */</style>
 </head>
 <body>
-  <a class="skip" href="#lab">跳到实验区</a>
-  <header class="top">
-    <div class="shell top-inner">
-      <a href="#top" class="brand" aria-label="Transformer 生成实验室首页"><span>Transformer</span><span class="brand-sub">生成实验室</span></a>
-      <nav aria-label="站内导航"><a href="#flow">推理图</a><a href="#lab">逐步查看</a><a href="#references">参考资料</a></nav>
+<a class="skip" href="#stage-content">跳到可视化</a>
+<header class="app-header">
+  <a href="#lab" class="brand"><span class="brand-mark" aria-hidden="true">T</span><strong>Transformer <span>Lab</span></strong></a>
+  <div class="model-identity"><span class="status-dot"></span><span id="model-title">Qwen2.5-0.5B-Instruct</span><span class="local-label">浏览器本地推理</span></div>
+  <div class="global-input"><span>输入</span><strong>你叫什么名字</strong></div>
+  <button class="icon-button" type="button" data-inspector-tab="about" aria-label="实验说明">?</button>
+</header>
+<div class="model-status" role="status"><span id="model-message">正在准备真实分词器与模型…</span><progress id="model-progress" hidden max="1" value="0" aria-label="模型加载进度"></progress><button id="load-model" type="button" class="text-button">加载模型</button></div>
+<main class="inference-workbench" id="lab">
+  <aside class="stage-sidebar" aria-label="推理流程">
+    <div class="side-heading"><strong>推理流程</strong><button type="button" class="icon-button" data-nav-toggle aria-label="收起阶段导航" aria-expanded="true">‹</button></div>
+    <nav id="stage-nav" aria-label="推理步骤"></nav>
+    <div class="nav-bottom"><span id="step-count">01 / 12</span><span>同一个模型 · 逐步探索</span></div>
+  </aside>
+  <section class="central-workspace" aria-label="推理可视化工作区">
+    <header class="workspace-heading"><div id="stage-intro"></div><button type="button" class="text-button" data-inspector-toggle aria-controls="context-inspector" aria-expanded="false">检查器 ↗</button></header>
+    <div class="workspace-options"><div id="learning-controls"></div><div id="stage-tools"></div></div>
+    <div id="stage-input-context"></div>
+    <div class="visualization-scroll"><div id="stage-content" tabindex="-1" aria-label="当前阶段可视化"></div></div>
+    <div class="scene-footnote" id="scene-footnote"></div>
+    <section class="generation-output" aria-label="真实生成结果"><span id="generation-count">0 个 token</span><div id="decoded-reply" aria-live="polite"></div><div id="generated" aria-label="点击生成 Token 查看对应轮次"></div></section>
+    <footer class="transport" aria-label="统一播放控制">
+      <div class="transport-main">
+        <label class="transport-mode-label"><span class="sr-only">控制模式</span><select id="transport-mode"><option value="lesson">教学计算</option><option value="generation">真实生成</option><option value="history">历史回放</option></select></label>
+        <div class="transport-buttons" data-transport-group="lesson"><button id="previous" type="button" class="icon-button" aria-label="上一步">←</button><button type="button" class="button primary" data-playback-toggle>播放</button><button type="button" class="text-button" data-stage-restart>重新播放</button><button id="next" type="button" class="button quiet">下一步 →</button></div>
+        <div class="transport-buttons" data-transport-group="generation" hidden><button id="generate" type="button" class="button quiet">生成 1 个 token</button><button id="run" type="button" class="button primary">连续生成</button><button type="button" class="text-button" data-inspector-tab="sampling">采样参数 ↗</button></div>
+        <div class="transport-buttons" data-transport-group="history" hidden><button id="replay-previous" type="button" class="icon-button" aria-label="前一轮">←</button><button id="replay-play" type="button" class="button primary">播放历史</button><button id="replay-next" type="button" class="icon-button" aria-label="后一轮">→</button><label><span class="sr-only">推理轮次</span><select id="round"></select></label></div>
+        <button id="reset" type="button" class="icon-button" aria-label="重置整个实验" title="重置整个实验">↺</button><div id="execution-controls"></div>
+      </div>
+      <div class="transport-caption"><span id="transport-explanation"></span><label>速度 <select data-playback-speed><option value="700">快速</option><option value="1000" selected>标准 · 1s</option><option value="1800">慢速 · 1.8s</option><option value="3000">3s</option><option value="5000">5s</option></select></label><details class="playback-options"><summary aria-label="播放选项">···</summary><label><input type="checkbox" data-reduced-motion>减少动态效果</label><label><input type="checkbox" data-explore-mode>逐层探索（关闭后折叠重复层）</label></details></div>
+    </footer>
+  </section>
+  <aside class="context-inspector" id="context-inspector" aria-label="上下文检查器" hidden>
+    <header class="inspector-heading"><div><small>CONTEXT</small><strong id="inspector-title">选择一个对象</strong></div><button type="button" class="icon-button" data-inspector-close aria-label="关闭检查器">×</button></header>
+    <nav class="inspector-tabs" aria-label="检查内容"><button type="button" data-inspector-tab="details">所选对象</button><button type="button" data-inspector-tab="math">数学</button><button type="button" data-inspector-tab="experiment">实验</button><button type="button" data-inspector-tab="advanced">高级</button></nav>
+    <div class="inspector-scroll">
+      <div id="learning-panel"></div>
+      <section id="sampling-controls" hidden aria-label="正式生成采样参数"><h3>正式生成参数</h3><p class="learning-note">调整下一次真实生成的采样。历史轮次仍使用该轮保存的设置。</p><label class="setting-label" for="method">策略</label><select id="method"><option value="greedy">贪心</option><option value="sample">完整分布采样</option><option value="top-k">Top-k</option><option value="top-p">Top-p</option><option value="top-k-p">Top-k → Top-p</option></select><div class="slider-label"><label for="temperature">Temperature</label><output id="temperature-value">0.7</output></div><input id="temperature" type="range" min="0.2" max="2" step="0.1" value="0.7"><div id="method-settings"><div class="slider-label"><label id="threshold-label" for="threshold">Top-p</label><output id="threshold-value">0.8</output></div><input id="threshold" type="range"></div><div id="combined-settings" hidden><label>Top-p <input id="combined-p" type="number" min="0.01" max="1" step="0.01" value="0.8"></label></div><label class="setting-label" for="seed">随机种子</label><input id="seed" type="number" min="0" max="4294967295" value="42"><button type="button" class="text-button" id="sample-link">在 Sampling 阶段查看分布 →</button></section>
     </div>
-  </header>
-  <main id="top">
-    <section class="shell flow-section" id="flow" aria-labelledby="title">
-      <div class="flow-heading">
-        <div><h1 id="title">GPT‑2 推理图</h1><p>沿着 token 的路径查看嵌入、注意力和输出概率。</p></div>
-        <div class="flow-toolbar">
-          <div class="flow-input"><span>固定输入</span><strong>你叫什么名字</strong></div>
-          <div class="flow-temperature"><div><label for="temperature">温度 T</label><output id="temperature-value" for="temperature">1.0</output></div><input id="temperature" type="range" min="0.2" max="2" step="0.1" value="1"></div>
-          <label class="flow-sampling">采样策略<select id="method"><option value="greedy">贪心</option><option value="top-k">Top-k</option><option value="top-p">Top-p</option></select></label>
-          <button type="button" id="generate" class="button primary">生成 1 个 token</button>
-        </div>
-      </div>
-      <div class="model-bar" aria-label="模型加载">
-        <div class="model-information"><strong id="model-title">GPT‑2 Small</strong><p id="model-message" aria-live="polite">首次下载约 128 MB 并保存到本机，后续打开自动恢复。模型在浏览器本地推理。</p>
-          <progress id="model-progress" hidden max="1" value="0" aria-label="模型加载进度"></progress>
-        </div>
-        <button type="button" class="button quiet" id="load-model">加载 GPT‑2</button>
-      </div>
-      <div class="flow-frame">
-        <div class="flow-controls">
-          <div><label for="flow-layer">解码层</label><select id="flow-layer"></select><label for="flow-head">注意力头</label><select id="flow-head"></select></div>
-          <span id="flow-mode">结构预览</span>
-        </div>
-        <div class="flow-scroll" tabindex="0" role="region" aria-label="推理图，可横向滚动">
-          <div class="flow-board">
-            <canvas id="flow-art" aria-hidden="true"></canvas>
-            <div class="flow-column"><button class="flow-title" type="button" data-flow-stage="1">输入嵌入</button><div id="flow-tokens" class="flow-lanes"></div></div>
-            <div class="flow-column"><button class="flow-title" type="button" data-flow-stage="3">Q / K / V 投影</button><div id="flow-projections" class="flow-lanes" aria-hidden="true"></div></div>
-            <div class="flow-column flow-attention"><button class="flow-title" type="button" data-flow-stage="5">多头自注意力</button><div class="flow-matrix-panel"><div class="flow-key-label">K · 键位置</div><div id="flow-grid"></div><div class="flow-query-label">Q · 查询位置</div></div></div>
-            <div class="flow-column"><button class="flow-title" type="button" data-flow-stage="8">前馈网络</button><div id="flow-mlp" class="flow-lanes" aria-hidden="true"></div></div>
-            <div class="flow-column"><button class="flow-title" type="button" data-flow-stage="10">输出概率</button><div id="flow-output"></div></div>
-          </div>
-        </div>
-        <div class="flow-caption"><div class="flow-legend"><span class="query">Q 查询</span><span class="key">K 键</span><span class="value">V 值</span><span class="masked-key">因果遮罩</span></div><p id="flow-insight" aria-live="polite"></p></div>
-      </div>
-    </section>
-
-    <section class="shell lab" id="lab" aria-labelledby="lab-title">
-      <header class="lab-heading">
-        <div><h2 id="lab-title">逐步查看计算</h2><p><span id="prompt-count">字节级 BPE</span> · 选择一个步骤查看中间值。</p></div>
-        <button type="button" id="reset" class="button quiet">重置实验</button>
-      </header>
-      <div class="workbench">
-        <aside class="stage-sidebar" aria-label="推理流程">
-          <div class="side-heading"><strong>推理流程</strong><span id="step-count">01 / 12</span></div>
-          <nav id="stage-nav" aria-label="推理步骤"></nav>
-        </aside>
-        <article class="stage-card" aria-labelledby="stage-title">
-          <div class="stage-intro" id="stage-intro"></div>
-          <div id="stage-tools"></div>
-          <div class="stage-content" id="stage-content"></div>
-          <div class="stage-footer"><button type="button" class="button quiet" id="previous"><span aria-hidden="true">←</span> 上一步</button><button type="button" class="button primary" id="next">下一步 <span aria-hidden="true">→</span></button></div>
-        </article>
-        <aside class="inspector" aria-label="生成控制台">
-          <section class="console">
-            <div class="console-heading"><span class="status-dot"></span><h3>生成控制台</h3></div>
-            <p class="console-label">续写 <span id="generation-count">0 个 token</span></p>
-            <div id="decoded-reply" class="decoded-reply" aria-live="polite"></div>
-            <div id="generated" class="generated" aria-live="polite"></div>
-            <div class="generate-actions"><button type="button" id="run" class="button quiet">运行到结束</button></div>
-            <div class="round-controls"><label for="round">查看推理轮次</label><select id="round"></select></div>
-          </section>
-          <section class="settings">
-            <h3>采样详情</h3>
-            <div id="method-settings" hidden>
-              <div class="slider-label"><label id="threshold-label" for="threshold"></label><output id="threshold-value" for="threshold"></output></div>
-              <input id="threshold" type="range">
-              <div class="seed-control"><label for="seed">随机种子</label><input type="number" id="seed" min="0" max="4294967295" value="42"></div>
-            </div>
-            <a href="#lab" class="inspect-link" id="sample-link">查看候选概率 <span aria-hidden="true">↗</span></a>
-          </section>
-        </aside>
-      </div>
-    </section>
-  </main>
-  <footer id="references">
-    <div class="shell footer-inner"><div><strong>关于本实验</strong><p>数值来自浏览器实际运行的 GPT‑2 Small（12 层、每层 12 头、768 维）。模型取自 OpenAI 公开的预训练权重，线性层与词嵌入按行做 INT8 量化；位置嵌入、归一化与偏差保留 FP32。GPT‑2 按原始文本续写，输出可能夹杂英文或只生成部分 UTF‑8 字节。</p></div><div class="sources"><a href="https://arxiv.org/abs/2408.04619" target="_blank" rel="noopener">Transformer Explainer 论文 ↗</a><a href="https://huggingface.co/openai-community/gpt2" target="_blank" rel="noopener">GPT‑2 权重与分词器 ↗</a><a href="https://github.com/openai/gpt-2/blob/master/src/model.py" target="_blank" rel="noopener">GPT‑2 模型实现 ↗</a></div></div>
-  </footer>
-  <script type="module" src="./app.js"></script>
+  </aside>
+</main>
+<script type="module" src="./app.js"></script>
 </body>
 </html>

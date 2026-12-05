@@ -1,0 +1,3 @@
+Model and tokenizer from Qwen/Qwen2.5-0.5B-Instruct by Alibaba Cloud.
+https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct
+Licensed under Apache 2.0. Model weights have been converted from BF16 safetensors to sharded symmetric row-wise INT8; normalization and bias parameters remain FP32.
