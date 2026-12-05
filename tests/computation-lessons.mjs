@@ -17,6 +17,9 @@ import {createMatrixWorkbench,buildMatrixScene,MatrixMultiplication} from '../ma
 import {describeModel,createTensorInspection} from '../tensor-inspection.js';
 import {RemoteMatrix} from '../matrix-view.js';
 import {dotTrace,attentionMatrices,gqaHead} from '../tensor-data.js';
+import {lessonStep} from '../lesson-curriculum.js';
+import {createLessonMotion} from '../lesson-motion.js';
+import {createDOMLesson} from '../lesson-dom.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -181,7 +184,7 @@ for (const row of [questionLesson.tokens[1].position, ids.length - 1]) {
 const elements = new Map();
 const clicks=[],changes=[];
 const element = id => {
-  if (!elements.has(id)) elements.set(id, { children: [], innerHTML: '', value: '', dataset: {},
+  if (!elements.has(id)) elements.set(id, { children: [], innerHTML: '', value: '', dataset: {}, style:{}, remove(){}, classList:{toggle(){},contains(){return false;}},
     listeners: {}, setAttribute() {}, removeAttribute() {}, addEventListener(event,callback) { this.listeners[event]=callback; }, querySelectorAll: () => [], querySelector: selector => element(`${id}:${selector}`),
     focus() {}, scrollIntoView() {},
   });
@@ -193,7 +196,7 @@ source = source.replace(/^import .*;\r?\n/gm, '').replaceAll('import.meta.url', 
 source += '\nglobalThis.acceptance = { get state() { return state; }, go, navigate, showLessonStep, selectRound, selectPosition, setLayer, renderStage, renderLearning, readProjection, async ready(fixture) { tokenizer = fixture.tokenizer; questionLesson = fixture.questionLesson; promptIds = fixture.ids; norms = fixture.norms; state = { ...startState(), activations: fixture.rows, logits: fixture.logits }; worker = { postMessage(message) { const pending = workerPending; workerPending = undefined; pending.resolve(message.action === "inspectProjection" ? {inspection:fixture.inspect(...message.ids)} : fixture.append); } }; render(); } };';
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -324,7 +327,7 @@ const historyLength=api.state.history.length;
 api.go(4);interactions.startPlayback();assert.equal(interactions.playbackMode,'lesson');
 await tick();assert.equal(api.state.lessonStep,1);interactions.stopPlayback();assert.equal(timers.size,0);
 assert.equal(api.state.history.length,historyLength);
-interactions.startPlayback();await tick();assert.equal(api.state.lessonStep,2);click({stageRestart:''});assert.equal(api.state.lessonStep,0);assert.equal(timers.size,1);interactions.stopPlayback();
+interactions.startPlayback();await tick();assert.equal(api.state.lessonStep,2);click({stageRestart:''});assert.equal(api.state.lessonStep,1);assert.equal(timers.size,0);interactions.stopPlayback();
 api.state.history.push({...api.state.history[0],length:ids.length+1,logits:nextLogits,config:{...config,temperature:1.2}});
 api.selectRound(0);interactions.startPlayback('history');await tick();assert.equal(api.state.round,1);await tick();assert.equal(interactions.playbackMode,null);
 interactions.startPlayback('history');assert.equal(api.state.round,0,'restart history playback from the last saved round');assert.equal(interactions.playbackMode,'history');await tick();assert.equal(api.state.round,1);interactions.stopPlayback();
@@ -337,7 +340,7 @@ const generating=interactions.generate(true);assert.ok(finishAppend);
 await interactions.generate(true);finishAppend({rows:[nextRow],logits:nextLogits});await generating;
 assert.equal(api.state.history.length,1);assert.equal(api.state.done,false);
 // Full teaching playback stops at this stage and cannot append.
-api.go(11);interactions.startPlayback();for(let s=0;s<8;s++)await tick();
+api.go(11);interactions.startPlayback();for(let s=0;s<=teaching.TEACHING_STEPS[11].length;s++)await tick();
 assert.equal(interactions.playbackMode,null);assert.equal(api.state.history.length,1);
 click({clearRuns:''});
 api.selectRound(0);

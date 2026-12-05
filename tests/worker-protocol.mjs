@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 const messages=[];let resetCount=0;
-const model={length:0,norms:{final:[1]},reset(){this.length=0;resetCount++;},forward(id){this.length++;return {id};},logits(row){return [row.id,0];},
+const model={length:0,rope:[{cos:[1,.5],sin:[0,.8660254]}],norms:{final:[1]},reset(){this.length=0;resetCount++;},forward(id){this.length++;return {id};},logits(row){return [row.id,0];},
   inspectProjection(...ids){return {indices:ids};},inspectEmbedding(id){return {id};},inspectLinear(...ids){return {indices:ids};},inspectCache(...ids){return {indices:ids};},
   cacheSummary(){return {length:this.length,layers:24,kvHeads:2,headDim:64,dtype:'Float32Array',bytes:this.length*24*2*2*64*4};}};
 const source=(await readFile(new URL('../qwen2-worker.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'');
@@ -21,6 +21,8 @@ for(const [action,key,args] of [['inspectProjection','inspection',[0,7,17]],['in
 }
 assert.ok((await ask(5,'inspectTensor',[{name:'q_proj',mode:'overview'}])).tensor);
 assert.equal(model.length,4,'new bounded tensor API is read-only');
+const rope=(await ask(5,'inspectRope',[0,1])).rope;assert.equal(rope.position,0);assert.equal(rope.pair,1);assert.ok(Math.abs(rope.angle-Math.PI/3)<1e-6);
+assert.match((await ask(5,'inspectRope',[512,0])).error,/超出范围/);assert.equal(model.length,4);
 assert.match((await ask(6,'bad',[1])).error,/无效/);assert.match((await ask(7,'append',[])).error,/无效/);
 await ask(8,'prefill',[2]);assert.equal(model.length,1);assert.equal(resetCount,2);
 console.log('PASS: Worker load/prefill/decode/inspection request correlation, progress, cache metadata, read-only inspection and reset protocol.');

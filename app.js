@@ -8,6 +8,9 @@ import { COMPUTATION_STEPS, renderComputation, rankedFor } from './computation-l
 import { renderLearningPanel, renderTensorInspector, renderLabOutput, tensorDefinitions } from './learning-lab.js';
 import { LEARNING_CONTENT } from './learning-content.js';
 import { createMatrixWorkbench } from './matrix-workbench.js';
+import { lessonStep } from './lesson-curriculum.js';
+import { createLessonMotion } from './lesson-motion.js';
+import { createDOMLesson } from './lesson-dom.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -29,14 +32,20 @@ let tensorConfig;
 let busy = false;
 let generationRunning = false, generationContinue = false;
 let playbackTimer, playbackEpoch = 0, playbackMode = null;
-const teachingPlayer = createTeachingPlayer();
+let lessonRevision=0, currentLessonPlan=null, currentLessonData=null, motionDone=Promise.resolve(), pausedAuto=false, plainSceneHTML=null;
 let lessonPaused = false;
 const savedRuns = [];
 const initialConfig = () => ({ temperature: 0.7, method: 'top-p', k: 20, p: 0.8, seed: 42 });
 const startState = () => ({ learningDepth: 'intuition', inspectorOpen: false, inspectorTab: 'details', inspectorTool: 'tensor', selection: null, navCollapsed: false, transportMode: 'lesson', completedStages: {}, derivations: {}, symbols: {}, experiments: {}, quizAnswers: {}, tensorScope: 'component', tensorComponent: 0, tensorRowStart: null, tensorBaseline: null, projectionComponent: 0, projectionName: 'Q', projectionInspection: null, linearInspection: null, explorer: {}, cacheReport: null, cacheInspection: null, playbackDelay: 1000, reducedMotion: false, embeddingId: null, embeddingInspection: null, viewMode: 'guided', stage: 0, layer: 0, head: 0, row: questionLesson?.tokens[0].position ?? 0, lessonStep: 0, lessonToken: 0, round: 0, tabs: {}, pages: {}, history: [], ids: [...promptIds], config: initialConfig(), done: false, activations: [], logits: null });
 let state = startState();
-const matrixWorkbench = createMatrixWorkbench({root:byId('stage-content'),request:async query=>(await askWorker('inspectTensor',[query])).tensor,onSelection(selection){
+const lessonMotion=createLessonMotion({onState(snapshot){state.animation=snapshot;byId('stage-content').dataset.animationStatus=snapshot.status;renderTransport();}});
+const domLesson=createDOMLesson({root:byId('stage-content'),onSelect(selection){state.selection=selection;state.inspectorOpen=true;state.inspectorTab='details';renderLearning();}});
+const matrixWorkbench = createMatrixWorkbench({requestRope:async(position,pair)=>(await askWorker('inspectRope',[position,pair])).rope,onTeachingInterrupt(){stopPlayback();state.lessonStep=0;currentLessonPlan=null;renderNav();renderTransport();},root:byId('stage-content'),request:async query=>(await askWorker('inspectTensor',[query])).tensor,onSelection(selection){
+  if(selection.inspect!==false&&lessonMotion.state.status==='playing')stopPlayback();
   state.selection=selection;if(selection.inspect!==false){state.inspectorOpen=true;state.inspectorTab='details';}
+  state.tensorComponent=selection.col;
+  if(state.stage===3&&['Q','K','V'].includes(matrixWorkbench.ui?.tab)){state.projectionName=matrixWorkbench.ui.tab;state.projectionComponent=selection.col%(tensorConfig?.headDim??64);state.symbols[3]=selection.key==='B'?`W${state.projectionName.toLowerCase()}`:selection.key==='A'?'x':({Q:'qRaw',K:'kRaw',V:'v'})[state.projectionName];}
+  if(state.stage===4||state.stage===5){state.explorer.keyPosition=state.stage===5&&matrixWorkbench.scene?.kind==='multiplication'?matrixWorkbench.ui.k:selection.col;}
   if(Number.isInteger(selection.head)){state.head=selection.head;const picker=byId('stage-tools').querySelector('[data-head-select]');if(picker)picker.value=state.head;}
   if(Number.isInteger(selection.position)&&selection.position>=0&&selection.position<selectedRound().length)selectPosition(selection.position);
   renderHeader(selectedRound());renderLearning();
@@ -190,56 +199,54 @@ function renderConsole() {
 
 function renderTransport() {
   const names=stepNames(),mode=state.transportMode??'lesson';
-  byId('execution-controls').innerHTML=mode==='history'?`<div class="execution-progress"><span>${state.history.length?'生成记录':'还没有生成记录'}</span><progress max="${Math.max(1,state.history.length)}" value="${Math.min(state.history.length,state.round+1)}" aria-label="历史回放进度"></progress><small>${Math.min(state.history.length,state.round+1)}/${state.history.length}</small></div>`:`<div class="execution-progress"><span>${state.lessonStep===0?'准备开始':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small></div>`;
+  byId('execution-controls').innerHTML=mode==='history'?`<div class="execution-progress"><span>${state.history.length?'生成记录':'还没有生成记录'}</span><progress max="${Math.max(1,state.history.length)}" value="${Math.min(state.history.length,state.round+1)}" aria-label="历史回放进度"></progress><small>${Math.min(state.history.length,state.round+1)}/${state.history.length}</small></div>`:`<div class="execution-progress"><span>${state.lessonStep===0?'准备开始':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small><progress data-animation-progress max="1" value="${lessonMotion.state.progress}" aria-label="当前微步骤动画进度"></progress><small>${lessonMotion.state.status==='playing'?'演示中':lessonMotion.state.status==='paused'?'已暂停':'逐步教学'}</small></div>`;
   byId('transport-mode').value=mode;
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
   byId('context-inspector').hidden=!state.inspectorOpen;
-  byId('transport-explanation').textContent=mode==='history'?'回放已保存的生成轮次；点击回答 Token 可切换对应输入与计算记录。':state.lessonStep===names.length?(state.stage===11?'学习路线已完成，可选择阶段继续探索':'本阶段完成，点击「下一阶段」继续'):state.lessonStep===0?stageHints[state.stage]:TEACHING_STEPS[state.stage][state.lessonStep-1][1];
+  const plan=currentLessonPlan??lessonStep(state.stage,state.lessonStep);
+  byId('transport-explanation').innerHTML=mode==='history'?'回放已保存的真实生成记录，不修改缓存。':`<p><b>正在发生</b>${escape(plan.action)}</p><p><b>为什么</b>${escape(plan.why)}</p><p><b>得到了什么</b>${escape(currentLessonData?.detail??(currentLessonData?.actual!==undefined?`${plan.result} 当前真实输出 [${currentLessonData.row},${currentLessonData.col}]=${num(currentLessonData.actual,6)}。`:plan.result))}</p>`;
+
   document.querySelectorAll('[data-transport-group]').forEach(el=>el.hidden=el.dataset.transportGroup!==mode);
-  document.querySelectorAll('[data-playback-toggle]').forEach(el=>{el.textContent=playbackMode==='lesson'?'暂停':lessonPaused?'继续':'播放';el.disabled=(busy&&state.stage>0&&playbackMode!=='lesson')||!tokenizer;});
+  document.querySelectorAll('[data-playback-toggle]').forEach(el=>{el.textContent=playbackMode==='lesson'||lessonMotion.state.status==='playing'?'暂停':lessonPaused||lessonMotion.state.status==='paused'?'继续':'播放';el.disabled=(busy&&state.stage>0&&playbackMode!=='lesson')||!tokenizer;});
   document.querySelectorAll('[data-inspector-toggle]').forEach(el=>el.setAttribute('aria-expanded',String(state.inspectorOpen)));
   document.querySelectorAll('[data-nav-toggle]').forEach(el=>{el.setAttribute('aria-expanded',String(!state.navCollapsed));el.setAttribute('aria-label',state.navCollapsed?'展开阶段导航':'收起阶段导航');});
 }
 
-function stopPlayback() {
-  playbackEpoch++;
-  if (playbackTimer !== undefined) clearTimeout(playbackTimer);
-  playbackTimer = undefined; playbackMode = null; lessonPaused = false;
-  teachingPlayer.cancel();
+function stopPlayback({keepLesson=false}={}) {
+  playbackEpoch++;lessonRevision++;
+  if(playbackTimer!==undefined)clearTimeout(playbackTimer);
+  playbackTimer=undefined;playbackMode=null;lessonPaused=false;pausedAuto=false;
+  lessonMotion.cancel();matrixWorkbench.clearTeaching(!keepLesson);domLesson.clear();
+  if(!keepLesson){currentLessonPlan=null;currentLessonData=null;}
 }
-
-function startPlayback(mode = 'lesson') {
-  if (playbackMode === mode) {
-    playbackEpoch++; clearTimeout(playbackTimer); playbackTimer=undefined; playbackMode=null;
-    lessonPaused=mode==='lesson'; teachingPlayer.pause(); renderTransport(); renderConsole(); return;
+function startPlayback(mode='lesson') {
+  if(mode==='lesson'&&(lessonMotion.state.status==='playing'||playbackMode==='lesson')){
+    pausedAuto=playbackMode==='lesson';playbackEpoch++;clearTimeout(playbackTimer);playbackTimer=undefined;playbackMode=null;lessonPaused=true;lessonMotion.pause();renderTransport();return;
   }
-  if (busy && (mode!=='lesson'||state.stage>0)) return;
-  const resume=mode==='lesson'&&lessonPaused;
-  if(!resume)stopPlayback();
-  playbackMode = mode;
-  lessonPaused=false;
-  if(resume)teachingPlayer.resume();
-  if (mode === 'history' && state.round >= state.history.length-1) selectRound(0, true);
-  const epoch = playbackEpoch;
-  const tick = async () => {
-    if (epoch !== playbackEpoch) return;
-    if (busy && state.stage>0) { stopPlayback(); render(); return; }
-    if (mode === 'history') {
-      if (state.round >= state.history.length-1) { stopPlayback(); render(); return; }
-      selectRound(state.round+1, true);
-    } else {
-      if (!selectedRound().logits && state.stage>=2) { stopPlayback(); render(); return; }
-      // Teaching stops at this stage and never appends a real token.
-      if (state.lessonStep>=stepNames().length) { stopPlayback(); renderTransport(); return; }
-      if (state.lessonStep < stepNames().length) await showLessonStep(state.lessonStep+1);
-    }
-    if (epoch !== playbackEpoch) return;
-    renderTransport();
-    playbackTimer = setTimeout(tick, state.playbackDelay);
-  };
-  renderTransport();renderConsole();
-  playbackTimer = setTimeout(tick, resume?Math.max(100,state.playbackDelay*(1-teachingPlayer.progress)):100);
+  if(mode==='lesson'&&lessonPaused){
+    lessonPaused=false;const auto=pausedAuto;pausedAuto=false;lessonMotion.resume();
+    if(auto){playbackMode='lesson';const epoch=++playbackEpoch;motionDone.then(()=>{if(epoch===playbackEpoch&&playbackMode==='lesson')playbackTimer=setTimeout(()=>playbackTick('lesson',epoch),120);});}
+    renderTransport();return;
+  }
+  if(playbackMode===mode){stopPlayback({keepLesson:true});renderTransport();renderConsole();return;}
+  if(busy&&(mode!=='lesson'||state.stage>0))return;
+  stopPlayback({keepLesson:true});playbackMode=mode;
+  if(mode==='history'&&state.round>=state.history.length-1)selectRound(0,true);
+  const epoch=playbackEpoch;renderTransport();renderConsole();playbackTimer=setTimeout(()=>playbackTick(mode,epoch),100);
+}
+async function playbackTick(mode,epoch){
+  if(epoch!==playbackEpoch||playbackMode!==mode)return;
+  if(busy&&state.stage>0){stopPlayback();render();return;}
+  if(mode==='history'){
+    if(state.round>=state.history.length-1){stopPlayback();render();return;}
+    selectRound(state.round+1,true);
+  }else{
+    if(state.lessonStep>=stepNames().length){playbackMode=null;renderTransport();return;}
+    const done=await showLessonStep(state.lessonStep+1);if(!done)return;
+  }
+  if(epoch!==playbackEpoch||playbackMode!==mode)return;
+  renderTransport();playbackTimer=setTimeout(()=>playbackTick(mode,epoch),mode==='history'?state.playbackDelay:120);
 }
 
 function preserveDetails(root, html) {
@@ -254,6 +261,8 @@ function decode(ids, streaming = false) {
 }
 
 function renderStage() {
+  byId('stage-content').dataset.lessonStage=String(state.stage);byId('stage-content').dataset.lessonStep=String(state.lessonStep);
+  if(lessonMotion.state.status==='idle')byId('stage-content').dataset.animationProgress='0';
   const round=selectedRound(),positions=visiblePositions(round.length);
   if((state.row<0||state.row>=round.length)&&positions.length)selectPosition(positions.at(-1));
   renderTransport();
@@ -267,9 +276,10 @@ function renderStage() {
   if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
   else {
     matrixWorkbench.dispose();
-    const scene=state.stage<2?renderLesson({workbench:true,stage:state.stage,step:Math.min(state.lessonStep,3),question:QUESTION,lesson:questionLesson,selected:state.lessonToken,rows:state.activations,norms,loading:busy,escape}):renderWorkbenchVisual({...opts,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route});
+    const scene=state.stage<2?renderLesson({workbench:true,stage:state.stage,step:state.stage===0?3:Math.min(state.lessonStep,3),question:QUESTION,lesson:questionLesson,selected:state.lessonToken,rows:state.activations,norms,loading:busy,escape}):renderWorkbenchVisual({...opts,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route});
     paintCalculation(scene);
   }
+  if(state.lessonStep===0&&!matrixWorkbench.active){const initial=lessonStep(state.stage,0);domLesson.prepare(initial,opts);domLesson.paint(initial,1);}
   byId('scene-footnote').innerHTML=`<span class="visual-status">${round.logits?'● 真实前向记录':state.stage===0&&tokenizer?'● 真实分词结果':'○ 模型准备中'}</span><span>点击 Token、数值或运算节点检查详情</span>`;
   const finished=state.lessonStep===stepNames().length;
   byId('next').textContent=finished?(state.stage===11?'学习完成':'下一阶段 →'):'下一步 →';
@@ -285,7 +295,7 @@ function learningOptions() {
     tensorBaseline: state.tensorBaseline, tensorRowStart: state.tensorRowStart, cacheReport: state.cacheReport, cacheInspection: state.cacheInspection, history: state.history, savedRuns,
     lab: state.experiments[state.stage] ?? {}, quizAnswer: state.quizAnswers[state.stage],
     layerIndex: state.layer, row: state.row, head: state.head, rows: state.activations, norms, round,
-    roundIndex: state.round, lesson: questionLesson, tokenById: showToken,
+    roundIndex: state.round, lesson: questionLesson, tokenById: showToken, modelConfig:tensorConfig,
     trace: round.logits ? composeTrace(round) : { ids: state.ids.slice(0, round.length) },
   };
 }
@@ -295,6 +305,7 @@ function renderLearning() {
     const detail=matrixWorkbench.inspector();
     if(detail){view.title=detail.title;view.panel=detail.body;}
   }
+  if(state.selection?.kind==='cache-matrix'&&state.inspectorTab==='details'&&domLesson.detail){view.title=domLesson.detail.title;view.panel=domLesson.detail.body;}
   byId('learning-controls').innerHTML=view.controls;
   byId('inspector-title').textContent=view.title??'当前对象';
   byId('learning-panel').hidden=state.inspectorTab==='sampling';
@@ -310,7 +321,8 @@ function renderLearning() {
 function paintCalculation(html) {
   // Reuse the existing numerical views. Step timing stays in the transport;
   // the main surface no longer nests a second, identical process graph.
-  preserveDetails(byId('stage-content'),html);
+  if(plainSceneHTML===html&&byId('stage-content').querySelector('.workbench-visual'))return;
+  plainSceneHTML=html;preserveDetails(byId('stage-content'),html);
 }
 
 function render() {
@@ -336,19 +348,40 @@ function setLayer(layer) {
   if (usesIntroLesson() && questionLesson && !visiblePositions().includes(state.row)) state.row = questionLesson.tokens[state.lessonToken].position;
 }
 
-async function showLessonStep(step) {
-  if(busy&&state.stage>0||step<0||step>stepNames().length||step>state.lessonStep+1)return;
-  if(lessonPaused)stopPlayback();
-  state.lessonStep=step;
-  if(step===stepNames().length)state.completedStages[state.stage]=true;
-  if(state.stage===4)state.explorer.attentionView=step>=6?'masked':step>=5?'scaled':'raw';
-  renderNav();renderStage();
+async function showLessonStep(step,{replay=false}={}) {
+  if(busy&&state.stage>0||step<0||step>stepNames().length||!replay&&step>state.lessonStep+1)return false;
+  const revision=++lessonRevision;lessonMotion.cancel();matrixWorkbench.clearTeaching(false);domLesson.clear();lessonPaused=false;
+  state.lessonStep=step;currentLessonPlan=lessonStep(state.stage,step);currentLessonData=null;
+  const plan=currentLessonPlan;renderNav();renderStage();byId('stage-content').dataset.animationStatus='preparing';
+  try{
+    const opts=learningOptions();
+    if(state.stage>0&&state.stage<10&&!matrixWorkbench.active)throw new Error('当前矩阵的真实前向记录尚未就绪');
+    const data=matrixWorkbench.active?await matrixWorkbench.prepareTeaching(plan):domLesson.prepare(plan,opts);
+    if(revision!==lessonRevision||state.stage!==plan.stage)return false;
+    currentLessonData=data;renderTransport();
+    const context=`${state.stage}:${state.layer}:${state.head}:${state.row}:${state.round}`;
+    const reduced=state.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    motionDone=lessonMotion.start({stage:state.stage,step,context,selection:{row:state.row,head:state.head,layer:state.layer,matrix:matrixWorkbench.ui?.focused,element:matrixWorkbench.ui&&[matrixWorkbench.ui.row,matrixWorkbench.ui.col]},duration:Math.max(600,Math.min(3000,state.playbackDelay*.9)),reduced,
+      onFrame(p){
+        if(revision!==lessonRevision)return;
+        if(matrixWorkbench.active)matrixWorkbench.paintTeaching(plan,p);else domLesson.paint(plan,p);
+        byId('stage-content').dataset.animationProgress=String(p);byId('stage-content').dataset.lessonStep=String(step);byId('stage-content').dataset.lessonStage=String(state.stage);
+        const progress=document.querySelector?.('[data-animation-progress]');if(progress)progress.value=p;
+      },
+      onFinish(){if(revision===lessonRevision&&step===stepNames().length){state.completedStages[state.stage]=true;renderNav();}renderTransport();},
+      onError(error){if(revision===lessonRevision){currentLessonData={detail:`动画读取未完成：${error.message}。可重播本步或重新选择对象重试。`};renderTransport();}}
+    });
+    return await motionDone==='settled';
+  }catch(error){
+    if(revision===lessonRevision){byId('stage-content').dataset.animationStatus='error';currentLessonData={detail:`真实数据读取未完成：${error.message}。未使用模拟数值补齐，可重播本步重试。`};renderTransport();}
+    return false;
+  }
 }
-
-function navigate(direction) {
+function navigate(direction){
   if(busy&&state.stage>0)return;
+  if(playbackMode){playbackEpoch++;clearTimeout(playbackTimer);playbackMode=null;}
   if(direction>0&&state.lessonStep===stepNames().length&&state.stage<11){go(state.stage+1);return;}
-  showLessonStep(state.lessonStep+direction);
+  return showLessonStep(state.lessonStep+direction);
 }
 
 function selectRound(index, fromPlayback = false) {
@@ -408,7 +441,8 @@ document.addEventListener('click', event => {
   const data = button.dataset;
   if (button.id === 'replay-play') return;
   if(data.playbackToggle!==undefined){startPlayback('lesson');return;}
-  if(playbackMode){stopPlayback();renderTransport();renderConsole();}
+  if(playbackMode&&data.learningDepth===undefined){stopPlayback();renderTransport();renderConsole();}
+  if(['lessonToken','candidate','pickHead','selectTensor','round'].some(key=>data[key]!==undefined)&&['playing','paused'].includes(lessonMotion.state.status)){stopPlayback();state.lessonStep=0;}
   if(data.inspectorTab!==undefined){openInspector(data.inspectorTab);return;}
   if(data.inspectorClose!==undefined){state.inspectorOpen=false;renderTransport();byId('stage-content').focus({preventScroll:true});return;}
   if(data.inspectorToggle!==undefined){state.inspectorOpen=!state.inspectorOpen;renderLearning();renderTransport();return;}
@@ -427,7 +461,8 @@ document.addEventListener('click', event => {
   if(['projectionCell','attentionCell','attentionKey','cachePosition','tensorPick','tensorComponent','lessonToken'].some(key=>data[key]!==undefined)){
     state.inspectorOpen=true;state.inspectorTab='details';state.selection={kind:data.attentionCell!==undefined||data.attentionKey!==undefined?'attention':data.lessonToken!==undefined?'token':'tensor'};
   }
-  if (data.stageRestart !== undefined) { if(!busy){stopPlayback();state.lessonStep=0;render();startPlayback('lesson');} return; }
+  if(data.stepRestart!==undefined){if(!busy){stopPlayback({keepLesson:true});showLessonStep(state.lessonStep,{replay:true});}return;}
+  if (data.stageRestart !== undefined) { if(!busy){stopPlayback({keepLesson:true});state.lessonStep=0;render();showLessonStep(1);} return; }
   if (data.projectionCell !== undefined) {
     const [name, component] = data.projectionCell.split(':');
     state.projectionName=name;state.projectionComponent=Number(component);state.tensorComponent=Number(component);
@@ -579,7 +614,7 @@ byId('learning-panel').addEventListener('input', ({ target }) => {
   const output = root.querySelector(`[data-lab-value="${key}"]`);
   if (output) output.textContent = String(value);
   root.querySelector('[data-experiment-output]').innerHTML = renderLabOutput(learningOptions());
-  if(state.stage===3){const opts=learningOptions();paintCalculation(renderWorkbenchVisual({...opts,teaching:true,step:state.lessonStep}));}
+  if(state.stage===3)renderStage();
 });
 byId('learning-panel').addEventListener('change', ({ target }) => {
   if(target.hasAttribute('data-inspector-tool')){state.inspectorTool=target.value;renderLearning();return;}
@@ -815,7 +850,7 @@ byId('seed').addEventListener('change', event => {
 byId('sample-link').addEventListener('click', event => { event.preventDefault();go(10);openInspector('sampling'); });
 
 byId('transport-mode').addEventListener('change',({target})=>{
-  stopPlayback();state.transportMode=target.value;
+  const mode=target.value;stopPlayback();state.transportMode=mode;
   render();
 });
 document.addEventListener('change',({target})=>{
@@ -825,7 +860,7 @@ document.addEventListener('change',({target})=>{
   if(target.hasAttribute('data-key-window')){state.explorer.keyPosition=Math.max(0,Math.min(selectedRound().length-1,Number(target.value)||0));renderStage();return;}
   if(target.hasAttribute('data-feature-dimension')){state.explorer.featureDimension=Math.max(0,Math.min(4863,Number(target.value)||0));state.tensorComponent=state.explorer.featureDimension;state.symbols[8]='g';openInspector('details',{kind:'tensor',title:'gate 特征'});renderStage();return;}
   if(target.hasAttribute('data-playback-speed'))state.playbackDelay=Number(target.value);
-  if(target.hasAttribute('data-reduced-motion')){state.reducedMotion=target.checked;render();}
+  if(target.hasAttribute('data-reduced-motion')){state.reducedMotion=target.checked;if(target.checked&&['playing','paused'].includes(lessonMotion.state.status)){lessonMotion.settle();lessonPaused=false;}render();}
   if(target.hasAttribute('data-explore-mode')){state.viewMode=target.checked?'explore':'guided';render();}
 });
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.inspectorOpen){state.inspectorOpen=false;renderTransport();byId('stage-content').focus({preventScroll:true});}});

@@ -10,9 +10,17 @@ node tests/model-cache.mjs
 node tests/worker-protocol.mjs
 node tests/matrix-engine.mjs
 node tests/workbench-shell.mjs
+node tests/lesson-motion.mjs
+node tests/lesson-rendering.mjs
 node tests/computation-lessons.mjs
 node build.mjs
 ```
+
+第三轮浏览器验收：启动服务后运行 `node tests/browser-teaching.mjs`，默认 `LAB_URL=http://127.0.0.1:8880/`，`SCREENSHOT_DIR` 可保存真实运行截图。它逐步操作全部 112 个微步骤和逐阶段的上一步/微步骤重播，核对三句教学说明；另查暂停帧不变与恢复、快速点击、上下文/学习深度切换、Worker 读取失败和重试、减少动态效果、390/360px、真实生成和 K/V 回放。审计教学步骤不触发 append。Softmax 的前七步会检查确实进入 Softmax 矩阵，而非仅更换解释。
+
+`lesson-motion.mjs` 用可控时钟验证 124 个初始/微步骤配置、取消与最新请求优先、暂停恢复、首帧/中途失败及静态终点；`lesson-rendering.mjs` 验证局部覆盖层的平方、完整均方、归一化/Gamma、稳定 Softmax/Mask 零值、乘积/前缀和，并检查源值不变。测试中的小矩阵只用于单元测试，不进入产品。
+
+第三轮执行记录（2026-12-05）：以上单元、协议、服务、构建与真实权重测试通过，包含 116 组矩阵数值核对、124 个教学画面和 832 个已有计算场景；权重、激活、上下文与缓存未被检视修改。本次完整 Wq 概览核对耗时 10.1ms（一次本机测量，不是设备性能保证）。真实 Chrome 全部 112 步、前后/重播、暂停续播、异步取消、失败重试、减少动态效果与真实生成通过。原矩阵浏览器回归通过 94 条有界张量回复和全部目标宽度；原工作台回归通过 1440/1024/760/390/360px、数学实验、历史回放和刷新缓存恢复；无浏览器脚本错误。844px 高度下，390/360px 中央可滚动区域均为 370px，教学栏 71px，真实生成区 67px。实际截图与文案见 `TEACHING_SYSTEM.md`。
 
 第二轮浏览器验收：启动 `python serve.py --port 8877` 后运行 `node tests/browser-matrix-engine.mjs`。`LAB_URL` 默认 `http://127.0.0.1:8877/`；其他浏览器与截图配置沿用下述环境变量。它实际操作 Q/K/V、Attention、Aggregation、SwiGLU、Canvas 框选/缩放、Vector/RoPE、Embedding 和 LM Head，检查有界数据回复、检视不触发推理、1440/1024/390/360px 布局及检视后的真实生成。
 

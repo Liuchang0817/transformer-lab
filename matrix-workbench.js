@@ -1,6 +1,7 @@
 // Scene composition over recorded activations and bounded Worker weight slices.
 import {matrix, denseMatrix, transpose, dotTrace, attentionMatrices, integer, gqaHead, overview} from './tensor-data.js';
 import {MatrixView, VectorView, AttentionHeatmap, RemoteMatrix, matrixMarkup, escapeHTML as esc, numberLabel as num} from './matrix-view.js';
+import {prepareMatrixLesson,paintMatrixLesson,clearMatrixLesson} from './matrix-lesson.js';
 
 const matrixStages=new Set([1,2,3,4,5,6,7,8,9]);
 const plain = value => String(value??'').replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
@@ -83,14 +84,18 @@ export class MatrixMultiplication {
 }
 
 class WorkbenchMatrices {
-  constructor({root,request,onSelection}) {
-    Object.assign(this,{root,request,onSelection,states:new Map(),weights:new Map(),views:new Map(),generation:0});
+  constructor({root,request,requestRope,onSelection,onTeachingInterrupt=()=>{}}) {
+    Object.assign(this,{root,request,requestRope,onSelection,onTeachingInterrupt,states:new Map(),weights:new Map(),views:new Map(),generation:0});
     this.abort=new AbortController();
     root.addEventListener('click',event=>this.click(event),{signal:this.abort.signal});
     root.addEventListener('input',event=>this.input(event),{signal:this.abort.signal});
     root.addEventListener('change',event=>this.input(event),{signal:this.abort.signal});
     root.addEventListener('toggle',event=>{if(event.target.matches?.('[data-full-expression]')&&event.target.open)this.expression(event.target);},{signal:this.abort.signal,capture:true});
+    root.addEventListener('pointerdown',()=>{if(this.lessonPlan){this.onTeachingInterrupt();this.clearTeaching(true);}},{signal:this.abort.signal});
   }
+  prepareTeaching(plan){return prepareMatrixLesson.call(this,plan);}
+  paintTeaching(plan,p){return paintMatrixLesson.call(this,plan,p);}
+  clearTeaching(reset=false){return clearMatrixLesson.call(this,reset);}
   enabled(o,config){return matrixStages.has(o.stage)&&config&&o.rows?.length>=o.trace?.ids.length&&o.trace?.ids.length>0;}
   dispose(){this.generation++;for(const view of this.views.values())view.dispose();this.views.clear();this.active=false;}
   weight(name,transposed){
@@ -115,6 +120,7 @@ class WorkbenchMatrices {
       return;
     }
     if(this.config&&this.config!==config){this.weights.clear();}
+    if(this.contextKey!==key){this.lessonAnchor=null;this.lessonPlan=null;this.selectedObject=null;}
     this.o=o;this.config=config;
     this.contextKey=key;
     if(!this.states.has(key)){
@@ -127,8 +133,9 @@ class WorkbenchMatrices {
     this.mount();
   }
   mount(){
+    const selectedKey=this.selectedObject?.key;
     this.dispose();this.active=true;const epoch=this.generation;
-    const o=this.o,ui=this.ui,scene=this.scene=buildMatrixScene(o,this.config,ui,(name,t)=>this.weight(name,t));
+    const o=this.o,ui=this.ui,scene=this.scene=buildMatrixScene(o.stage===5&&this.lessonPlan?.tab==='softmax'?{...o,stage:4}:o,this.config,ui,(name,t)=>this.weight(name,t));
     ui.row=integer(ui.row,0,scene.C.shape[0]-1);ui.col=integer(ui.col,0,scene.C.shape[1]-1);
     const tabs=tabsFor(o.stage),isVectors=['norm','rope'].includes(scene.kind);
     const operands=scene.kind==='embedding'?[['A',scene.A],['C',scene.C]]:scene.kind==='rope'?[['A',scene.A],['C',scene.C],['B',scene.B],['D',scene.D]]:[['A',scene.A],...(scene.B?[['B',scene.B]]:[]),['C',scene.C]];
@@ -141,8 +148,9 @@ class WorkbenchMatrices {
       const view=new Type(this.root.querySelector(`[data-matrix-view="${key}"]`),source,state,(v,meta)=>this.selected(key,v,meta),{tokenLabel:i=>plain(o.tokenById(o.trace.ids[i]))});
       this.views.set(key,view);
     }
+    this.selectedObject=selectedKey&&this.views.has(selectedKey)?{key:selectedKey,view:this.views.get(selectedKey)}:null;
     this.emphasize(ui.focused??'C');
-    this.align();this.calculate(epoch);this.restoreScroll();this.views.get('C').focusCell(ui.row,ui.col);
+    this.align();this.traceReady=this.calculate(epoch);this.restoreScroll();this.views.get('C').focusCell(ui.row,ui.col);
     if(scene.kind==='embedding')this.views.get('A').focusCell(scene.embeddingId,ui.col);
     if(scene.kind==='embedding')scene.C.overview().then(()=>{if(this.active&&epoch===this.generation){this.paintTrace();if(this.selectedObject)this.notify(false);}}).catch(()=>{});
   }

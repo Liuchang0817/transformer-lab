@@ -36,6 +36,8 @@
 
 ## 验证
 
+第三轮已接入 12 阶段、112 个教学微步骤。点击「下一步」在原矩阵与向量上查看局部乘加、归一化、RoPE、Mask、Softmax 和加权求和；支持暂停续播、上一步、微步骤/阶段重播与减少动态效果。每一步同步显示「正在发生／为什么／得到了什么」，教学操作不提交真实生成。完整步骤、中文文案、数据对应和边界见 [教学系统说明](TEACHING_SYSTEM.md)。
+
 第二轮已接入统一 MatrixView、MatrixMultiplication、VectorView 和 AttentionHeatmap。载入模型后，中央可操作完整矩阵概览、局部数值窗口和输出元素的真实乘加；右侧复用原有检查器。使用方法、只读 Worker 接口、数据布局和精度约定见 [矩阵引擎说明](MATRIX_ENGINE.md)。
 
 `node tests/learning-math.mjs` 检查数学性质与导数；`node build.mjs` 生成页面；`python -m unittest discover -s tests -p test_serve.py -v` 验证服务启动和地址切换。准备模型权重后，可运行 `node tests/computation-lessons.mjs`，验证真实权重下的子步骤数值与生成回放流程。

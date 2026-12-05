@@ -26,7 +26,7 @@
     <header class="workspace-heading"><div id="stage-intro"></div><button type="button" class="button quiet" data-inspector-toggle aria-controls="context-inspector" aria-expanded="false">检查器</button></header>
     <div class="workspace-options"><div id="learning-controls"></div><div id="stage-tools"></div></div>
     <div id="stage-input-context"></div>
-    <div class="visualization-scroll"><p class="stage-guidance" id="transport-explanation" aria-live="polite"></p><div id="stage-content" tabindex="-1" aria-label="当前阶段可视化"></div></div>
+    <div class="visualization-scroll"><div class="stage-guidance" id="transport-explanation" aria-live="polite"></div><div id="stage-content" tabindex="-1" aria-label="当前阶段可视化"></div></div>
     <div class="scene-footnote" id="scene-footnote"></div>
     <section class="generation-dock" aria-label="真实模型生成">
       <div class="generation-actions"><strong><span class="status-dot" aria-hidden="true"></span>真实生成</strong><span class="generation-hint">调用 Qwen · 追加回答 Token</span><button id="generate" type="button" class="button quiet">生成 1 Token</button><button id="run" type="button" class="button primary">连续生成</button><button type="button" class="text-button" data-inspector-tab="sampling">采样参数</button><button id="reset" type="button" class="icon-button" aria-label="重置整个实验" title="重置整个实验">↺</button></div>
@@ -35,7 +35,7 @@
     <footer class="transport" aria-label="教学步骤控制">
       <div class="transport-main">
         <label class="transport-mode-label"><span class="sr-only">教学或历史回放</span><select id="transport-mode"><option value="lesson">教学步骤</option><option value="history">历史回放</option></select></label>
-        <div class="transport-buttons" data-transport-group="lesson"><button id="previous" type="button" class="button quiet" aria-label="上一步">← 上一步</button><button type="button" class="button quiet" data-playback-toggle>播放</button><button type="button" class="icon-button" data-stage-restart aria-label="重播当前阶段" title="重播当前阶段">↺</button><button id="next" type="button" class="button primary">下一步 →</button></div>
+        <div class="transport-buttons" data-transport-group="lesson"><button id="previous" type="button" class="button quiet" aria-label="上一步">← 上一步</button><button type="button" class="button quiet" data-playback-toggle>播放</button><button type="button" class="icon-button" data-step-restart aria-label="重播当前微步骤" title="重播当前微步骤">↻</button><button type="button" class="icon-button" data-stage-restart aria-label="重播当前阶段" title="重播当前阶段">↺</button><button id="next" type="button" class="button primary">下一步 →</button></div>
         <div class="transport-buttons" data-transport-group="history" hidden><button id="replay-previous" type="button" class="icon-button" aria-label="前一轮">←</button><button id="replay-play" type="button" class="button primary">播放历史</button><button id="replay-next" type="button" class="icon-button" aria-label="后一轮">→</button><label><span class="sr-only">推理轮次</span><select id="round"></select></label></div>
         <div id="execution-controls" aria-live="polite"></div>
         <div class="transport-caption"><label>速度 <select data-playback-speed><option value="700">快速</option><option value="1000" selected>标准 · 1s</option><option value="1800">慢速 · 1.8s</option><option value="3000">3s</option><option value="5000">5s</option></select></label><details class="playback-options"><summary aria-label="播放选项">···</summary><label><input type="checkbox" data-reduced-motion>减少动态效果</label></details></div>

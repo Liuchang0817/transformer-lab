@@ -28,9 +28,10 @@ try{
   console.log('PASS: real model loaded through browser Worker');
   assert.equal(await page.locator('.stage-nav-button').count(),12);
   assert.equal(await page.locator('#position').inputValue(),'24');
-  assert.equal(await page.locator('.lesson-token-list .token-box').count(),4,'first entry previews actual tokens');
+  assert.equal(await page.locator('.lesson-id-row [data-lesson-token]').count(),4,'the stable text scene contains all actual tokens');
   assert.ok(await page.locator('.visualization-scroll #transport-explanation').isVisible(),'guidance belongs next to the visualization');
-  for(let step=0;step<3;step++)await page.locator('#next').click();
+  const initialSteps=Number(await page.locator('#execution-controls progress').first().getAttribute('max'));
+  for(let step=0;step<initialSteps;step++)await page.locator('#next').click();
   assert.match(await page.locator('#next').innerText(),/下一阶段/);
   await page.locator('[data-lesson-token="2"]').click();
   assert.equal(await page.locator('#context-inspector').isVisible(),true);
@@ -68,7 +69,7 @@ try{
   for(let stage=0;stage<12;stage++){
     await page.locator(`[data-stage="${stage}"]`).click();
     assert.equal(await page.locator('#stage-content').isVisible(),true);
-    assert.ok((await page.locator('#stage-content').innerText()).length>20);
+    assert.ok((await page.locator('#stage-content').innerText()).length>(stage===0?5:20));
     assert.ok(!/NaN|undefined/.test(await page.locator('#stage-content').innerText()),`invalid stage ${stage}`);
   }
   await page.locator('[data-stage="10"]').click();

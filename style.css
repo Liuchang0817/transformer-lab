@@ -345,6 +345,14 @@ body{height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto auto min
 .projection-matrices [data-focused=true] .matrix-header strong{color:#8f1557}.projection-matrices [data-focused=false] .matrix-header strong{font-weight:500}
 .inspector-operation{padding:9px 0 12px;border-bottom:1px solid var(--line)}.inspector-operation>small{font-size:11px;color:var(--muted)}#learning-panel .inspector-operation>p{font:17px/1.5 Cambria,serif;color:var(--ink);margin:6px 0 0}
 .inspector-result dd{color:var(--violet-dark)}
+.stage-guidance p{margin:3px 0;font-size:12px;line-height:1.7}.stage-guidance p>b{display:inline-block;min-width:78px;margin-right:8px;color:var(--violet-dark);font-weight:600}
+.matrix-lesson-readout{font:12px/1.8 var(--mono);color:#614820;border-left:2px solid #d3a45a;padding:5px 10px;margin:0 0 14px;overflow-wrap:anywhere}
+[data-matrix-teaching-note]{color:#815b22!important;font-size:10px!important}.matrix-view[data-lesson-active=false]{opacity:.55}.matrix-view[data-lesson-active=true]{opacity:1}
+.execution-progress{grid-template-columns:minmax(0,130px) 60px auto 35px auto}.execution-progress [data-animation-progress]{width:35px;accent-color:#bd8737}
+.rope-lesson-plane,.silu-lesson-curve{display:block;width:400px;max-width:100%;height:auto;margin:10px auto;background:#fafbfe;border:1px solid var(--line)}.rope-lesson p{font:12px/1.8 var(--mono);overflow-wrap:anywhere;color:var(--muted)}
+.lesson-logit-ranking{position:relative;height:330px}.lesson-logit-ranking>div{height:32px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);font-size:12px}.lesson-logit-ranking code{font:10px var(--mono);color:var(--muted)}.lesson-logit-ranking b{margin-left:auto;font:12px var(--mono)}
+.lesson-kv-records>summary{cursor:pointer;font-size:12px;color:var(--violet-dark);padding-block:12px}
+@media(max-width:760px){.stage-guidance p{font-size:11px;line-height:1.65}.stage-guidance p>b{min-width:66px;margin-right:5px}.execution-progress{grid-template-columns:minmax(0,1fr) 42px auto}.execution-progress [data-animation-progress],.execution-progress [data-animation-progress]+small{display:none}.matrix-lesson-readout{font-size:11px;margin-bottom:10px}.learning-depth button{min-width:44px;padding-inline:9px}}
 @media(min-width:1001px){
   .projection-matrices[data-focus=A]{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.8fr)}
   .projection-matrices[data-focus=B]{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.8fr)}

@@ -12,6 +12,12 @@ self.onmessage = async ({ data: { request, action, ids } }) => {
       return;
     }
     if (!model) throw new Error('Qwen2 权重尚未加载');
+    if(action==='inspectRope'){
+      const [position,pair]=ids??[],table=model.rope[position];
+      if(!Number.isInteger(position)||!Number.isInteger(pair)||!table||pair<0||pair>=table.cos.length)throw new RangeError('RoPE 位置或配对超出范围');
+      const cos=table.cos[pair],sin=table.sin[pair],angle=(Math.atan2(sin,cos)+Math.PI*2)%(Math.PI*2);
+      self.postMessage({request,rope:{position,pair,cos,sin,angle}});return;
+    }
     if (action === 'inspectTensor') {
       self.postMessage({request, tensor: inspectTensor(ids?.[0])});
       return;
