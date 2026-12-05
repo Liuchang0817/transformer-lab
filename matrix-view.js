@@ -2,7 +2,10 @@ import {bounds, integer, overview} from './tensor-data.js';
 export const escapeHTML = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const numberLabel = x => Number.isFinite(x) ? Number(x.toPrecision(6)).toString() : x === -Infinity ? '−∞' : '读取中';
 const compact = x => Number.isFinite(x) ? Math.abs(x) < .0001 && x !== 0 ? x.toExponential(1) : Number(x.toPrecision(4)).toString() : x === -Infinity ? '−∞' : '…';
-const color = (x, extent, probability = false) => !Number.isFinite(x) ? '#d8dbe3' : `rgba(${probability?'38,120,103':x<0?'37,122,166':'90,82,189'},${.07+.88*Math.min(1,Math.abs(x)/(extent||1))})`;
+// Diverging signs, neutral exact zero, and a separate loading/Mask treatment.
+// Square-root color intensity improves small-value visibility; values stay intact.
+const intensity = (x, extent) => Math.sqrt(Math.min(1,Math.abs(x)/(extent||1)));
+const color = (x, extent, probability = false) => x===-Infinity?'#cbd2dc':!Number.isFinite(x)?'#fff5cf':x===0?'#f8fafc':`rgba(${probability?'29,117,78':x<0?'31,100,173':'188,76,29'},${.16+.82*intensity(x,extent)})`;
 
 export class RemoteMatrix {
   constructor({id, name, shape, storedShape, tensor, layer, transposed = false, request}) {
@@ -50,7 +53,7 @@ export function matrixMarkup(key, source, {vector = false} = {}) {
   return `<section class="matrix-view ${vector?'vector-view':''}" data-matrix-view="${escapeHTML(key)}" aria-label="${escapeHTML(source.name)} ${shape}">
     <header class="matrix-header"><strong>${escapeHTML(source.name)}</strong><code>${shape}</code><small>${escapeHTML(source.dtype)}</small></header>
     <canvas class="matrix-overview" tabindex="0" role="img" aria-label="${escapeHTML(source.name)} 完整${vector?'向量':'矩阵'}概览；方向键移动选中元素"></canvas>
-    <div class="matrix-legend"><span class="legend-negative">负值</span><span>0</span><span class="legend-positive">${source.probability?'概率':'正值'}</span><span>橙：选择 · 蓝框：窗口</span><small data-overview-status>正在读取完整结构…</small></div>
+    <div class="matrix-legend ${source.probability?'probability-legend':''}" title="颜色强度按 √(|值|/色标) 增强，真实数值不变"><span class="legend-negative">负值</span><span class="legend-zero">0</span><span class="legend-positive">${source.probability?'概率':'正值'}</span>${source.causal?'<span class="legend-mask">Mask</span>':''}<span class="legend-selection">选中</span><small data-overview-status>正在读取完整结构…</small></div>
     <div class="matrix-controls"><label>${vector?'':'行 '}<input data-matrix-row type="number" min="0" max="${source.shape[0]-1}" value="0" aria-label="${escapeHTML(source.name)} 行索引" ${vector?'hidden':''}></label><label>${vector?'分量':'列'} <input data-matrix-col type="number" min="0" max="${source.shape[1]-1}" value="0" aria-label="${escapeHTML(source.name)} ${vector?'分量':'列索引'}"></label><select data-selection-mode aria-label="选择方式" ${vector?'hidden':''}><option value="cell">元素</option><option value="row">整行</option><option value="column">整列</option></select><button type="button" data-zoom-selection>放大选择</button><button type="button" data-reset-region>全范围</button><label>缩放 <select data-matrix-zoom><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select></label></div>
     <div class="matrix-scroll"><div class="matrix-extent"><canvas class="matrix-detail" tabindex="0" role="img" aria-label="${escapeHTML(source.name)} 局部真实数值；可滚动或使用方向键选择"></canvas></div></div>
     <output class="matrix-range" aria-live="polite"></output>
@@ -133,14 +136,14 @@ export class MatrixView {
   canvas(canvas,w,h){const dpr=Math.min(2,devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}canvas.style.width=`${w}px`;canvas.style.height=`${h}px`;const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return ctx;}
   draw(){
     if(this.disposed)return;
-    const source=this.source,s=this.state,[m,n]=source.shape,w=Math.max(140,this.scroll.clientWidth),h=this.vector?80:180;
+    const source=this.source,s=this.state,[m,n]=source.shape,w=Math.max(140,this.scroll.clientWidth),h=Math.max(60,this.scroll.clientHeight-4);
     const fullH=this.vector?42:124,ctx=this.canvas(this.full,w,fullH),ov=this.overviewData;
     const left=30,top=12,pw=w-40,ph=fullH-24;
     ctx.fillStyle='#f1f3f7';ctx.fillRect(left,top,pw,ph);
     if(ov){
       for(let i=0;i<ov.rows;i++)for(let j=0;j<ov.cols;j++){
         const p=i*ov.cols+j;ctx.fillStyle=color(ov.values[p],source.probability?1:ov.extent,source.probability);ctx.fillRect(left+j*pw/ov.cols,top+i*ph/ov.rows,Math.ceil(pw/ov.cols),Math.ceil(ph/ov.rows));
-        if(ov.masked[p]||source.causal&&Math.floor(j*n/ov.cols)>Math.ceil((i+1)*m/ov.rows)-1){ctx.fillStyle='#a5aab4';ctx.fillRect(left+j*pw/ov.cols,top+i*ph/ov.rows,Math.max(1,pw/ov.cols*.3),Math.max(1,ph/ov.rows*.6));}
+        if(ov.masked[p]||source.causal&&Math.floor(j*n/ov.cols)>Math.ceil((i+1)*m/ov.rows)-1){const x=left+j*pw/ov.cols,y=top+i*ph/ov.rows,cw=Math.ceil(pw/ov.cols),ch=Math.ceil(ph/ov.rows);ctx.fillStyle='#cbd2dc';ctx.fillRect(x,y,cw,ch);ctx.strokeStyle='#738095';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x,y+ch);ctx.lineTo(x+cw,y);ctx.stroke();}
       }
       this.root.querySelector('[data-overview-status]').textContent=`${ov.aggregation} · 原始范围 ${numberLabel(ov.min)}…${numberLabel(ov.max)} · 概览色标 ${source.probability?'0…1':`±${numberLabel(ov.extent)}`}${source.causal?' · 斜纹/灰标为未来 Mask':''}`;
     }
@@ -149,13 +152,14 @@ export class MatrixView {
     ctx.strokeStyle='#2d6c9d';ctx.lineWidth=2;
     if(this.highlight?.row!==undefined)ctx.strokeRect(left,top+this.highlight.row/m*ph,pw,Math.max(2,ph/m));
     if(this.highlight?.col!==undefined)ctx.strokeRect(left+this.highlight.col/n*pw,top,Math.max(2,pw/n),ph);
-    ctx.strokeStyle='#d18825';ctx.lineWidth=2;ctx.strokeRect(left+selection.col/n*pw,top+selection.row/m*ph,Math.max(2,selection.cols/n*pw),Math.max(2,selection.rows/m*ph));
+    const sx=left+selection.col/n*pw,sy=top+selection.row/m*ph,sw=Math.max(3,selection.cols/n*pw),sh=Math.max(3,selection.rows/m*ph);
+    ctx.strokeStyle='white';ctx.lineWidth=4;ctx.strokeRect(sx,sy,sw,sh);ctx.strokeStyle='#b51d70';ctx.lineWidth=2;ctx.strokeRect(sx,sy,sw,sh);
     ctx.strokeStyle='#2d6c9d';ctx.lineWidth=1;const region=s.region;ctx.strokeRect(left+region.col/n*pw,top+region.row/m*ph,Math.max(2,region.cols/n*pw),Math.max(2,region.rows/m*ph));
     this.cellWidth=72*s.zoom;this.cellHeight=28*s.zoom;this.left=this.vector?30:source.attention?70:40;this.top=source.attention?36:24;
     this.root.querySelector('.matrix-extent').style.cssText=`width:${region.cols*this.cellWidth+this.left}px;height:${region.rows*this.cellHeight+this.top}px`;
     const row=region.row+Math.floor(this.scroll.scrollTop/this.cellHeight),col=region.col+Math.floor(this.scroll.scrollLeft/this.cellWidth);
     const rows=Math.min(region.row+region.rows-row,Math.ceil((h-this.top)/this.cellHeight)),cols=Math.min(region.col+region.cols-col,Math.ceil((w-this.left)/this.cellWidth));
-    ctx.strokeStyle='#2d6c9d';ctx.lineWidth=1.5;ctx.strokeRect(left+col/n*pw,top+row/m*ph,Math.max(2,cols/n*pw),Math.max(2,rows/m*ph));
+    ctx.strokeStyle='#273446';ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.strokeRect(left+col/n*pw,top+row/m*ph,Math.max(2,cols/n*pw),Math.max(2,rows/m*ph));ctx.setLineDash([]);
     const dc=this.canvas(this.detail,w,h);dc.fillStyle='white';dc.fillRect(0,0,w,h);dc.font='11px Consolas,monospace';dc.textBaseline='middle';
     const extent=source.probability?1:Math.max(Math.abs(ov?.min??0),Math.abs(ov?.max??0))||1;
     for(let j=0;j<cols;j++){dc.fillStyle='#637083';dc.textAlign='center';dc.fillText(source.attention&&this.tokenLabel?`${col+j} ${this.tokenLabel(col+j).slice(0,5)}`:String(col+j),this.left+(j+.5)*this.cellWidth,this.top/2);}
@@ -164,10 +168,10 @@ export class MatrixView {
       for(let j=0;j<cols;j++){
         const ri=row+i,cj=col+j,x=this.left+j*this.cellWidth,y=this.top+i*this.cellHeight,value=source.get(ri,cj);
         dc.fillStyle=color(value,extent,source.probability);dc.fillRect(x+1,y+1,this.cellWidth-2,this.cellHeight-2);
-        if(source.causal&&cj>ri){dc.fillStyle='#d8dbe3';dc.fillRect(x+1,y+1,this.cellWidth-2,this.cellHeight-2);dc.strokeStyle='#b8bdc8';dc.beginPath();dc.moveTo(x+1,y+this.cellHeight-1);dc.lineTo(x+this.cellWidth-1,y+1);dc.stroke();}
-        dc.fillStyle=Number.isFinite(value)&&Math.abs(value)/extent>.6?'white':'#2d3548';dc.textAlign='center';dc.fillText(compact(value),x+this.cellWidth/2,y+this.cellHeight/2,this.cellWidth-5);
-        if(ri===s.row&&cj===s.col){dc.strokeStyle='#c77912';dc.lineWidth=2;dc.strokeRect(x+1,y+1,this.cellWidth-2,this.cellHeight-2);}
+        if(source.causal&&cj>ri){dc.fillStyle='#cbd2dc';dc.fillRect(x+1,y+1,this.cellWidth-2,this.cellHeight-2);dc.strokeStyle='#738095';dc.beginPath();dc.moveTo(x+1,y+this.cellHeight-1);dc.lineTo(x+this.cellWidth-1,y+1);dc.stroke();}
+        dc.fillStyle=Number.isFinite(value)&&intensity(value,extent)>.55?'white':'#253248';dc.textAlign='center';dc.fillText(compact(value),x+this.cellWidth/2,y+this.cellHeight/2,this.cellWidth-5);
         if((this.highlight?.row===ri)||(this.highlight?.col===cj)){dc.strokeStyle='#4b80a8';dc.lineWidth=1;dc.strokeRect(x+2,y+2,this.cellWidth-4,this.cellHeight-4);}
+        if(ri===s.row&&cj===s.col){dc.strokeStyle='white';dc.lineWidth=4;dc.strokeRect(x+2,y+2,this.cellWidth-4,this.cellHeight-4);dc.strokeStyle='#b51d70';dc.lineWidth=2;dc.strokeRect(x+2,y+2,this.cellWidth-4,this.cellHeight-4);}
       }
     }
     this.root.querySelector('.matrix-range').textContent=this.vector?`分量 ${col}–${col+Math.max(0,cols-1)} · 局部 [${cols}] / 完整 [${n}] · 选中 [${s.col}]`:`行 ${row}–${row+Math.max(0,rows-1)} · 列 ${col}–${col+Math.max(0,cols-1)} · 局部 [${rows}, ${cols}] / 完整 [${m}, ${n}] · 选中 [${s.row}, ${s.col}]${s.selection?` · 框选 [${s.selection.rows}, ${s.selection.cols}]`:''}`;

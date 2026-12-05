@@ -132,7 +132,7 @@ class WorkbenchMatrices {
     ui.row=integer(ui.row,0,scene.C.shape[0]-1);ui.col=integer(ui.col,0,scene.C.shape[1]-1);
     const tabs=tabsFor(o.stage),isVectors=['norm','rope'].includes(scene.kind);
     const operands=scene.kind==='embedding'?[['A',scene.A],['C',scene.C]]:scene.kind==='rope'?[['A',scene.A],['C',scene.C],['B',scene.B],['D',scene.D]]:[['A',scene.A],...(scene.B?[['B',scene.B]]:[]),['C',scene.C]];
-    this.root.innerHTML=`<div class="matrix-workbench" data-matrix-stage="${o.stage}">${tabs.length?`<div class="matrix-operation-tabs" role="group" aria-label="当前矩阵运算">${tabs.map(([key,label])=>`<button type="button" data-matrix-tab="${key}" aria-pressed="${ui.tab===key}">${label}</button>`).join('')}</div>`:''}<div class="matrix-equation"><strong>${esc(scene.name)}</strong><small>${esc(scene.note??'选择同一位置，比较真实输入与输出。')}</small></div><div class="matrix-focus"><span>${scene.kind==='embedding'?'词表行与输出分量':'当前输出'}</span><code data-output-coordinate></code><label>行 <input type="number" data-output-row min="0" max="${scene.kind==='embedding'?scene.A.shape[0]-1:scene.C.shape[0]-1}" value="${scene.kind==='embedding'?scene.embeddingId:ui.row}"></label><label>${isVectors?'分量':'列'} <input type="number" data-output-col min="0" max="${scene.C.shape[1]-1}" value="${ui.col}"></label><button type="button" data-inspect-output>检查输出</button><span class="matrix-touch-hint">鼠标拖动概览可框选；触屏可用索引定位</span></div><div class="operation-matrices ${isVectors?'operation-vectors':''}">${operands.map(([key,source])=>matrixMarkup(key,source,{vector:isVectors||scene.kind==='embedding'&&key==='C'})).join('')}</div><div class="matrix-calculation" data-matrix-calculation aria-live="polite"></div></div>`;
+    this.root.innerHTML=`<div class="matrix-workbench" data-matrix-stage="${o.stage}">${tabs.length?`<div class="matrix-operation-tabs" role="group" aria-label="当前矩阵运算">${tabs.map(([key,label])=>`<button type="button" data-matrix-tab="${key}" aria-pressed="${ui.tab===key}">${label}</button>`).join('')}</div>`:''}<div class="matrix-equation"><strong>${esc(scene.name)}</strong><small>${esc(scene.note??'选择同一位置，比较真实输入与输出。')}</small></div><div class="matrix-focus"><span>${scene.kind==='embedding'?'词表行与输出分量':'当前输出'}</span><code data-output-coordinate></code><label>行 <input type="number" data-output-row min="0" max="${scene.kind==='embedding'?scene.A.shape[0]-1:scene.C.shape[0]-1}" value="${scene.kind==='embedding'?scene.embeddingId:ui.row}"></label><label>${isVectors?'分量':'列'} <input type="number" data-output-col min="0" max="${scene.C.shape[1]-1}" value="${ui.col}"></label><button type="button" data-inspect-output>检查输出</button><span class="matrix-touch-hint">鼠标拖动概览可框选；触屏可用索引定位</span></div>${o.stage===3&&scene.kind==='multiplication'?`<div class="matrix-focus-switcher" aria-label="矩阵视觉焦点"><button type="button" data-focus-matrix="A">A 输入</button><button type="button" data-focus-matrix="B">B 权重</button><button type="button" data-focus-matrix="C">C 输出</button><button type="button" data-show-calculation>乘加追踪 ↓</button></div>`:''}<div class="operation-matrices ${isVectors?'operation-vectors':''} ${o.stage===3&&scene.kind==='multiplication'?'projection-matrices':''}">${operands.map(([key,source])=>matrixMarkup(key,source,{vector:isVectors||scene.kind==='embedding'&&key==='C'})).join('')}</div><div class="matrix-calculation" data-matrix-calculation aria-live="polite"></div></div>`;
     for(const [key,source] of operands){
       const state=ui.matrices[`${ui.tab??'default'}:${key}`]??={row:0,col:0};
       if(key==='C'){state.row=ui.row;state.col=ui.col;}
@@ -141,9 +141,17 @@ class WorkbenchMatrices {
       const view=new Type(this.root.querySelector(`[data-matrix-view="${key}"]`),source,state,(v,meta)=>this.selected(key,v,meta),{tokenLabel:i=>plain(o.tokenById(o.trace.ids[i]))});
       this.views.set(key,view);
     }
+    this.emphasize(ui.focused??'C');
     this.align();this.calculate(epoch);this.restoreScroll();this.views.get('C').focusCell(ui.row,ui.col);
     if(scene.kind==='embedding')this.views.get('A').focusCell(scene.embeddingId,ui.col);
     if(scene.kind==='embedding')scene.C.overview().then(()=>{if(this.active&&epoch===this.generation){this.paintTrace();if(this.selectedObject)this.notify(false);}}).catch(()=>{});
+  }
+  emphasize(key,scroll=false){
+    const strip=this.root.querySelector('.projection-matrices');if(!strip)return;
+    this.ui.focused=key;strip.dataset.focus=key;
+    for(const [name,view] of this.views){view.root.dataset.focused=String(name===key);view.root.setAttribute('aria-description',name===key?'当前矩阵焦点':'辅助矩阵概览');}
+    this.root.querySelectorAll('[data-focus-matrix]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.focusMatrix===key)));
+    if(scroll){const target=this.views.get(key)?.root;if(target){strip.scrollLeft=target.offsetLeft-strip.firstElementChild.offsetLeft;target.scrollIntoView({block:'nearest',inline:'nearest'});}}
   }
   restoreScroll(){for(const view of this.views.values()){const s=view.state;if(s.scroll){view.scroll.scrollLeft=s.scroll[0];view.scroll.scrollTop=s.scroll[1];}}}
   saveScroll(){for(const view of this.views.values())view.state.scroll=[view.scroll.scrollLeft,view.scroll.scrollTop];}
@@ -162,6 +170,7 @@ class WorkbenchMatrices {
   }
   selected(key,view,{inspect=true}={}){
     if(!this.active)return;
+    this.emphasize(key);
     const {scene:s,ui}=this,previousRow=ui.row,previousCol=ui.col;this.selectedObject={key,view};
     if(s.kind==='embedding'&&key==='A'&&view.state.row!==s.embeddingId){ui.embeddingId=view.state.row;ui.col=view.state.col;this.saveScroll();this.mount();this.notify();return;}
     if(s.kind==='multiplication'&&(key==='A'||key==='B')){
@@ -188,6 +197,8 @@ class WorkbenchMatrices {
   }
   click(event){
     const button=event.target.closest('button');if(!button||!this.active)return;
+    if(button.dataset.focusMatrix!==undefined){event.stopPropagation();this.emphasize(button.dataset.focusMatrix,true);return;}
+    if(button.hasAttribute('data-show-calculation')){event.stopPropagation();this.root.querySelector('.matrix-calculation').scrollIntoView({block:'start'});return;}
     if(button.dataset.matrixTab!==undefined){event.stopPropagation();this.saveScroll();const component=this.ui.col%this.config.headDim;this.ui.tab=button.dataset.matrixTab;if(this.o.stage===3)this.ui.col=this.ui.tab==='rope'?component:(this.ui.tab==='Q'?this.o.head:gqaHead(this.o.head,this.config))*this.config.headDim+component;this.selectedObject=null;this.mount();this.notify(false);return;}
     if(button.hasAttribute('data-inspect-output')){event.stopPropagation();this.selectedObject={key:'C',view:this.views.get('C')};this.views.get('C').select(this.ui.row,this.ui.col,true);return;}
     if(button.hasAttribute('data-term-direction')){event.stopPropagation();this.ui.k=integer(this.ui.k+Number(button.dataset.termDirection),0,(this.trace?.n??1)-1);this.paintTrace();this.notify(false);}
@@ -249,17 +260,18 @@ class WorkbenchMatrices {
     if(!this.active||!this.scene)return null;
     const {scene:s,ui}=this,selected=this.selectedObject??{key:'C',view:this.views.get('C')},source=selected.view?.source??s.C,st=selected.view?.state??ui;
     const i=st.row,j=st.col,value=source.get(i,j),meta=source.metadata?.(i,j);
-    let body=`<div class="component-value"><small>${esc(source.name)}[${i}, ${j}]</small><b>${num(value)}</b></div><dl class="detail-pairs">${pair('完整 Shape',`[${source.shape}]`)}${pair('行 / 列',`${i} / ${j}`)}${pair('数值类型',source.dtype)}${pair('当前运算',s.name)}</dl>`;
-    if(meta)body+=`<details><summary>INT8 存储与有效权重</summary><dl class="detail-pairs">${pair('存储坐标',`[${meta.storedRow}, ${meta.storedCol}]`)}${pair('INT8',meta.quantized)}${pair('逐行 scale',num(meta.scale))}${pair('反量化 Float32',num(meta.value))}</dl><p class="learning-note">显示的有效数值 = Float32(INT8 × scale)；与量化整数明确区分。</p></details>`;
+    let body=`<div class="component-value"><small>${esc(source.name)}[${i}, ${j}]</small><b>${num(value)}</b></div><p class="learning-note">${esc(source.dtype)}</p><div class="inspector-operation"><small>计算关系</small><p>${esc(s.name)}</p></div>`;
     if(s.kind==='multiplication'){
       const t=this.trace,k=ui.k;
-      body+=`<h3>输出来源 C[${ui.row},${ui.col}]</h3><p class="learning-note">A 第 ${ui.row} 行 × B 第 ${ui.col} 列，完整内维度 ${s.A.shape[1]}。${s.B.transposed?'B 是存储权重 W 的转置；B[k,j] 对应 W[j,k]。':''}</p>`;
-      if(t)body+=`<dl class="detail-pairs">${pair('当前 k',k)}${pair('A[i,k]',num(t.left[k]))}${pair('B[k,j]',num(t.right[k]))}${pair('本项乘积',num(t.products[k]))}${pair('当前累加',num(t.prefix[k+1]))}${pair('完整和 + bias',num(t.result))}${pair('真实输出',num(t.actual))}${pair('浮点差',num(t.difference))}</dl>`;
+      body+=`<p class="learning-note">A 第 ${ui.row} 行 × B 第 ${ui.col} 列，完整内维度 ${s.A.shape[1]}。</p>`;
+      if(t)body+=`<dl class="detail-pairs inspector-result">${source===s.C?'':pair('真实输出 C[i,j]',num(t.actual))}${pair('完整和 + bias',num(t.result))}${pair('浮点差',num(t.difference))}</dl><details><summary>当前第 ${k} 项与累加过程</summary><dl class="detail-pairs">${pair('当前 k',k)}${pair('A[i,k]',num(t.left[k]))}${pair('B[k,j]',num(t.right[k]))}${pair('本项乘积',num(t.products[k]))}${pair('当前累加',num(t.prefix[k+1]))}</dl><p class="learning-note">${s.B.transposed?'B 是存储权重 W 的转置；B[k,j] 对应 W[j,k]。':'输入与输出均采用当前显示的行列索引。'}</p></details>`;
     }
     if(s.attention&&s.kind!=='transpose'){
       const qi=integer(ui.row,0,this.o.trace.ids.length-1),kj=integer(s.kind==='multiplication'&&this.o.stage===5?ui.k:ui.col,0,this.o.trace.ids.length-1),r=s.attention.row(qi);
-      body+=`<h3>同一 Query / Key 的 Attention 来源</h3><dl class="detail-pairs">${pair('Query Token',`${qi} · ${plain(this.o.tokenById(this.o.trace.ids[qi]))}`)}${pair('Key Token',`${kj} · ${plain(this.o.tokenById(this.o.trace.ids[kj]))}`)}${pair('GQA',`Q${this.o.head+1} → K${s.attention.kv+1}/V${s.attention.kv+1}`)}${pair('点积 Q·K',num(r.raw[kj]))}${pair(`缩放 ÷√${this.config.headDim}`,num(r.scaled[kj]))}${pair('Mask 状态',kj>qi?'未来位置 · −∞ → 权重 0':'可访问')}${pair('Mask 后',num(r.masked[kj]))}${pair('Softmax 权重',num(r.actual[kj]??0))}${pair('整行权重和',num(Array.from(r.actual).reduce((a,b)=>a+b,0)))}</dl><details><summary>Q / K 向量与归一化</summary><p class="learning-note">Q 行 ${qi} 与 K 行 ${kj} 均为 [${this.config.headDim}]；Q 使用查询头，K 使用对应共享 KV 头。</p><pre class="matrix-inspector-vector">Q: ${Array.from({length:this.config.headDim},(_,d)=>num(s.attention.Q.get(qi,d))).join(' · ')}\nK: ${Array.from({length:this.config.headDim},(_,d)=>num(s.attention.K.get(kj,d))).join(' · ')}</pre><p class="learning-note">行最大值 ${num(r.max)}；完整指数分母 ${num(r.denominator)}；所选指数 ${num(r.exp[kj])}。</p></details>`;
+      body+=`<dl class="detail-pairs">${pair('Query Token',`${qi} · ${plain(this.o.tokenById(this.o.trace.ids[qi]))}`)}${pair('Key Token',`${kj} · ${plain(this.o.tokenById(this.o.trace.ids[kj]))}`)}${pair('GQA',`Q${this.o.head+1} → K${s.attention.kv+1}/V${s.attention.kv+1}`)}${pair('Mask 状态',kj>qi?'未来位置 · −∞ → 权重 0':'可访问')}${pair('Softmax 权重',num(r.actual[kj]??0))}</dl><details><summary>Score、Mask 与归一化来源</summary><dl class="detail-pairs">${pair('点积 Q·K',num(r.raw[kj]))}${pair(`缩放 ÷√${this.config.headDim}`,num(r.scaled[kj]))}${pair('Mask 后',num(r.masked[kj]))}${pair('整行权重和',num(Array.from(r.actual).reduce((a,b)=>a+b,0)))}</dl><p class="learning-note">Q 行 ${qi} 与 K 行 ${kj} 均为 [${this.config.headDim}]；Q 使用查询头，K 使用对应共享 KV 头。</p><pre class="matrix-inspector-vector">Q: ${Array.from({length:this.config.headDim},(_,d)=>num(s.attention.Q.get(qi,d))).join(' · ')}\nK: ${Array.from({length:this.config.headDim},(_,d)=>num(s.attention.K.get(kj,d))).join(' · ')}</pre><p class="learning-note">行最大值 ${num(r.max)}；完整指数分母 ${num(r.denominator)}；所选指数 ${num(r.exp[kj])}。</p></details>`;
     }
+    body+=`<details class="matrix-element-metadata"><summary>Shape、索引与数据类型</summary><dl class="detail-pairs">${pair('完整 Shape',`[${source.shape}]`)}${pair('行 / 列',`${i} / ${j}`)}${pair('数值类型',source.dtype)}</dl></details>`;
+    if(meta)body+=`<details><summary>INT8 存储与有效权重</summary><dl class="detail-pairs">${pair('存储坐标',`[${meta.storedRow}, ${meta.storedCol}]`)}${pair('INT8',meta.quantized)}${pair('逐行 scale',num(meta.scale))}${pair('反量化 Float32',num(meta.value))}</dl><p class="learning-note">显示的有效数值 = Float32(INT8 × scale)；与量化整数明确区分。</p></details>`;
     if(st.selection)body+=`<p class="learning-note">框选起点 [${st.selection.row}, ${st.selection.col}]，Shape [${st.selection.rows}, ${st.selection.cols}]。</p>`;
     return {title:`${source.name} · [${i}, ${j}]`,body};
   }
