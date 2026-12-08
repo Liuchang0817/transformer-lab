@@ -18,11 +18,11 @@ try{
   await page.locator('#next').click();await settle(n);assert.match(await page.locator('[data-attention-title]').innerText(),new RegExp(`第 ${ATTENTION_COURSE[n-1].lesson}/9`));
   const narration=await page.locator('#transport-explanation').innerText();assert.ok(narration.includes(ATTENTION_COURSE[n-1].action));assert.ok(narration.includes(ATTENTION_COURSE[n-1].why));assert.ok(narration.includes(ATTENTION_COURSE[n-1].result));
   assert.ok(!/NaN|undefined/.test(await page.locator('.attention-lesson').innerText()));
-  if(n===3){assert.equal(await page.locator('.attention-qkv .matrix-view').count(),3);await shot('02-qkv-meaning');}
-  if(n===7){assert.match(await page.locator('.dot-current').innerText(),/本项乘积/);await shot('03-qk-dot');}
+  if(n===3){const description=await page.locator('.attention-meaning').innerText();for(const part of ['完整 Q 投影 [T,896]','K 投影 [T,128]','V 投影 [T,128]','14 个 Query Heads','2 个 KV Heads','[T,64]'])assert.ok(description.includes(part),part);assert.equal(await page.locator('.attention-qkv .matrix-view').count(),3);await shot('02-qkv-meaning');}
+  if(n===7){assert.deepEqual(await page.locator('.dot-terms thead th').allTextContents(),['k','Q[i,k]','K[j,k]','乘积','累加到 k']);assert.match(await page.locator('.dot-current').innerText(),/Q\[\d+,\d+\][\s\S]*K\[\d+,\d+\]/);assert.ok(!(await page.locator('.matrix-calculation').innerText()).includes('INT8'));assert.match(await page.locator('.dot-current').innerText(),/本项乘积/);await shot('03-qk-dot');}
   if(n===11){assert.match(await page.locator('.matrix-equation strong').innerText(),/Mask/);await shot('05-causal-mask');}
   if(n===17){assert.match(await page.locator('.matrix-equation strong').innerText(),/Softmax/);await shot('06-softmax');}
-  if(n===20){assert.match(await page.locator('.matrix-equation strong').innerText(),/Attention Weight × V/);await shot('07-weighted-sum');}
+  if(n===20){assert.deepEqual(await page.locator('.dot-terms thead th').allTextContents(),['k','A[i,k]','V[k,d]','乘积','累加到 k']);assert.match(await page.locator('.dot-current').innerText(),/A\[\d+,\d+\][\s\S]*V\[\d+,\d+\]/);assert.match(await page.locator('.matrix-equation strong').innerText(),/Attention Weight × V/);await shot('07-weighted-sum');}
   if(n===22){await page.locator('.attention-review').scrollIntoViewIfNeeded();await shot('08-review');}
   // Every local state supports going back and replaying without new inference.
   if(n>1){await page.locator('#previous').click();await settle(n-1);await page.locator('[data-step-restart]').click();await settle(n-1);await page.locator('#next').click();await settle(n);}
@@ -31,7 +31,8 @@ try{
  await page.locator('[data-attention-compare]').click();await page.locator('[data-attention-token]').last().click();await settle(23);assert.match(await page.locator('.attention-fact').innerText(),/对照 Query/);
  await page.locator('[data-attention-head]').selectOption('7');await settle(23);assert.match(await page.locator('.attention-context').innerText(),/Q8 使用共享 K2\/V2/);
  await page.locator('[data-attention-tab="aggregate"]').click();await settle(23);await page.locator('[data-output-col]').fill('9');await page.locator('[data-output-col]').press('Tab');await page.locator('.dot-final b').first().waitFor();
- assert.match(await page.locator('[data-output-coordinate]').innerText(),/, 9/);
+ assert.match(await page.locator('[data-output-coordinate]').innerText(),/,\s*9/);
+ await page.locator('[data-dot-k][type=number]').fill('2');await page.locator('[data-dot-k][type=number]').press('Tab');assert.match(await page.locator('.dot-current').innerText(),/V\[2,9\]/);await page.locator('[data-full-expression] summary').click();assert.match(await page.locator('[data-full-expression] pre').innerText(),/k=2:/);assert.ok(!(await page.locator('.matrix-calculation').innerText()).includes('B[k,j]'));
  if(await page.locator('[data-inspector-close]').isVisible())await page.locator('[data-inspector-close]').click();
  for(const width of [1024,390,360]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('[data-attention-tab="softmax"]').click();await settle(23);await page.locator('.attention-context').scrollIntoViewIfNeeded();await shot(`09-explore-${width}`);}
  console.log('PASS: all 23 steps, Token/head/element selection, comparison and narrow layouts');

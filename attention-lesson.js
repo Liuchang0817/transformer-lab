@@ -6,6 +6,25 @@ import {attentionMatrices,integer} from './tensor-data.js';
 
 const css=`.central-workspace:has(.attention-lesson) .stage-guidance{position:sticky;top:0;z-index:3;background:#fff;box-shadow:0 5px 8px -8px #657187;padding:8px 10px;margin-top:0}.attention-lesson .attention-context{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}.attention-lesson .attention-context button,.attention-lesson select{min-height:36px;padding:5px 9px;border:1px solid #d9dfe8;background:white;border-radius:4px;font-size:13px}.attention-lesson button[aria-pressed=true]{background:#f0edff;color:#4937a0;border-color:#a79add}.attention-lesson .attention-context small{color:#657187}.attention-lesson h2{font-size:19px;margin:12px 0 8px}.attention-lesson .attention-meaning{font-size:14px;line-height:1.9;margin:8px 0 16px;overflow-wrap:anywhere}.attention-lesson .attention-fact{font:13px/1.9 Consolas,monospace;color:#40546a;border-left:2px solid #a698d0;padding:6px 10px;margin:10px 0}.attention-lesson .attention-review{font-size:14px;line-height:1.9;margin-block:12px}.attention-lesson .attention-review summary{cursor:pointer}.attention-lesson .attention-explore{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.attention-lesson .attention-explore button{padding:8px;border:1px solid #d9dfe8;background:white;border-radius:4px}.attention-lesson .attention-qkv{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:760px){.attention-lesson .attention-qkv{grid-template-columns:repeat(3,minmax(270px,82vw))}.attention-lesson .attention-meaning{font-size:13px}.attention-lesson h2{font-size:18px}}`;
 
+// Presentation-only names. Never alter source tensors, trace arrays or arithmetic.
+export function attentionProjectionText(config,T,head){
+  const d=config.headDim,kv=Math.floor(head/(config.heads/config.kvHeads));
+  const q=config.tensors.q_proj[0],k=config.tensors.k_proj[0],v=config.tensors.v_proj[0];
+  return `完整 Q 投影 [T,${q}] = ${config.heads} 个 Query Heads × ${d} 维；完整 K 投影 [T,${k}]、V 投影 [T,${v}] = 各 ${config.kvHeads} 个 KV Heads × ${d} 维。当前 T=${T}。下图不是完整投影，而是选中 Query Head 的 Q 切片 [T,${d}]（完整 Q 的列 ${head*d}–${(head+1)*d-1}）及共享 KV Head 的 K/V 切片 [T,${d}]（完整 K/V 的列 ${kv*d}–${(kv+1)*d-1}）。`;
+}
+export function attentionSemanticText(text,mode){
+  if(!['score','aggregate'].includes(mode))return text;
+  const parts=x=>x.split(',').map(s=>s.trim());
+  return text.replace(/([ABC])\[([^\]]+)\]/g,(_,name,indices)=>{
+    let [a,b]=parts(indices);
+    if(mode==='score')return name==='A'?`Q[${a},${b}]`:name==='B'?`K[${b},${a}]`:`Score[${a},${b}]`;
+    if(b==='j')b='d';
+    return `${name==='B'?'V':name==='C'?'O':'A'}[${a},${b}]`;
+  }).replace(/A 第 (\d+) 行 × B 第 (\d+) 列/g,(_,i,j)=>mode==='score'?`Q 第 ${i} 行 × K 第 ${j} 行（即 Kᵀ 第 ${j} 列）`:`Attention Weight 第 ${i} 行 × V 第 ${j} 列`)
+    .replace('完整和 + bias 0','完整局部复算和')
+    .replace('权重按存储行反量化为 Float32。只读逐项和与内核的四路 INT8 累加/缩放顺序可能存在微小浮点差，原始输出始终取运行时记录。',mode==='score'?'输入是运行时 Q/K 的 Float32 单头切片；QKᵀ 是只读点积复算，原始数值保持不变。':'输入是运行时 Attention Weight 与 Value；局部逐项求和可能与内核舍入顺序存在微小差异，最终 O 始终取运行时 H。');
+}
+
 export function createAttentionLesson({root,request,onContext,onInterrupt,onSelect}){
   let shell,native,options,config,active=false,query,head,key=0,dim=0,externalPosition,version=0,current=attentionPlan(0),freeTab='softmax',extraViews=[],selectedDetail=null,comparison=null,style;
   const clearExtra=()=>{for(const v of extraViews)v.dispose();extraViews=[];};
@@ -26,6 +45,9 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
           if(selection.inspect!==false){if(native.scene.kind!=='transpose')query=native.ui.row;if(native.o.stage===5){dim=native.ui.col;key=native.ui.k;}else if(native.scene.kind!=='transpose')key=native.ui.col;}
           selectedDetail=null;if(selection.inspect!==false){adapter.contextBar();onSelect();}adapter.facts();
         }});
+        const originalTrace=native.paintTrace.bind(native),originalExpression=native.expression.bind(native);
+        native.paintTrace=()=>{originalTrace();adapter.semantics();};
+        native.expression=details=>{originalExpression(details);adapter.semantics();};
         shell.addEventListener('click',event=>{
           const button=event.target.closest('button');if(!button)return;event.stopPropagation();
           if(button.dataset.attentionToken!==undefined){query=+button.dataset.attentionToken;selectedDetail=null;adapter.contextBar();onContext();}
@@ -48,15 +70,15 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
     mount(plan){
       clearExtra();selectedDetail=null;
       const tab=plan.lesson===9?freeTab:plan.tab,area=shell.querySelector('.attention-native'),a=att(),T=options.trace.ids.length;
-      const meanings=plan.lesson===1?'先选择一个正文 Token。观察它在上下文中的位置：这个位置怎样从其他位置读取信息？本课会把“比较相关程度”和“按比例汇总内容”逐步拆开。':tab==='qkv'?`Q、K、V 都是 [${T},${config.headDim}]。行 = 完整序列位置（包含聊天模板）；列 = 头内特征维度。一个元素是一个位置的一项实数特征。Query Head ${head+1} 对应共享 KV Head ${a.kv+1}。`:tab==='aggregate'?`A 的行 = Query，列 = Key；V 的行 = 同一个 Key 位置，列 = 内容特征。[${T},${T}] × [${T},${config.headDim}] → [${T},${config.headDim}]。输出每行仍属于一个 Query。`:tab==='transpose'?`K 的行是位置、列是特征；Kᵀ 的行是特征、列是位置。[${T},${config.headDim}] 转成 [${config.headDim},${T}]，让点积的特征轴对齐。`:`Score / Attention 的行 = Query 位置，列 = Key 位置。Q [${T},${config.headDim}] × Kᵀ [${config.headDim},${T}] → [${T},${T}]：${T} 个查询各比较 ${T} 个键，所以是 T×T，不是特征×特征。dₖ=${config.headDim}。`;
+      const meanings=plan.lesson===1?'先选择一个正文 Token。观察它在上下文中的位置：这个位置怎样从其他位置读取信息？本课会把“比较相关程度”和“按比例汇总内容”逐步拆开。':tab==='qkv'?`${attentionProjectionText(config,T,head)} 行 = 完整序列位置（包含聊天模板）；列 = 头内特征维度。一个元素是一个位置的一项实数特征。Query Head ${head+1} 对应共享 KV Head ${a.kv+1}。`:tab==='aggregate'?`A 的行 = Query，列 = Key；V 的行 = 同一个 Key 位置，列 = 内容特征。[${T},${T}] × [${T},${config.headDim}] → [${T},${config.headDim}]。输出每行仍属于一个 Query。`:tab==='transpose'?`K 的行是位置、列是特征；Kᵀ 的行是特征、列是位置。[${T},${config.headDim}] 转成 [${config.headDim},${T}]，让点积的特征轴对齐。`:`Score / Attention 的行 = Query 位置，列 = Key 位置。Q [${T},${config.headDim}] × Kᵀ [${config.headDim},${T}] → [${T},${T}]：${T} 个查询各比较 ${T} 个键，所以是 T×T，不是特征×特征。dₖ=${config.headDim}。`;
       shell.querySelector('[data-attention-title]').textContent=`第 ${plan.lesson}/9 课 · ${plan.title}`;
       shell.querySelector('.attention-meaning').textContent=meanings+` 正文只有 ${options.lesson.tokens.length} 个真实 Token，完整上下文 T=${T} 还包括模板和当前轮已有回答；Token 不等于汉字。`;
       const explore=shell.querySelector('.attention-explore');explore.hidden=plan.lesson!==9;
       explore.innerHTML=plan.lesson===9?[['score','匹配分数'],['scale','缩放'],['mask','Mask'],['softmax','Attention 权重'],['aggregate','A×V 输出']].map(([k,label])=>`<button type="button" data-attention-tab="${k}" aria-pressed="${tab===k}">${label}</button>`).join('')+'<button type="button" data-attention-compare>保存当前分布作对照</button>':'';
       const review=shell.querySelector('.attention-review');review.innerHTML=plan.lesson>=8?`<p>Q、K → QKᵀ → Scale → Mask → Softmax → Attention Weight × V → Attention Output</p><details><summary>先用自己的话回答 7 个问题，再展开核对</summary>${ATTENTION_QUESTIONS.map(([q,answer])=>`<details><summary>${esc(q)}</summary><p>${esc(answer)}</p></details>`).join('')}</details>`:'';
       if(tab==='qkv'){
-        native.dispose();area.innerHTML=`<div class="operation-matrices attention-qkv">${[['Q',a.Q],['K',a.K],['V',a.V]].map(([k,s])=>matrixMarkup(k,{...s,name:`${k} · ${k==='Q'?'查询':k==='K'?'匹配依据':'内容'}`})).join('')}</div>`;
-        for(const [name,source]of [['Q',a.Q],['K',a.K],['V',a.V]]){const view=new MatrixView(area.querySelector(`[data-matrix-view="${name}"]`),source,{row:query,col:dim},v=>{selectedDetail={title:`${name}[${v.state.row},${v.state.col}]`,body:`<div class="component-value"><small>真实 ${name} 向量特征</small><b>${num(source.get(v.state.row,v.state.col))}</b></div><p>行 ${v.state.row} = 序列位置；列 ${v.state.col} = 头内特征。Shape [${source.shape}]。${name==='Q'?'查询头 '+(head+1):'共享 KV 头 '+(a.kv+1)}。</p>`};onSelect();},{tokenLabel:i=>String(options.tokenById(options.trace.ids[i])).replace(/<[^>]+>/g,'')});view.highlight={row:query};view.focusCell(query,dim);extraViews.push(view);}
+        native.dispose();area.innerHTML=`<div class="operation-matrices attention-qkv">${[['Q',a.Q],['K',a.K],['V',a.V]].map(([k,s])=>matrixMarkup(k,{...s,name:`${k} · ${k==='Q'?'Query Head '+(head+1):'共享 KV Head '+(a.kv+1)} 单头切片 · ${k==='Q'?'查询':k==='K'?'匹配依据':'内容'}`})).join('')}</div>`;
+        for(const [name,source]of [['Q',a.Q],['K',a.K],['V',a.V]]){const view=new MatrixView(area.querySelector(`[data-matrix-view="${name}"]`),source,{row:query,col:dim},v=>{selectedDetail={title:`${name}[${v.state.row},${v.state.col}]`,body:`<div class="component-value"><small>真实 ${name} 单头切片特征</small><b>${num(source.get(v.state.row,v.state.col))}</b></div><p>行 ${v.state.row} = 序列位置；列 ${v.state.col} = 头内特征。单头 Shape [${source.shape}]，不是完整投影。${name==='Q'?'查询头 '+(head+1):'共享 KV 头 '+(a.kv+1)}。</p>`};onSelect();},{tokenLabel:i=>String(options.tokenById(options.trace.ids[i])).replace(/<[^>]+>/g,'')});view.highlight={row:query};view.focusCell(query,dim);extraViews.push(view);}
       }else{
         const o={...context(),stage:tab==='aggregate'?5:4};native.update(o,config);
         native.ui.tab=tab;native.ui.row=query;native.ui.col=tab==='aggregate'?integer(dim,0,config.headDim-1):integer(key,0,T-1);native.ui.k=key;
@@ -77,6 +99,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
         native.lessonAnchor={row:query,col:tab==='aggregate'?dim:key,k:key,position:query};
         await native.prepareTeaching(local);if(token!==version)throw new Error('Attention 教学上下文已切换');
         adapter.localPlan=local;
+        if(['products','accumulate'].includes(plan.effect)){const viewport=root.closest?.('.visualization-scroll'),guide=viewport?.querySelector('.stage-guidance');if(viewport&&guide)viewport.scrollTop=Math.max(0,viewport.scrollTop-guide.offsetHeight);}
       }
       // Keep the existing three-part explanation visible above the live matrices.
       if(plan.lesson<=2||plan.lesson===8||plan.lesson===9)root.closest?.('.visualization-scroll')?.scrollTo({top:0});
@@ -86,7 +109,16 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
       if(!active||current!==plan)return;
       if(extraViews.length){for(const view of extraViews){view.teaching={progress:p,row:query,col:dim,rowSweep:true,note:'真实 Q/K/V · 高亮追踪 Token 行'};view.draw();}}
       else if(adapter.localPlan)native.paintTeaching(adapter.localPlan,p);
-      adapter.facts();
+      adapter.semantics();adapter.facts();
+    },
+    semantics(){
+      if(!native?.active||native.scene.kind!=='multiplication')return;
+      const mode=native.o.stage===5?'aggregate':'score',area=shell.querySelector('.attention-native');
+      for(const el of area.querySelectorAll('.matrix-calculation,.matrix-focus code,.matrix-lesson-readout')){
+        const walker=root.ownerDocument.createTreeWalker(el,4);let node;while((node=walker.nextNode()))node.nodeValue=attentionSemanticText(node.nodeValue,mode);
+      }
+      const titles=mode==='score'?{A:`Q · Query Head ${head+1} 单头切片`,B:`Kᵀ · 共享 KV Head ${att().kv+1} 单头切片转置`,C:'Score · 匹配分数'}:{A:'Attention Weight · A',B:`V · 共享 KV Head ${att().kv+1} 单头切片`,C:'O · 单头 Attention Output（运行时 H）'};
+      for(const [key,title]of Object.entries(titles)){const el=area.querySelector(`[data-matrix-view="${key}"] .matrix-header strong`);if(el)el.textContent=title;}
     },
     facts(){
       if(!active||!options.rows.length)return;
@@ -111,7 +143,9 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
         const formula=mode==='aggregate'?`O[i,d] = Σₖ A[i,k] × V[k,d]；[${T},${T}] × [${T},${d}] → [${T},${d}]`:mode==='softmax'?'A[i,j] = exp(s[i,j] − max(s[i,:])) / Σₖ exp(s[i,k] − max(s[i,:]))':mode==='mask'?'s[i,j] = scaled[i,j] + (j > i ? −∞ : 0)':mode==='scale'?`scaled[i,j] = (Σₖ Q[i,k] × K[j,k]) / √${d}`:`Score[i,j] = Σₖ Q[i,k] × K[j,k]；[${T},${d}] × [${d},${T}] → [${T},${T}]`;
         return {title:'当前 Attention 计算关系',body:`<p class="element-equation">${esc(formula)}</p><p>${esc(current.why)}</p><p>Query ${query} · Q${head+1} → KV${Math.floor(head/(config.heads/config.kvHeads))+1}。${esc(current.result)}</p>`};
       }
-      return selectedDetail??native?.inspector();
+      const detail=selectedDetail??native?.inspector();
+      if(detail&&native?.active&&native.scene.kind==='multiplication'){const mode=native.o.stage===5?'aggregate':'score';return {...detail,title:attentionSemanticText(detail.title,mode),body:attentionSemanticText(detail.body,mode)};}
+      return detail;
     },
     dispose(){adapter.clear();native?.dispose();clearExtra();style?.remove();style=null;active=false;shell=null;},
   };

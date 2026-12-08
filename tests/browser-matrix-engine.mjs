@@ -56,7 +56,7 @@ try{
   await page.locator('[data-matrix-view="A"] [data-reset-region]').click();await close();
   const selection=await page.locator('[data-output-coordinate]').innerText();
   await page.locator('[data-learning-depth="calculation"]').click();assert.equal(await page.locator('[data-output-coordinate]').innerText(),selection,'display depth preserves selection');
-  await stage(4);await page.locator('[data-head-select]').selectOption('7');
+  await stage(4);await page.locator('[data-attention-head]').selectOption('7');await page.waitForFunction(()=>document.querySelector('#stage-content').dataset.animationStatus==='settled');
   await choose(24,25);await page.locator('[data-inspect-output]').click();
   const attention=await page.locator('#learning-panel').innerText();assert.match(attention,/Q8 → K2\/V2/);assert.match(attention,/未来位置.*权重 0/);
   await capture('attention-softmax');await close();
