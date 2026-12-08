@@ -11,6 +11,8 @@ import { createMatrixWorkbench } from './matrix-workbench.js';
 import { lessonStep } from './lesson-curriculum.js';
 import { createLessonMotion } from './lesson-motion.js';
 import { createDOMLesson } from './lesson-dom.js';
+import { ATTENTION_COURSE, attentionPlan } from './attention-course.js';
+import { createAttentionLesson } from './attention-lesson.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -51,9 +53,16 @@ const matrixWorkbench = createMatrixWorkbench({requestRope:async(position,pair)=
   renderHeader(selectedRound());renderLearning();
 }});
 
+const attentionLesson = createAttentionLesson({root:byId('stage-content'),request:async query=>(await askWorker('inspectTensor',[query])).tensor,
+  onContext(){stopPlayback({keepLesson:true});showLessonStep(state.lessonStep,{replay:true});},
+  onInterrupt(){if(state.stage===4)stopPlayback({keepLesson:true});},
+  onSelect(){state.inspectorOpen=true;state.inspectorTab='details';renderLearning();}
+});
+const currentPlan=()=>state.stage===4?attentionPlan(state.lessonStep):lessonStep(state.stage,state.lessonStep);
+
 const usesIntroLesson = () => state.stage < 2 || (state.stage === 2 && state.layer === 0 &&
   (!questionLesson || questionLesson.tokens.some(token => token.position === state.row)));
-const stepNames = () => TEACHING_STEPS[state.stage].map(s=>s[0]);
+const stepNames = () => state.stage===4?ATTENTION_COURSE.map(s=>s.action):TEACHING_STEPS[state.stage].map(s=>s[0]);
 
 const stages = [
   ['切分文本', 'Qwen BPE', '从用户正文出发，查看字节怎样合成 token。'],
@@ -158,7 +167,7 @@ function renderNav() {
   });
   byId('step-count').textContent = `${pad(state.stage + 1)} / ${stages.length}`;
   byId('previous').disabled = state.lessonStep === 0;
-  byId('next').disabled = busy && state.stage>0 || state.stage===11&&state.lessonStep>=stepNames().length;
+  byId('next').disabled = busy && state.stage>0 || (state.stage===4||state.stage===11)&&state.lessonStep>=stepNames().length;
 }
 
 function renderConsole() {
@@ -204,7 +213,7 @@ function renderTransport() {
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
   byId('context-inspector').hidden=!state.inspectorOpen;
-  const plan=currentLessonPlan??lessonStep(state.stage,state.lessonStep);
+  const plan=currentLessonPlan??currentPlan();
   byId('transport-explanation').innerHTML=mode==='history'?'回放已保存的真实生成记录，不修改缓存。':`<p><b>正在发生</b>${escape(plan.action)}</p><p><b>为什么</b>${escape(plan.why)}</p><p><b>得到了什么</b>${escape(currentLessonData?.detail??(currentLessonData?.actual!==undefined?`${plan.result} 当前真实输出 [${currentLessonData.row},${currentLessonData.col}]=${num(currentLessonData.actual,6)}。`:plan.result))}</p>`;
 
   document.querySelectorAll('[data-transport-group]').forEach(el=>el.hidden=el.dataset.transportGroup!==mode);
@@ -217,7 +226,7 @@ function stopPlayback({keepLesson=false}={}) {
   playbackEpoch++;lessonRevision++;
   if(playbackTimer!==undefined)clearTimeout(playbackTimer);
   playbackTimer=undefined;playbackMode=null;lessonPaused=false;pausedAuto=false;
-  lessonMotion.cancel();matrixWorkbench.clearTeaching(!keepLesson);domLesson.clear();
+  lessonMotion.cancel();matrixWorkbench.clearTeaching(!keepLesson);domLesson.clear();if(state.stage===4)attentionLesson.clear();
   if(!keepLesson){currentLessonPlan=null;currentLessonData=null;}
 }
 function startPlayback(mode='lesson') {
@@ -273,16 +282,20 @@ function renderStage() {
   const withHead=state.stage>=3&&state.stage<=6||state.stage===11;
   byId('stage-tools').innerHTML=withHead?`<label class="head-select">Head <select data-head-select aria-label="查询头">${Array.from({length:HEADS},(_,h)=>`<option value="${h}"${h===state.head?' selected':''}>Q${h+1} → KV${Math.floor(h/7)+1}</option>`).join('')}</select></label>`:'';
   const opts=learningOptions();
-  if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
+  if(state.stage!==4)attentionLesson.dispose();
+  if(state.stage===4){matrixWorkbench.dispose();byId('stage-tools').innerHTML='';attentionLesson.update(opts,tensorConfig,state.lessonStep);}
+  else if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
   else {
     matrixWorkbench.dispose();
     const scene=state.stage<2?renderLesson({workbench:true,stage:state.stage,step:state.stage===0?3:Math.min(state.lessonStep,3),question:QUESTION,lesson:questionLesson,selected:state.lessonToken,rows:state.activations,norms,loading:busy,escape}):renderWorkbenchVisual({...opts,step:state.lessonStep,route:LEARNING_CONTENT[state.stage].route});
     paintCalculation(scene);
   }
-  if(state.lessonStep===0&&!matrixWorkbench.active){const initial=lessonStep(state.stage,0);domLesson.prepare(initial,opts);domLesson.paint(initial,1);}
+  if(state.stage!==4&&state.lessonStep===0&&!matrixWorkbench.active){const initial=lessonStep(state.stage,0);domLesson.prepare(initial,opts);domLesson.paint(initial,1);}
   byId('scene-footnote').innerHTML=`<span class="visual-status">${round.logits?'● 真实前向记录':state.stage===0&&tokenizer?'● 真实分词结果':'○ 模型准备中'}</span><span>点击 Token、数值或运算节点检查详情</span>`;
   const finished=state.lessonStep===stepNames().length;
+  if(state.stage===4){byId('stage-title').textContent='Attention · 从问题到真实计算';byId('stage-intro').querySelector('.stage-description').textContent='用「你叫什么名字」完成九课，再留在这里自由探索。';}
   byId('next').textContent=finished?(state.stage===11?'学习完成':'下一阶段 →'):'下一步 →';
+  if(state.stage===4&&finished){byId('next').textContent='已进入自由探索';byId('next').disabled=true;}
   renderLearning();
 }
 
@@ -300,11 +313,12 @@ function learningOptions() {
   };
 }
 function renderLearning() {
-  const view=renderLearningPanel(learningOptions());
+  const view=renderLearningPanel(state.stage===4?attentionLesson.context(learningOptions()):learningOptions());
   if((state.selection?.kind==='matrix'||!state.selection&&matrixWorkbench.active)&&state.inspectorTab==='details'){
     const detail=matrixWorkbench.inspector();
     if(detail){view.title=detail.title;view.panel=detail.body;}
   }
+  if(state.stage===4&&attentionLesson.active&&['details','math'].includes(state.inspectorTab)){const detail=attentionLesson.inspector(state.inspectorTab);if(detail){view.title=detail.title;view.panel=detail.body;}}
   if(state.selection?.kind==='cache-matrix'&&state.inspectorTab==='details'&&domLesson.detail){view.title=domLesson.detail.title;view.panel=domLesson.detail.body;}
   byId('learning-controls').innerHTML=view.controls;
   byId('inspector-title').textContent=view.title??'当前对象';
@@ -351,12 +365,12 @@ function setLayer(layer) {
 async function showLessonStep(step,{replay=false}={}) {
   if(busy&&state.stage>0||step<0||step>stepNames().length||!replay&&step>state.lessonStep+1)return false;
   const revision=++lessonRevision;lessonMotion.cancel();matrixWorkbench.clearTeaching(false);domLesson.clear();lessonPaused=false;
-  state.lessonStep=step;currentLessonPlan=lessonStep(state.stage,step);currentLessonData=null;
+  state.lessonStep=step;currentLessonPlan=currentPlan();currentLessonData=null;
   const plan=currentLessonPlan;renderNav();renderStage();byId('stage-content').dataset.animationStatus='preparing';
   try{
     const opts=learningOptions();
-    if(state.stage>0&&state.stage<10&&!matrixWorkbench.active)throw new Error('当前矩阵的真实前向记录尚未就绪');
-    const data=matrixWorkbench.active?await matrixWorkbench.prepareTeaching(plan):domLesson.prepare(plan,opts);
+    if(state.stage>0&&state.stage<10&&!(state.stage===4?attentionLesson.active:matrixWorkbench.active))throw new Error('当前矩阵的真实前向记录尚未就绪');
+    const data=state.stage===4?await attentionLesson.prepare(plan):matrixWorkbench.active?await matrixWorkbench.prepareTeaching(plan):domLesson.prepare(plan,opts);
     if(revision!==lessonRevision||state.stage!==plan.stage)return false;
     currentLessonData=data;renderTransport();
     const context=`${state.stage}:${state.layer}:${state.head}:${state.row}:${state.round}`;
@@ -364,7 +378,7 @@ async function showLessonStep(step,{replay=false}={}) {
     motionDone=lessonMotion.start({stage:state.stage,step,context,selection:{row:state.row,head:state.head,layer:state.layer,matrix:matrixWorkbench.ui?.focused,element:matrixWorkbench.ui&&[matrixWorkbench.ui.row,matrixWorkbench.ui.col]},duration:Math.max(600,Math.min(3000,state.playbackDelay*.9)),reduced,
       onFrame(p){
         if(revision!==lessonRevision)return;
-        if(matrixWorkbench.active)matrixWorkbench.paintTeaching(plan,p);else domLesson.paint(plan,p);
+        if(state.stage===4)attentionLesson.paint(plan,p);else if(matrixWorkbench.active)matrixWorkbench.paintTeaching(plan,p);else domLesson.paint(plan,p);
         byId('stage-content').dataset.animationProgress=String(p);byId('stage-content').dataset.lessonStep=String(step);byId('stage-content').dataset.lessonStage=String(state.stage);
         const progress=document.querySelector?.('[data-animation-progress]');if(progress)progress.value=p;
       },
@@ -380,6 +394,7 @@ async function showLessonStep(step,{replay=false}={}) {
 function navigate(direction){
   if(busy&&state.stage>0)return;
   if(playbackMode){playbackEpoch++;clearTimeout(playbackTimer);playbackMode=null;}
+  if(state.stage===4&&direction>0&&state.lessonStep===stepNames().length)return;
   if(direction>0&&state.lessonStep===stepNames().length&&state.stage<11){go(state.stage+1);return;}
   return showLessonStep(state.lessonStep+direction);
 }

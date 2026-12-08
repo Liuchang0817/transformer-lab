@@ -1,0 +1,178 @@
+{
+  "baseline": "dcd374a",
+  "normalization": "CRLF to LF, matching Git canonical source; no other transformations",
+  "scope": "only stage index 4 (stage 05)",
+  "otherStages": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "unchangedFiles": [
+    {
+      "path": "lesson-curriculum.js",
+      "sha256": "771fe75da94b06e8aec62efed95297197264de9b28c22acb182133bcea6f0655",
+      "identical": true
+    },
+    {
+      "path": "lesson-motion.js",
+      "sha256": "de67b40a1c3898f7a1bcdf28f36f091b1a5ac4e2af57127670844408729b3509",
+      "identical": true
+    },
+    {
+      "path": "matrix-lesson.js",
+      "sha256": "708608e4743ed450e81771d005d86200fc419f3ef3c0884f79b995827055e570",
+      "identical": true
+    },
+    {
+      "path": "lesson-dom.js",
+      "sha256": "652a66f4a2a7f6e30e9a84838e26c99fe3a9442475c775cc65b346a0d84c84a5",
+      "identical": true
+    },
+    {
+      "path": "matrix-view.js",
+      "sha256": "2fc723eff33bb64c55ea6057deb43429868c07390ab1c85b532a6c549006a872",
+      "identical": true
+    },
+    {
+      "path": "matrix-workbench.js",
+      "sha256": "49a93cc1dfa4009e310653221c20a513c8ef571b2c3466be355d4e7099bdec06",
+      "identical": true
+    },
+    {
+      "path": "tensor-data.js",
+      "sha256": "090f71868a75aebc2608d13e240f6e43ab0226db10fcf04423a7d4f6e2380402",
+      "identical": true
+    },
+    {
+      "path": "tensor-inspection.js",
+      "sha256": "8dcab950e11b39c2a747cbc43816a1f6035f1573576658b53aaa1cb960a439cd",
+      "identical": true
+    },
+    {
+      "path": "qwen2-runtime.js",
+      "sha256": "e4aa16a789d183e306e3e243188188406fb50f2767004905c5ceba8e13b38071",
+      "identical": true
+    },
+    {
+      "path": "qwen2-worker.js",
+      "sha256": "5105987a5030b8d4c9077a0ac773f97a3055dc6cd89746f7d250c1edd628b627",
+      "identical": true
+    },
+    {
+      "path": "qwen2-tokenizer.js",
+      "sha256": "ef1b5b16278de432436362b8aa3eaf93cf7fb9cb03b0efcd5a9e69126d82d9d9",
+      "identical": true
+    },
+    {
+      "path": "engine.js",
+      "sha256": "b14ec296d1168a04b79964df9a3b897a44bb694903668c37cbbdef34565e0f0d",
+      "identical": true
+    },
+    {
+      "path": "model-cache.js",
+      "sha256": "f929a0303cadbb93f05d8961349ee9172b185bff8a44c44cc1bbefe13fdff41c",
+      "identical": true
+    },
+    {
+      "path": "learning-content.js",
+      "sha256": "f9e797e5ad315fdc73015ee129e5be1ed7260310e08ef3924d1d6eefcd000a05",
+      "identical": true
+    },
+    {
+      "path": "learning-lab.js",
+      "sha256": "c976c21124de3d2b5cf1da34857be694239a76a52020648d51f4be1f4c000cbf",
+      "identical": true
+    },
+    {
+      "path": "workbench-view.js",
+      "sha256": "b2e6ab856a27de8ea08c789d5af49e65ce20578384adbc2e58e5ef4aa8c404aa",
+      "identical": true
+    },
+    {
+      "path": "teaching-animation.js",
+      "sha256": "bcae2a065ea0a223123f02904964288f87fefc1bb447b7754c96a1d059bea3c5",
+      "identical": true
+    },
+    {
+      "path": "page.html",
+      "sha256": "a20b9657712ea5334a9a0fee2cc09376cff1a19d79ad0b1f7007ccc2ad26e056",
+      "identical": true
+    },
+    {
+      "path": "style.css",
+      "sha256": "7b1e3bdc414aa5aaca1ea3d2ee4f8712b471049e6d4f66eabde0a0c3fd4ed75b",
+      "identical": true
+    }
+  ],
+  "lessonCounts": [
+    {
+      "stage": 1,
+      "microsteps": 6,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 2,
+      "microsteps": 6,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 3,
+      "microsteps": 7,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 4,
+      "microsteps": 15,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 5,
+      "microsteps": 23,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 6,
+      "microsteps": 14,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 7,
+      "microsteps": 9,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 8,
+      "microsteps": 7,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 9,
+      "microsteps": 10,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 10,
+      "microsteps": 6,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 11,
+      "microsteps": 12,
+      "originalCurriculumUnchanged": true
+    },
+    {
+      "stage": 12,
+      "microsteps": 8,
+      "originalCurriculumUnchanged": true
+    }
+  ],
+  "humanStudy": "pending; no student available, explicitly accepted by user"
+}

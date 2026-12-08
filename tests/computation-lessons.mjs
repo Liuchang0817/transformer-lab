@@ -20,6 +20,8 @@ import {dotTrace,attentionMatrices,gqaHead} from '../tensor-data.js';
 import {lessonStep} from '../lesson-curriculum.js';
 import {createLessonMotion} from '../lesson-motion.js';
 import {createDOMLesson} from '../lesson-dom.js';
+import {ATTENTION_COURSE,attentionPlan} from '../attention-course.js';
+import {createAttentionLesson} from '../attention-lesson.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -196,7 +198,7 @@ source = source.replace(/^import .*;\r?\n/gm, '').replaceAll('import.meta.url', 
 source += '\nglobalThis.acceptance = { get state() { return state; }, go, navigate, showLessonStep, selectRound, selectPosition, setLayer, renderStage, renderLearning, readProjection, async ready(fixture) { tokenizer = fixture.tokenizer; questionLesson = fixture.questionLesson; promptIds = fixture.ids; norms = fixture.norms; state = { ...startState(), activations: fixture.rows, logits: fixture.logits }; worker = { postMessage(message) { const pending = workerPending; workerPending = undefined; pending.resolve(message.action === "inspectProjection" ? {inspection:fixture.inspect(...message.ids)} : fixture.append); } }; render(); } };';
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -252,7 +254,7 @@ for(let stage=0;stage<12;stage++){
   }
   api.navigate(-1);assert.equal(api.state.lessonStep,steps.length-1);
   await api.showLessonStep(steps.length);
-  api.navigate(1);assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
+  api.navigate(1);if(stage===4){assert.equal(api.state.stage,4,'Attention stays in its own workspace');api.go(5);}else assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
   assert.equal(api.state.lessonStep,stage===11?steps.length:0);assert.equal(api.state.layer,0);
   assert.deepEqual(rows[selected].layers[0].q,before);
 }
