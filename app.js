@@ -293,9 +293,9 @@ function renderStage() {
   if(state.stage!==4&&state.lessonStep===0&&!matrixWorkbench.active){const initial=lessonStep(state.stage,0);domLesson.prepare(initial,opts);domLesson.paint(initial,1);}
   byId('scene-footnote').innerHTML=`<span class="visual-status">${round.logits?'● 真实前向记录':state.stage===0&&tokenizer?'● 真实分词结果':'○ 模型准备中'}</span><span>点击 Token、数值或运算节点检查详情</span>`;
   const finished=state.lessonStep===stepNames().length;
-  if(state.stage===4){byId('stage-title').textContent='Attention · 从问题到真实计算';byId('stage-intro').querySelector('.stage-description').textContent='用「你叫什么名字」完成九课，再留在这里自由探索。';}
+  if(state.stage===4){byId('stage-title').textContent='Attention';byId('stage-intro').querySelector('.stage-description').textContent='用「你叫什么名字」完成六个环节，按需自由探索。';}
   byId('next').textContent=finished?(state.stage===11?'学习完成':'下一阶段 →'):'下一步 →';
-  if(state.stage===4&&finished){byId('next').textContent='已进入自由探索';byId('next').disabled=true;}
+  if(state.stage===4&&finished){byId('next').textContent='引导完成';byId('next').disabled=true;}
   renderLearning();
 }
 

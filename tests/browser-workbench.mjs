@@ -58,6 +58,7 @@ try{
   await shot('desktop-projection');
   await page.locator('[data-inspector-close]').click();
   await page.locator('[data-stage="4"]').click();
+  await page.locator('[data-attention-mode]').click();await page.waitForFunction(()=>document.querySelector('#stage-content').dataset.animationStatus==='settled');
   assert.equal(await page.locator('.matrix-view').count(),2);
   await page.locator('[data-output-row]').fill('24');await page.locator('[data-output-row]').press('Tab');
   await page.locator('[data-output-col]').fill('25');await page.locator('[data-output-col]').press('Tab');

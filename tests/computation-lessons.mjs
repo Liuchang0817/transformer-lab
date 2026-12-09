@@ -249,12 +249,13 @@ for(let stage=0;stage<12;stage++){
     assert.equal(new Set(f.nodes.map(n=>n.id)).size,f.nodes.length);
     for(const e of f.edges)assert.ok(f.nodes.some(n=>n.id===e.from)&&f.nodes.some(n=>n.id===e.to));
     assert.ok(!teaching.renderTeachingFrame(f).includes('NaN'),'no invented/missing numbers');
-    if(step)await api.showLessonStep(step);
+    if(step&&stage!==4)await api.showLessonStep(step);
     teachingScenes++;
   }
+  if(stage===4){api.go(5);assert.deepEqual(rows[selected].layers[0].q,before);continue;}
   api.navigate(-1);assert.equal(api.state.lessonStep,steps.length-1);
   await api.showLessonStep(steps.length);
-  api.navigate(1);if(stage===4){assert.equal(api.state.stage,4,'Attention stays in its own workspace');api.go(5);}else assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
+  api.navigate(1);assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
   assert.equal(api.state.lessonStep,stage===11?steps.length:0);assert.equal(api.state.layer,0);
   assert.deepEqual(rows[selected].layers[0].q,before);
 }

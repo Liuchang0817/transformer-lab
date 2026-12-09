@@ -135,8 +135,8 @@
     },
     {
       "stage": 5,
-      "microsteps": 23,
-      "originalCurriculumUnchanged": true
+      "microsteps": 6,
+      "originalCurriculumUnchanged": false
     },
     {
       "stage": 6,
