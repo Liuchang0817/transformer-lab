@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {denseMatrix,dotTrace,transpose} from '../tensor-data.js';
+import {maskRowMarkup,softmaxProcessMarkup} from '../attention-comparison.js';
 import {slideFormula,slideSlice,slideDiagram,slideExample} from '../attention-slides.js';
 const T=7,D=4,q=2;
 const values=Float32Array.from({length:T*D},(_,i)=>(i-10)/7),keys=Float32Array.from({length:T*D},(_,i)=>(i%9-4)/5),v=Float32Array.from(values,x=>x/2),weights=Float32Array.from({length:T*T},(_,p)=>p%T<=Math.floor(p/T)?1/(Math.floor(p/T)+1):0);
@@ -25,3 +26,16 @@ assert.ok(slideFormula(1).includes('<msup>'));assert.ok(slideFormula(1).includes
 for(let step=1;step<=6;step++)assert.ok(slideFormula(step).includes('<math'));
 assert.deepEqual([...values,...keys,...weights,...v],original);
 console.log('PASS: bounded actual Q/K/Score and Weight/Value/Output cutouts, exact source indices, dynamic dimensions, projection transpose/bias, scaled/unscaled formula, honest omitted terms and read-only data.');
+
+// Prefix values must remain dimensions 0..4, regardless of the dot-product term.
+const wide={...model,c:{...model.c,headDim:7},a:{...a,Q:denseMatrix('Q',Float32Array.from({length:T*7},(_,i)=>i/11),[T,7]),K:denseMatrix('K',Float32Array.from({length:T*7},(_,i)=>i/13),[T,7]),V:denseMatrix('V',Float32Array.from({length:T*7},(_,i)=>i/17),[T,7])}};
+for(const step of [1,2]){wide.plan={lesson:step};const html=slideDiagram(wide,state),dims=[...html.matchAll(/data-role="Q" data-dim="(\d+)"/g)].map(m=>+m[1]);assert.deepEqual(dims,[0,1,2,3,4]);if(step===1)for(const name of ['K','V'])assert.equal((html.match(new RegExp(`data-role="${name}"`,'g'))||[]).length,5);}
+model.plan={lesson:3};const row=maskRowMarkup(model,6);assert.ok(row.includes('data-position="6"'));assert.ok(row.includes('data-comparison-value="-Infinity"'));assert.ok(row.includes(`Query ${q}`));
+for(const j of [0,q,q+1,T-1]){
+ const html=softmaxProcessMarkup(model,j),r=a.row(q),expected={Masked:r.masked[j],Centered:r.masked[j]-r.max,Exp:r.exp[j],A:r.actual[j]??0};
+ for(const m of html.matchAll(/data-comparison-value="([^"]+)" data-role="([^"]+)" data-position="(\d+)"/g)){assert.equal(+m[3],j);assert.equal(+m[1],expected[m[2]]);}
+ assert.ok(html.includes('减最大值')&&html.includes('指数运算')&&html.includes('本行指数和'));
+ if(j>q)assert.ok(html.includes('data-comparison-value="0" data-role="A"'));
+}
+assert.deepEqual([...values,...keys,...weights,...v],original);
+console.log('PASS: exact first-five dimensions, arbitrary-position Mask comparisons, stable Softmax selected arithmetic, future -Infinity/exponent zero/weight zero; no source mutation.');

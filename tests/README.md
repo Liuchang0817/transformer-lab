@@ -1,5 +1,21 @@
 # 验证方法
 
+## 当前 Attention 六步手动教学验收
+
+先启动 `python serve.py --port 8880`，再运行：
+
+```text
+node tests/attention-slides.mjs
+node tests/attention-labels.mjs
+node tests/attention-scope.mjs
+node tests/browser-attention-single-screen.mjs
+node tests/browser-attention-regression.mjs
+```
+
+现行 Attention 从 1/6 开始，通过点击下一步推进，不使用教学播放时间线。前一浏览器入口检查六步与五种尺寸、完整二维 Mask、Softmax 行对照、真实 Worker 数值、无自动推进及自由探索；后一入口沿用原其他 11 阶段的 100 个微步骤及原交互回归，只适配进入 Attention 时的静态终点。原 `browser-teaching.mjs` 保留为第三轮 112 步基线，不作为现行 Attention 六步课程的直接入口。`browser-attention-course.mjs` 兼容入口调用现行六步验收。
+
+`LAB_URL` 可指定服务地址，`SCREENSHOT_DIR` 可指定截图输出目录。现行交付与测试记录见 `ATTENTION_LESSON.md`，最终截图在 `docs/attention-manual/`。以下各轮原数学、矩阵、模型、协议与缓存测试继续执行。
+
 在仓库根目录运行：
 
 ```text

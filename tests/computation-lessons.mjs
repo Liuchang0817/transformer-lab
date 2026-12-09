@@ -233,13 +233,13 @@ api.state.learningDepth='intuition';api.go(0);
 api.navigate(1);assert.equal(api.state.lessonStep,1);assert.equal(api.state.learningDepth,'intuition');
 api.state.learningDepth='derivation';api.go(4);
 const sameRow=api.state.row,sameHead=api.state.head;
-api.navigate(1);assert.equal(api.state.lessonStep,1);
+api.navigate(1);assert.equal(api.state.lessonStep,2,'Attention opens at lesson 1 and advances only on explicit navigation');
 assert.equal(api.state.row,sameRow);assert.equal(api.state.head,sameHead);
 api.state.learningDepth='calculation';api.setLayer(0);
 let teachingScenes=0;
 for(let stage=0;stage<12;stage++){
   api.go(stage);
-  await api.showLessonStep(99);assert.equal(api.state.lessonStep,0,'cannot skip ahead');
+  await api.showLessonStep(99);assert.equal(api.state.lessonStep,stage===4?1:0,'cannot skip ahead');
   const steps=teaching.TEACHING_STEPS[stage];
   const o={...options,stage,trace,rows,norms:model.norms,round,roundIndex:0,lesson:questionLesson,tokenById};
   const before=rows[selected].layers[0].q.slice();
@@ -256,7 +256,7 @@ for(let stage=0;stage<12;stage++){
   api.navigate(-1);assert.equal(api.state.lessonStep,steps.length-1);
   await api.showLessonStep(steps.length);
   api.navigate(1);assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
-  assert.equal(api.state.lessonStep,stage===11?steps.length:0);assert.equal(api.state.layer,0);
+  assert.equal(api.state.lessonStep,stage===11?steps.length:stage===3?1:0);assert.equal(api.state.layer,0);
   assert.deepEqual(rows[selected].layers[0].q,before);
 }
 assert.equal(api.state.history.length,0,'all teaching steps leave actual generation untouched');
@@ -327,7 +327,9 @@ await interactions.readLinear('gate_proj');assert.equal(api.state.linearInspecti
 await interactions.readLinear('down_proj');assert.equal(api.state.linearInspection.component,17);
 api.go(11);click({cachePosition:'2'});await interactions.readCache();assert.equal(api.state.cacheInspection.position,2);assert.equal(api.state.cacheInspection.head,1);
 const historyLength=api.state.history.length;
-api.go(4);interactions.startPlayback();assert.equal(interactions.playbackMode,'lesson');
+api.go(4);interactions.startPlayback();assert.equal(interactions.playbackMode,null,'Attention cannot schedule automatic teaching');assert.equal(timers.size,0);
+interactions.startPlayback('history');assert.equal(interactions.playbackMode,null,'Attention has no automatic history playback');assert.equal(timers.size,0);
+api.go(5);interactions.startPlayback();assert.equal(interactions.playbackMode,'lesson');
 await tick();assert.equal(api.state.lessonStep,1);interactions.stopPlayback();assert.equal(timers.size,0);
 assert.equal(api.state.history.length,historyLength);
 interactions.startPlayback();await tick();assert.equal(api.state.lessonStep,2);click({stageRestart:''});assert.equal(api.state.lessonStep,1);assert.equal(timers.size,0);interactions.stopPlayback();

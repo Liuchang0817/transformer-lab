@@ -36,7 +36,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
     update(o,c,step=0){
       const changed=options&&(options.layerIndex!==o.layerIndex||options.roundIndex!==o.roundIndex||options.trace.logits!==o.trace.logits);
       options=o;config=c;
-      if(step===0)current=attentionPlan(0);
+      if(!active||changed||step===0)current=attentionPlan(step);
       if(!o.lesson?.tokens.length||!c||o.rows.length<o.trace.ids.length){adapter.dispose();root.innerHTML='<p>正在等待真实 Tokenizer 与前向记录；不使用示例权重补齐。</p>';return;}
       if(!active){
         root.innerHTML='<section class="attention-lesson"><div class="attention-context"></div><h2 data-attention-title></h2><p class="attention-meaning"></p><div class="attention-fact" aria-live="polite"></div><div class="attention-explore" hidden></div><div class="attention-native"></div><div class="attention-review"></div></section>';
@@ -124,13 +124,8 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
       if(plan.lesson<=2||plan.lesson===8||exploring)root.closest?.('.visualization-scroll')?.scrollTo({top:0});
       return {detail:plan.result};
     },
-    paint(plan,p){
-      if(!active||current!==plan)return;
-      if(!exploring){guided.paint(p);return;}
-      if(extraViews.length){for(const view of extraViews){view.teaching={progress:p,row:query,col:dim,rowSweep:true,note:'真实 Q/K/V · 高亮追踪 Token 行'};view.draw();}}
-      else if(adapter.localPlan)native.paintTeaching(adapter.localPlan,p);
-      adapter.semantics();adapter.facts();
-    },
+    // Kept as an adapter contract; Attention never starts a playback timeline.
+    paint(){},
     semantics(){
       if(!native?.active||native.scene.kind!=='multiplication')return;
       const mode=native.o.stage===5?'aggregate':'score',area=shell.querySelector('.attention-native');

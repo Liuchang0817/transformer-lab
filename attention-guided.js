@@ -1,5 +1,6 @@
 // A focused presentation over read-only runtime matrices; no model inference.
 import {matrix,dotTrace,integer} from './tensor-data.js';
+import {createAttentionComparison,COMPARISON_CSS} from './attention-comparison.js';
 import {slideFormula,slideDiagram,slideExample,SLIDE_CSS} from './attention-slides.js';
 import {VectorView,matrixMarkup,escapeHTML as esc,numberLabel as num} from './matrix-view.js';
 
@@ -18,54 +19,68 @@ body:has(.attention-lesson) .header-context label:has(#position),body:has(.atten
 @media(max-width:760px){.central-workspace:has(.attention-lesson) .workspace-heading{padding:8px 16px;min-height:44px}.central-workspace:has(.attention-lesson) #stage-title{font-size:23px}.central-workspace:has(.attention-lesson) .visualization-scroll{padding:10px 16px;overflow:auto}.inference-workbench:has(.attention-lesson)[data-inspector=open],.inference-workbench:has(.attention-lesson)[data-inspector=open][data-nav=collapsed]{grid-template-columns:minmax(0,1fr)}.attention-lesson .attention-context select{max-width:142px}.attention-lesson .attention-context button{margin-left:0}.attention-guide{grid-template-rows:auto auto auto minmax(130px,1fr) auto auto;height:auto;min-height:100%}.attention-guide h2{font-size:19px}.attention-guide .guide-caption{font-size:15px}.attention-lesson[data-mode=guided] .attention-native{overflow:auto}.attention-lesson .attention-context small{display:none}.attention-lesson .context-inspector{inset:0 0 0 auto}}
 `;
 
-export const GUIDED_CSS=BASE_GUIDED_CSS+SLIDE_CSS;
+export const GUIDED_CSS=BASE_GUIDED_CSS+SLIDE_CSS+COMPARISON_CSS;
 
 export function createGuidedAttention({root,onSelect,onInterrupt}){
-  let view,model,kind='Q',phase='weight',scaled=true,masked=true,selectedKey=0,dimension=0,term=0,detail,lastInfoKey=null;
-  const phaseNames={masked:'Masked Score',center:'稳定分数 s−max',exp:'指数 exp(s−max)',weight:'Attention Weight'};
-  const disposeView=()=>{view?.dispose();view=null;};
-  const data=()=>{const {a,query:q,plan}=model,r=a.row(q),d=dimension;
-    if(plan.lesson===1)return {name:`${kind} · 位置 ${q} · 单头向量`,n:a[kind].shape[1],get:j=>a[kind].get(q,j)};
-    if(plan.lesson===2)return {name:`Query ${q} 的一行 ${scaled?'Scaled Score':'Score'} · 列 = Key 位置`,n:a.raw.shape[1],get:j=>(scaled?r.scaled:r.raw)[j]};
-    if(plan.lesson===3)return {name:`Query ${q} · ${masked?'Mask 后（未来为 −∞）':'Mask 前缩放分数'}`,n:r.masked.length,get:j=>(masked?r.masked:r.scaled)[j]};
-    if(plan.lesson===4)return {name:`Query ${q} · ${phaseNames[phase]} · 同一行数据`,n:r.masked.length,probability:phase==='weight',get:j=>phase==='center'?r.masked[j]-r.max:phase==='exp'?r.exp[j]:phase==='weight'?(r.actual[j]??0):r.masked[j]};
-    if(plan.lesson===5)return {name:`Query ${q} 的 Attention Weight · 输出维度 d=${d}`,n:r.masked.length,probability:true,get:j=>r.actual[j]??0};
-    return {name:`Attention Output · 位置 ${q} · 单头 H`,n:a.H.shape[1],get:j=>a.H.get(q,j)};
-  };
-  const trace=()=>model.plan.lesson===5?dotTrace(model.a.actual,model.a.V,model.query,dimension,{actual:model.a.H.get(model.query,dimension)}):dotTrace(model.a.Q,model.a.KT,model.query,selectedKey,{actual:model.a.raw.get(model.query,selectedKey)});
-  function info(){
-    if(!model)return;const {plan,query:q,c,a}=model,r=a.row(q),j=integer(selectedKey,0,r.masked.length-1),result=root.querySelector('.guide-result');
-    const infoKey=[plan.lesson,kind,phase,scaled,masked,selectedKey,dimension,term,view?.state.col??0].join(':');if(infoKey===lastInfoKey)return;lastInfoKey=infoKey;
-    root.querySelector('.guide-formula').innerHTML=slideFormula(plan.lesson,scaled);
-    root.querySelector('.guide-diagram').innerHTML=slideDiagram(model,{selectedKey,term,dimension,kind,scaled});
-    result.innerHTML=slideExample(model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
-    const range=root.querySelector('[data-guide-term]');if(range)range.value=term;const input=root.querySelector('[data-guide-key]');if(input)input.value=selectedKey;
-    root.querySelectorAll('[data-guide-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.guideKind===kind)));root.querySelectorAll('[data-guide-phase]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.guidePhase===phase)));
-    if(view)root.querySelector('.guide-visual').dataset.sourceShape=JSON.stringify(view.source.shape);
+ let view,comparison,model,kind='Q',scaled=true,selectedKey=0,dimension=0,term=0,detail,maskRow=0,lastInfoKey;
+ const disposeViews=()=>{view?.dispose();comparison?.dispose();view=null;comparison=null;};
+ const trace=()=>model.plan.lesson===5?dotTrace(model.a.actual,model.a.V,model.query,dimension,{actual:model.a.H.get(model.query,dimension)}):dotTrace(model.a.Q,model.a.KT,model.query,selectedKey,{actual:model.a.raw.get(model.query,selectedKey)});
+ function selectionDetail(row,col){
+  const {a,plan}=model,r=a.row(row);
+  if(plan.lesson===3)return {title:`Query ${row} / Key ${col} · ${col>row?'未来位置':'允许访问'}`,body:`<div class="component-value"><small>缩放 Score → Mask 后</small><b>${num(r.scaled[col])} → ${num(r.masked[col])}</b></div><p>M[${row},${col}] = ${col>row?'−∞':'0'}；行是 Query，列是 Key。蓝框始终追踪 Query ${model.query}。</p>`};
+  if(plan.lesson===4)return {title:`Query ${row} / Key ${col} · Softmax`,body:`<div class="component-value"><small>真实 Attention Weight</small><b>${num(r.actual[col]??0)}</b></div><p>Masked Score ${num(r.masked[col])}，减最大值 ${num(r.max)} → 指数 ${num(r.exp[col])} → 除以完整分母 ${num(r.denominator)}。本行独立归一化。</p>`};
+  const t=trace();return {title:`${plan.lesson===2?'QKᵀ':'Attention × V'} · 局部计算`,body:`<p>${plan.lesson===2?`Q[${row},k] × K[${col},k]`:`A[${row},k] × V[k,${dimension}]`}；完整 ${t.n} 项。</p><div class="component-value"><small>完整局部复算 / 原始结果</small><b>${num(t.result)} / ${num(t.actual)}</b></div><p>只读查看，不改变模型输出。</p>`};
+ }
+ function info(){
+  if(!model)return;
+  const step=model.plan.lesson,key=[step,kind,scaled,selectedKey,dimension,term,maskRow,view?.state.col??0].join(':');
+  if(key===lastInfoKey)return;lastInfoKey=key;
+  root.querySelector('.guide-formula').innerHTML=slideFormula(step,scaled);
+  if(![3,4].includes(step))root.querySelector('.guide-diagram').innerHTML=slideDiagram(model,{selectedKey,term,dimension,kind,scaled});
+  comparison?.update(selectedKey,step===3?maskRow:model.query);
+  root.querySelector('.guide-result').innerHTML=slideExample(step===3?{...model,query:maskRow}:model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
+ }
+ function pick(row,col){
+  onInterrupt();selectedKey=col;maskRow=row;detail=selectionDetail(row,col);info();
+ }
+ function draw(){
+  disposeViews();lastInfoKey=null;
+  const {a,query:q,plan}=model;
+  if([3,4].includes(plan.lesson))comparison=createAttentionComparison({root:root.querySelector('.guide-comparison'),model,key:selectedKey,onPick:({row,col})=>pick(row,col)});
+  if(plan.lesson===6){
+   const source=matrix({id:'attention-output',name:`Attention Output · 位置 ${q} · 单头 H`,shape:[1,a.H.shape[1]],dtype:'真实运行时单头输出',get:(_,d)=>a.H.get(q,d)}),box=root.querySelector('.guide-canvas');
+   box.innerHTML=matrixMarkup('guided-output',source,{vector:true});
+   view=new VectorView(box.querySelector('.matrix-view'),source,{row:0,col:dimension},v=>{onInterrupt();dimension=v.state.col;detail={title:`Output[${q},${dimension}]`,body:`<div class="component-value"><small>真实单头输出分量</small><b>${num(a.H.get(q,dimension))}</b></div><p>完整 ${model.c.headDim} 维；之后经多头拼接、输出投影和残差进入后续计算。</p>`};info();onSelect();});
   }
-  function draw(){
-    disposeView();const record=data(),source=matrix({id:'guided-row',name:record.name,shape:[1,record.n],probability:record.probability,dtype:'真实前向记录 / 明确标注的局部复算',get:(_,j)=>record.get(j)}),box=root.querySelector('.guide-canvas');
-    box.innerHTML=matrixMarkup('guided',source,{vector:true});view=new VectorView(box.querySelector('.matrix-view'),source,{row:0,col:model.plan.lesson===1?0:model.plan.lesson===6?dimension:selectedKey},v=>{
-      onInterrupt();if([2,3,4,5].includes(model.plan.lesson))selectedKey=v.state.col;
-      const j=v.state.col;if(model.plan.lesson===5)term=j;if(model.plan.lesson===6)dimension=j;detail={title:`${source.name}[${j}]`,body:`<div class="component-value"><small>真实索引 ${j}</small><b>${num(source.get(0,j))}</b></div><p>${esc(record.name)}；完整维度 ${record.n}。${[2,3,4,5].includes(model.plan.lesson)?`Query 位置 ${model.query}，Key 位置 ${j}。`:''}</p>`};
-      if(model.plan.lesson===2||model.plan.lesson===5){const t=trace();detail.body+=`<p>${model.plan.lesson===2?'Q[i,k] × K[j,k]':'A[i,k] × V[k,d]'} · 全部 ${t.n} 项 · 完整局部复算 ${num(t.result)} · 真实结果 ${num(t.actual)} · 差 ${num(t.difference)}</p>`;}
-      info();onSelect();
-    });const baseDraw=view.draw.bind(view);view.draw=()=>{baseDraw();if([2,3,4,5].includes(model.plan.lesson)){const range=box.querySelector('.matrix-range');range.textContent=range.textContent.replace('分量','Key 位置');}};view.draw();info();
-  }
-  return {
-    get formula(){return root.querySelector('.guide-formula')?.textContent??'';},get detail(){return detail;},get selectedKey(){return selectedKey;},get dimension(){return dimension;},
-    mount(args){disposeView();model=args;selectedKey=integer(args.key??selectedKey,0,args.a.raw.shape[1]-1);dimension=integer(args.dim??dimension,0,args.c.headDim-1);term=0;phase='weight';masked=true;scaled=true;detail=null;lastInfoKey=null;
-      const {plan,c}=model;
-      root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${esc(plan.why)}<span class="slide-summary">${esc(plan.result)}</span></p></div><div class="guide-visual">${plan.lesson===1?'<div class="guide-tabs"><button data-guide-kind="Q">Q 查询</button><button data-guide-kind="K">K 匹配</button><button data-guide-kind="V">V 内容</button></div>':''}<div class="guide-diagram"></div><div class="guide-canvas"></div></div><div class="guide-tools">${plan.lesson===1||plan.lesson===2||plan.lesson===5?'':plan.lesson===3?'<button data-guide-mask>对照 Mask 前 / 后</button>':plan.lesson===4?'<button data-guide-phase="masked">分数</button><button data-guide-phase="center">稳定化</button><button data-guide-phase="exp">指数</button><button data-guide-phase="weight">权重</button>':'<span class="guide-note">原始输入是当前 Token 已有表示；这个输出加入了上下文信息。</span>'}</div><output class="guide-result" aria-live="polite"></output><p class="guide-summary">${esc(plan.result)}</p></div>`;
-      root.onclick=event=>{const b=event.target.closest('button');if(!b)return;event.stopPropagation();onInterrupt();if(b.dataset.guideKind||b.dataset.slideKind){kind=b.dataset.guideKind??b.dataset.slideKind;draw();}if(b.dataset.slideKey!==undefined){selectedKey=+b.dataset.slideKey;view.focusCell(0,selectedKey);info();}if(b.dataset.slideTerm!==undefined){term=+b.dataset.slideTerm;selectedKey=term;view.focusCell(0,term);info();}if(b.hasAttribute('data-guide-scale')){scaled=!scaled;draw();}if(b.hasAttribute('data-guide-mask')){masked=!masked;draw();}if(b.dataset.guidePhase){phase=b.dataset.guidePhase;draw();}if(b.hasAttribute('data-guide-dimensions')){detail={title:'完整投影与单头切片',body:`<p>完整 Q：[T,${c.tensors.q_proj[0]}] = ${c.heads}×${c.headDim}；完整 K/V：[T,${c.tensors.k_proj[0]}] / [T,${c.tensors.v_proj[0]}] = ${c.kvHeads}×${c.headDim}。当前只看选定头的一条 ${c.headDim} 维向量；GQA 让多组 Query 共享 KV。</p>`};onSelect();}};
-      const change=event=>{const t=event.target;if(t.matches('[data-guide-key]')){onInterrupt();selectedKey=integer(t.value,0,model.a.raw.shape[1]-1);view.focusCell(0,selectedKey);info();}if(t.matches('[data-guide-dim]')){onInterrupt();dimension=integer(t.value,0,c.headDim-1);draw();}if(t.matches('[data-guide-term]')){onInterrupt();term=integer(t.value,0,trace().n-1);if(plan.lesson===5){selectedKey=term;view.focusCell(0,term);}info();}};root.onchange=change;root.oninput=e=>{if(e.target.matches('[data-guide-term]'))change(e);};draw();
-    },
-    paint(p){if(!view)return;const {plan,query:q}=model;
-      if(plan.lesson===4){const next=['masked','center','exp','weight'][Math.min(3,Math.floor(p*4))];if(next!==phase){phase=next;draw();}}
-      if(plan.lesson===2||plan.lesson===5){term=Math.min(trace().n-1,Math.floor(p*3));if(plan.lesson===5){selectedKey=term;view.focusCell(0,term);}info();}
-      view.teaching=p===1?null:{row:0,col:view.state.col,progress:p,rowSweep:true,note:'真实数据的局部教学展示'};view.draw();
-    },
-    clear(){if(view){view.teaching=null;view.draw();}},
-    dispose(){disposeView();model=null;root.onclick=null;root.onchange=null;root.oninput=null;},
-  };
+  info();
+ }
+ return {
+  get formula(){return root.querySelector('.guide-formula')?.textContent??'';},get detail(){return detail;},get selectedKey(){return selectedKey;},get dimension(){return dimension;},
+  mount(args){
+   disposeViews();model=args;const T=args.a.K.shape[0],{plan,c}=args;
+   selectedKey=integer(args.key??args.query,0,T-1);dimension=integer(args.dim??dimension,0,c.headDim-1);term=0;scaled=true;detail=null;lastInfoKey=null;maskRow=args.query;
+   if(plan.lesson===3)selectedKey=Math.min(T-1,args.query+1);
+   if(plan.lesson===4)selectedKey=args.query;
+   if(plan.lesson===5)term=selectedKey;
+   root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${esc(plan.why)}<span class="slide-summary">${esc(plan.result)}</span></p></div><div class="guide-visual"><div class="guide-diagram"></div><div class="guide-comparison"></div><div class="guide-canvas"></div>${plan.lesson===6?'<div class="attention-flow" aria-label="Attention 完整数据流"><span>Q/K/V</span> → <span>Score</span> → <span>Mask</span> → <span>Softmax</span> → <span>Weight × V</span> → <strong>Output</strong></div>':''}</div><output class="guide-result" aria-live="polite"></output></div>`;
+   root.onclick=event=>{
+    const b=event.target.closest('button');if(!b)return;event.stopPropagation();onInterrupt();
+    if(b.dataset.slideKind){kind=b.dataset.slideKind;info();}
+    if(b.dataset.slideKey!==undefined){selectedKey=+b.dataset.slideKey;detail=selectionDetail(args.query,selectedKey);info();}
+    if(b.dataset.slideTerm!==undefined){term=+b.dataset.slideTerm;selectedKey=term;detail=selectionDetail(args.query,selectedKey);info();}
+    if(b.dataset.maskKey!==undefined)pick(args.query,+b.dataset.maskKey);
+    if(b.hasAttribute('data-guide-scale')){scaled=!scaled;info();}
+    if(b.hasAttribute('data-guide-dimensions')){detail={title:'完整投影与单头切片',body:`<p>完整 Q：[T,${c.tensors.q_proj[0]}] = ${c.heads}×${c.headDim}；完整 K/V：[T,${c.tensors.k_proj[0]}] / [T,${c.tensors.v_proj[0]}] = ${c.kvHeads}×${c.headDim}。当前选定头的一条 ${c.headDim} 维向量；GQA 让多组 Query 共享 KV。</p>`};onSelect();}
+   };
+   root.onchange=event=>{
+    const t=event.target;
+    if(t.matches('[data-guide-key],[data-softmax-key]'))pick(args.query,integer(t.value,0,T-1));
+    if(t.matches('[data-guide-dim]')){onInterrupt();dimension=integer(t.value,0,c.headDim-1);info();}
+   };
+   draw();
+  },
+  // Attention has no animation timeline; navigation and selections render static data.
+  paint(){},clear(){},
+  dispose(){disposeViews();model=null;root.onclick=null;root.onchange=null;},
+ };
 }
