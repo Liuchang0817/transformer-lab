@@ -3,6 +3,7 @@ import {matrix,dotTrace,integer} from './tensor-data.js';
 import {createAttentionComparison,COMPARISON_CSS} from './attention-comparison.js';
 import {slideFormula,slideDiagram,slideExample,SLIDE_CSS} from './attention-slides.js';
 import {QKV_CSS} from './attention-qkv.js';
+import {SCORE_CSS,SCORE_CAPTION} from './attention-score.js';
 import {VectorView,matrixMarkup,escapeHTML as esc,numberLabel as num} from './matrix-view.js';
 
 const BASE_GUIDED_CSS=`
@@ -20,7 +21,7 @@ body:has(.attention-lesson) .header-context label:has(#position),body:has(.atten
 @media(max-width:760px){.central-workspace:has(.attention-lesson) .workspace-heading{padding:8px 16px;min-height:44px}.central-workspace:has(.attention-lesson) #stage-title{font-size:23px}.central-workspace:has(.attention-lesson) .visualization-scroll{padding:10px 16px;overflow:auto}.inference-workbench:has(.attention-lesson)[data-inspector=open],.inference-workbench:has(.attention-lesson)[data-inspector=open][data-nav=collapsed]{grid-template-columns:minmax(0,1fr)}.attention-lesson .attention-context select{max-width:142px}.attention-lesson .attention-context button{margin-left:0}.attention-guide{grid-template-rows:auto auto auto minmax(130px,1fr) auto auto;height:auto;min-height:100%}.attention-guide h2{font-size:19px}.attention-guide .guide-caption{font-size:15px}.attention-lesson[data-mode=guided] .attention-native{overflow:auto}.attention-lesson .attention-context small{display:none}.attention-lesson .context-inspector{inset:0 0 0 auto}}
 `;
 
-export const GUIDED_CSS=BASE_GUIDED_CSS+SLIDE_CSS+COMPARISON_CSS+QKV_CSS;
+export const GUIDED_CSS=BASE_GUIDED_CSS+SLIDE_CSS+COMPARISON_CSS+QKV_CSS+SCORE_CSS;
 
 export function createGuidedAttention({root,onSelect,onInterrupt}){
  let view,comparison,model,kind='Q',scaled=true,selectedKey=0,dimension=0,term=0,detail,maskRow=0,lastInfoKey;
@@ -38,6 +39,7 @@ export function createGuidedAttention({root,onSelect,onInterrupt}){
   if(key===lastInfoKey)return;lastInfoKey=key;
   root.querySelector('.guide-formula').innerHTML=slideFormula(step,scaled);
   if(![3,4].includes(step))root.querySelector('.guide-diagram').innerHTML=slideDiagram(model,{selectedKey,term,dimension,kind,scaled});
+  if(step===2){const row=root.querySelector('.score-row'),item=row.querySelector('[aria-pressed=true]');row.scrollLeft=item.offsetLeft-row.offsetLeft-(row.clientWidth-item.offsetWidth)/2;}
   comparison?.update(selectedKey,step===3?maskRow:model.query);
   root.querySelector('.guide-result').innerHTML=slideExample(step===3?{...model,query:maskRow}:model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
  }
@@ -63,7 +65,7 @@ export function createGuidedAttention({root,onSelect,onInterrupt}){
    if(plan.lesson===3)selectedKey=Math.min(T-1,args.query+1);
    if(plan.lesson===4)selectedKey=args.query;
    if(plan.lesson===5)term=selectedKey;
-   root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${esc(plan.why)}${plan.lesson===1?'':`<span class="slide-summary">${esc(plan.result)}</span>`}</p></div><div class="guide-visual"><div class="guide-diagram"></div><div class="guide-comparison"></div><div class="guide-canvas"></div>${plan.lesson===6?'<div class="attention-flow" aria-label="Attention 完整数据流"><span>Q/K/V</span> → <span>Score</span> → <span>Mask</span> → <span>Softmax</span> → <span>Weight × V</span> → <strong>Output</strong></div>':''}</div><output class="guide-result" aria-live="polite"></output></div>`;
+   root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${plan.lesson===2?SCORE_CAPTION:esc(plan.why)}${[1,2].includes(plan.lesson)?'':`<span class="slide-summary">${esc(plan.result)}</span>`}</p></div><div class="guide-visual"><div class="guide-diagram"></div><div class="guide-comparison"></div><div class="guide-canvas"></div>${plan.lesson===6?'<div class="attention-flow" aria-label="Attention 完整数据流"><span>Q/K/V</span> → <span>Score</span> → <span>Mask</span> → <span>Softmax</span> → <span>Weight × V</span> → <strong>Output</strong></div>':''}</div><output class="guide-result" aria-live="polite"></output></div>`;
    root.onclick=event=>{
     const b=event.target.closest('button');if(!b)return;event.stopPropagation();onInterrupt();
     if(b.dataset.slideKind){kind=b.dataset.slideKind;info();}

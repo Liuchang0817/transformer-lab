@@ -12,21 +12,21 @@ async function enter(){await page.locator('[data-stage="0"]').click();await page
 const geometry=()=>page.evaluate(()=>{
  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,height:b.height,width:b.width};};
  const v=document.querySelector('.visualization-scroll'),a=document.querySelector('.attention-native'),step=+document.querySelector('.attention-guide').dataset.guideStep;
- return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
+ return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':step===2?'.score-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
 });
 async function actualCells(){
  const cells=await page.evaluate(()=>{
   const q=+document.querySelector('[data-attention-token-choice]').value,h=+document.querySelector('[data-attention-head]').value,l=+document.querySelector('#layer').value,layer=window.realRows[q].layers[l],D=layer.q.length/document.querySelector('[data-attention-head]').options.length,kv=Math.floor(h/(layer.q.length/layer.k.length)),first=!!document.querySelector('.qkv-flow');
-  return [...document.querySelectorAll('.guide-diagram [data-raw-value],.guide-comparison [data-comparison-value]')].map(e=>{
+  return [...document.querySelectorAll('.guide-diagram [data-raw-value],.guide-comparison [data-comparison-value],.guide-result [data-raw-value]')].map(e=>{
    const {role,position,dim,rawValue,comparisonValue}=e.dataset,j=+(position??q),d=+(dim??0);let expected;
    if(role==='Q')expected=layer[first?'qRaw':'q'][h*D+d];
    if(role==='K'||role==='V')expected=window.realRows[j].layers[l][role==='K'&&first?'kRaw':role.toLowerCase()][kv*D+d];
    if(role==='A')expected=layer.weights[h][j]??0;
    if(role==='H')expected=layer.mixed[h*D+d];
-   if(['Score','Masked','Centered','Exp'].includes(role)){
+   if(['Score','RawScore','Masked','Centered','Exp'].includes(role)){
     const scores=window.realRows.map((r,j)=>{let raw=0;for(let k=0;k<D;k++)raw+=layer.q[h*D+k]*r.layers[l].k[kv*D+k];return {raw,scaled:Math.fround(raw/Math.sqrt(D)),j};});
     const masked=scores.map(s=>s.j>q?-Infinity:s.scaled),max=Math.max(...masked),center=masked[j]-max;
-    expected=role==='Score'?document.querySelector('.guide-formula mfrac')?scores[j].scaled:scores[j].raw:role==='Masked'?masked[j]:role==='Centered'?center:Math.exp(center);
+    expected=role==='RawScore'?scores[j].raw:role==='Score'?document.querySelector('.guide-formula mfrac')?scores[j].scaled:scores[j].raw:role==='Masked'?masked[j]:role==='Centered'?center:Math.exp(center);
     if(role==='Score'&&document.querySelector('.mask-comparison'))expected=scores[j].scaled;
    }
    return {role,displayed:rawValue!==undefined?+rawValue:+comparisonValue,expected};
@@ -44,7 +44,7 @@ try{
    assert.equal(await page.locator('[data-attention-token-choice]').inputValue(),initialToken);
    for(const selector of ['[data-playback-toggle]','[data-step-restart]','[data-stage-restart]','.transport-mode-label','.transport-caption'])assert.equal(await page.locator(selector).isVisible(),false,`${selector} removed in Attention only`);
    if(n===1){assert.equal(await page.locator('.slide-role').count(),3);for(const role of ['Q','K','V'])assert.equal(await page.locator(`.slide-role [data-role="${role}"]`).count(),5);}
-   if(n===2)assert.equal(await page.locator('.slide-operation [data-role="Q"]').count(),5);
+   if(n===2){assert.equal(await page.locator('.slide-operation [data-role="Q"]').count(),6);assert.equal(await page.locator('.score-row [data-role="Score"]').count(),T);assert.equal(await page.locator('.score-keys thead th').count(),7);}
    if(n===3){assert.equal(await page.locator('.mask-pair .matrix-view').count(),2);for(const shape of await page.locator('.mask-pair .matrix-header code').allTextContents())assert.equal(shape,`[${T}, ${T}]`);assert.equal(await page.locator('.mask-future-note').isVisible(),true);}
    if(n===4){assert.equal(await page.locator('.softmax-comparison .vector-view').count(),2);assert.match(await page.locator('.softmax-invariant').innerText(),/权重和 = 1/);assert.equal(await page.locator('.softmax-process-steps>div').count(),3);}
    if(n===5){assert.equal(await page.locator('.slide-value-matrix [data-role="V"]').count(),9);assert.ok(await page.locator('[data-slide-term][aria-pressed="true"]').count()>0,'representative product must highlight actual operands');}
@@ -61,7 +61,16 @@ try{
  const unchanged=await page.locator('.attention-guide').innerHTML();await page.waitForTimeout(3200);assert.equal(await page.locator('.attention-guide').innerHTML(),unchanged,'no opening animation or timed changes');
  await page.locator('[data-playback-toggle]').dispatchEvent('click');await page.locator('#replay-play').dispatchEvent('click');await page.waitForTimeout(1300);await settle(1);assert.equal(await page.locator('.attention-guide').innerHTML(),unchanged,'hidden/programmatic playback cannot advance Attention');
  assert.match(await page.locator('.qkv-full-dimensions').innerText(),/896/);assert.match(await page.locator('.qkv-full-dimensions').innerText(),/128/);
- await page.locator('#next').click();await settle(2);await page.locator('[data-guide-key]').selectOption('26');assert.match(await page.locator('.guide-result').innerText(),/Key 26/);await page.locator('[data-guide-scale]').click();assert.equal(await page.locator('.guide-formula mfrac').count(),0);await actualCells();
+ await page.locator('#next').click();await settle(2);await page.locator('.score-row [data-slide-key="26"]').click();assert.match(await page.locator('.guide-result').innerText(),/Key 26/);assert.equal(await page.locator('.guide-formula mfrac').count(),1);assert.equal(await page.locator('.score-keys [data-slide-key="26"]').getAttribute('aria-pressed'),'true');await actualCells();
+ const pageTwoToken=await page.locator('[data-attention-token-choice]').inputValue();
+ const bodyTokens=await page.locator('[data-attention-token]').evaluateAll(es=>es.map(e=>e.dataset.attentionToken));
+ for(const token of bodyTokens){
+  await page.locator(`[data-attention-token="${token}"]`).click();await settle(2);
+  for(const head of ['0','7','13']){await page.locator('[data-attention-head]').selectOption(head);await settle(2);await actualCells();assert.equal(await page.locator(`[data-attention-token="${token}"]`).getAttribute('aria-pressed'),'true');}
+ }
+ await page.locator(`[data-attention-token="${pageTwoToken}"]`).click();await settle(2);await page.locator('[data-attention-head]').selectOption('0');await settle(2);
+ await page.locator(`.score-row [data-slide-key="${T-1}"]`).click();assert.equal(await page.locator(`.score-keys [data-slide-key="${T-1}"]`).getAttribute('aria-pressed'),'true');await actualCells();
+ const pageTwoHTML=await page.locator('.attention-guide').innerHTML();await page.waitForTimeout(900);assert.equal(await page.locator('.attention-guide').innerHTML(),pageTwoHTML);
  await page.locator('#next').click();await settle(3);
  const before=page.locator('[data-mask-view="before"] .matrix-overview'),rect=await before.boundingBox();await before.click({position:{x:30+(rect.width-40)*26.5/T,y:12+100*24.5/T}});assert.match(await page.locator('.guide-result').innerText(),/Query 24 \/ Key 26/);assert.match(await page.locator('.guide-result').innerText(),/−∞/);await actualCells();
  const after=page.locator('[data-mask-view="after"] .matrix-overview');await after.focus();await after.press('ArrowLeft');assert.match(await page.locator('.guide-result').innerText(),/Key 25/);await after.press('ArrowLeft');assert.match(await page.locator('.guide-result').innerText(),/可访问位置/);

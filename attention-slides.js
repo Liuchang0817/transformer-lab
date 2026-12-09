@@ -1,6 +1,7 @@
 // Bounded, labelled cutouts of read-only runtime data for the Attention lesson.
 import {escapeHTML as esc,numberLabel as num} from './matrix-view.js';
 import {qkvDiagram} from './attention-qkv.js';
+import {scoreDiagram,scoreExample} from './attention-score.js';
 const mi=x=>`<mi>${x}</mi>`,mn=x=>`<mn>${esc(num(x))}</mn>`,sub=(x,i)=>`<msub>${mi(x)}${mi(i)}</msub>`;
 const math=x=>`<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">${x}</math>`;
 const root=x=>`<msqrt>${x}</msqrt>`;
@@ -25,7 +26,7 @@ const value=(x,attributes='')=>`<span class="slide-value" data-raw-value="${x}" 
 export function slideDiagram(model,{selectedKey,term,dimension,kind,scaled}){
  const {a,query:q,c,plan}=model,{rows,cols}=slideSlice(model,selectedKey,term),prefix=Array.from({length:Math.min(5,c.headDim)},(_,d)=>d),label=j=>model.lesson?.tokens.find(t=>t.position===j)?.label??`位置 ${j}`;
  if(plan.lesson===1)return qkvDiagram(model);
- if(plan.lesson===2)return `<div class="slide-operation" aria-label="真实 Query 乘 Key 转置得到 Score 行局部切片"><div class="slide-operand"><strong>Query qᵢ <small>位置 ${q}</small></strong><div class="slide-numbers">${prefix.map(d=>value(a.Q.get(q,d),`data-role="Q" data-dim="${d}"`)).join('')}<span>…</span></div><small>dₖ=${c.headDim} · 这里只看前 ${prefix.length} 个数</small><div class="slide-controls"><label>Key <select data-guide-key>${Array.from({length:a.K.shape[0]},(_,j)=>`<option value="${j}" ${j===selectedKey?'selected':''}>${j} · ${esc(label(j))}</option>`).join('')}</select></label><button data-guide-scale>${scaled?'看原始点积':'应用 √dₖ 缩放'}</button></div></div><span class="slide-operator" aria-hidden="true">×</span><div class="slide-operand"><strong>Key K <small>共享 KV${a.kv+1}</small></strong><table class="slide-key"><thead><tr><th>Key</th>${cols.map(d=>`<th>d${d}</th>`).join('')}</tr></thead><tbody>${rows.map(j=>`<tr class="${j===selectedKey?'is-selected':''}"><th><button data-slide-key="${j}" title="Key 位置 ${j}">${esc(label(j))}</button></th>${cols.map(d=>`<td>${value(a.K.get(j,d),`data-role="K" data-position="${j}" data-dim="${d}"`)}</td>`).join('')}</tr>`).join('')}</tbody></table><small>${rows.length}/${a.K.shape[0]} 行 · ${cols.length}/${c.headDim} 维；运算中使用 Kᵀ</small></div><span class="slide-operator" aria-hidden="true">→</span><div class="slide-operand"><strong>Score sᵢ <small>1 × ${a.K.shape[0]}</small></strong><div class="slide-scores">${rows.map(j=>`<button data-slide-key="${j}" aria-pressed="${j===selectedKey}"><small>${esc(label(j))}</small>${value((scaled?a.row(q).scaled:a.row(q).raw)[j],`data-role="Score" data-position="${j}"`)}</button>`).join('')}</div><small>当前行局部 ${rows.length}/${a.K.shape[0]} 项${scaled?' · 已除以 √dₖ':' · 原始点积'}</small></div></div>`;
+ if(plan.lesson===2)return scoreDiagram(model,selectedKey);
  if(plan.lesson===5){
   const start=Math.min(term,Math.max(0,a.K.shape[0]-2)),positions=[...new Set([start,Math.min(a.K.shape[0]-1,start+1),selectedKey,...rows])].slice(0,3).sort((x,y)=>x-y);
   const from=Math.max(0,Math.min(c.headDim-3,dimension)),dimensions=Array.from({length:Math.min(3,c.headDim)},(_,i)=>from+i);
@@ -35,6 +36,7 @@ export function slideDiagram(model,{selectedKey,term,dimension,kind,scaled}){
  return '';
 }
 export function slideExample(model,{trace,selectedKey,term,dimension,scaled,feature=0}){
+ if(model.plan.lesson===2)return scoreExample(model,selectedKey);
  if(model.plan.lesson===1)return `<div class="qkv-summary"><strong>为什么需要三种表示？</strong><p>模型需要先构造查询和匹配依据，才能判断当前 Token 应该从上下文的哪些位置获取信息；而真正被加权汇总的是 Value 中的内容。</p></div><div class="qkv-next"><strong>想一想 →</strong><p>现在我们已经得到了 Q 和 K，那么模型如何判断两个 Token 之间的匹配程度？<small>下一步：计算 QKᵀ，理解 Attention Score。</small></p></div>`;
  const {plan,a,query:q,c}=model,r=a.row(q),j=selectedKey;
  if(plan.lesson===2||plan.lesson===5){

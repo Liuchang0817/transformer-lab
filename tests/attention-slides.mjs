@@ -23,16 +23,16 @@ for(const step of [1,2,5]){
  }
 }
 model.plan.lesson=2;const trace=()=>dotTrace(a.Q,a.KT,q,6,{actual:a.raw.get(q,6)}),example=slideExample(model,{...state,trace});
-assert.ok(example.includes('k=2、3'));assert.ok(example.includes('⋯'));assert.ok(example.includes('<mn>4</mn>'));assert.ok(example.includes('≈'),'rounded cutouts must not assert exact rounded arithmetic');
+assert.ok(example.includes('未缩放'));assert.ok(example.includes('完整 4 项参与'));assert.ok(example.includes('data-role="RawScore"'));assert.ok(example.includes('data-role="Score"'));assert.ok(example.includes('⋯'));assert.ok(example.includes('<mn>4</mn>'));assert.ok(example.includes('≈'),'rounded cutouts must not assert exact rounded arithmetic');
 assert.ok(slideFormula(1).includes('<msup>'));assert.ok(slideFormula(1).includes('<mi>b</mi>'),'actual biases retained');assert.ok(slideFormula(2).includes('<mfrac>'));assert.ok(!slideFormula(2,false).includes('<mfrac>'));
 for(let step=1;step<=6;step++)assert.ok(slideFormula(step).includes('<math'));
 assert.deepEqual([...values,...keys,...weights,...v],original);
 console.log('PASS: bounded actual Q/K/Score and Weight/Value/Output cutouts, exact source indices, dynamic dimensions, projection transpose/bias, scaled/unscaled formula, honest omitted terms and read-only data.');
 
-// Prefix values must remain dimensions 0..4, regardless of the dot-product term.
+// Prefixes remain fixed: page 1 shows five dimensions, page 2 shows six.
 const wide={...model,c:{...model.c,headDim:7},a:{...a,Q:denseMatrix('Q',Float32Array.from({length:T*7},(_,i)=>i/11),[T,7]),K:denseMatrix('K',Float32Array.from({length:T*7},(_,i)=>i/13),[T,7]),V:denseMatrix('V',Float32Array.from({length:T*7},(_,i)=>i/17),[T,7])}};
 wide.projection=projectionFor(wide);
-for(const step of [1,2]){wide.plan={lesson:step};const html=slideDiagram(wide,state),dims=[...html.matchAll(/data-role="Q" data-dim="(\d+)"/g)].map(m=>+m[1]);assert.deepEqual(dims,[0,1,2,3,4]);if(step===1)for(const name of ['K','V'])assert.equal((html.match(new RegExp(`data-role="${name}"`,'g'))||[]).length,5);}
+for(const step of [1,2]){wide.plan={lesson:step};const html=slideDiagram(wide,state),dims=[...html.matchAll(/data-role="Q"[^>]*data-dim="(\d+)"/g)].map(m=>+m[1]);assert.deepEqual(dims,step===1?[0,1,2,3,4]:[0,1,2,3,4,5]);if(step===1)for(const name of ['K','V'])assert.equal((html.match(new RegExp(`data-role="${name}"`,'g'))||[]).length,5);}
 model.plan={lesson:3};const row=maskRowMarkup(model,6);assert.ok(row.includes('data-position="6"'));assert.ok(row.includes('data-comparison-value="-Infinity"'));assert.ok(row.includes(`Query ${q}`));
 for(const j of [0,q,q+1,T-1]){
  const html=softmaxProcessMarkup(model,j),r=a.row(q),expected={Masked:r.masked[j],Centered:r.masked[j]-r.max,Exp:r.exp[j],A:r.actual[j]??0};
@@ -42,3 +42,19 @@ for(const j of [0,q,q+1,T-1]){
 }
 assert.deepEqual([...values,...keys,...weights,...v],original);
 console.log('PASS: exact first-five dimensions, arbitrary-position Mask comparisons, stable Softmax selected arithmetic, future -Infinity/exponent zero/weight zero; no source mutation.');
+
+// Every Score item is present; the compact Key excerpt follows the selected item.
+wide.plan={lesson:2};
+for(const selectedKey of [0,3,T-1]){
+ const html=slideDiagram(wide,{...state,selectedKey}),r=wide.a.row(q);
+ assert.equal((html.match(/data-role="Score"/g)||[]).length,T);
+ assert.ok(html.includes(`data-slide-key="${selectedKey}" aria-pressed="true"`));
+ for(const m of html.matchAll(/data-raw-value="([^"]+)" data-role="([^"]+)" data-position="(\d+)" data-dim="(\d+)"/g)){
+  const [,actual,role,j,d]=m;
+  assert.equal(+actual,role==='Score'?r.scaled[+j]:wide.a[role].get(+j,+d));
+ }
+ const example=slideExample(wide,{...state,selectedKey});
+ assert.ok(example.includes(`data-raw-value="${r.raw[selectedKey]}" data-role="RawScore"`));
+ assert.ok(example.includes(`data-raw-value="${r.scaled[selectedKey]}" data-role="Score"`));
+}
+console.log('PASS: six Query/Key dimensions, all Score positions, linked selection, raw and scaled values shown together.');
