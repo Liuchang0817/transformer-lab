@@ -1,0 +1,236 @@
+{
+  "status": "PASS",
+  "tokens": [
+    "24",
+    "25",
+    "26",
+    "27"
+  ],
+  "layouts": [
+    {
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "top": 93,
+        "bottom": 842,
+        "left": 240,
+        "right": 1440
+      },
+      "title": {
+        "top": 105,
+        "bottom": 140.09375,
+        "left": 264,
+        "right": 1416
+      },
+      "formula": {
+        "top": 194.09375,
+        "bottom": 299.9375,
+        "left": 264,
+        "right": 1416
+      },
+      "diagram": {
+        "top": 328.265625,
+        "bottom": 671.671875,
+        "left": 264,
+        "right": 1416
+      },
+      "result": {
+        "top": 700.015625,
+        "bottom": 830,
+        "left": 264,
+        "right": 1416
+      },
+      "footer": {
+        "top": 842,
+        "bottom": 900,
+        "left": 240,
+        "right": 1440
+      },
+      "overflow": false,
+      "pageOverflow": false,
+      "formulaFont": 32
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "viewport": {
+        "top": 93,
+        "bottom": 710,
+        "left": 240,
+        "right": 1366
+      },
+      "title": {
+        "top": 105,
+        "bottom": 137.390625,
+        "left": 264,
+        "right": 1342
+      },
+      "formula": {
+        "top": 191.390625,
+        "bottom": 280.265625,
+        "left": 264,
+        "right": 1342
+      },
+      "diagram": {
+        "top": 283.765625,
+        "bottom": 580.53125,
+        "left": 264,
+        "right": 1342
+      },
+      "result": {
+        "top": 584.015625,
+        "bottom": 698,
+        "left": 264,
+        "right": 1342
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 240,
+        "right": 1366
+      },
+      "overflow": false,
+      "pageOverflow": false,
+      "formulaFont": 30
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "viewport": {
+        "top": 93,
+        "bottom": 710,
+        "left": 210,
+        "right": 1024
+      },
+      "title": {
+        "top": 105,
+        "bottom": 137.390625,
+        "left": 234,
+        "right": 1000
+      },
+      "formula": {
+        "top": 191.390625,
+        "bottom": 280.265625,
+        "left": 234,
+        "right": 1000
+      },
+      "diagram": {
+        "top": 288.65625,
+        "bottom": 573.015625,
+        "left": 234,
+        "right": 1000
+      },
+      "result": {
+        "top": 581.40625,
+        "bottom": 698,
+        "left": 234,
+        "right": 1000
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 210,
+        "right": 1024
+      },
+      "overflow": false,
+      "pageOverflow": false,
+      "formulaFont": 30
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "viewport": {
+        "top": 140,
+        "bottom": 794,
+        "left": 0,
+        "right": 390
+      },
+      "title": {
+        "top": 150,
+        "bottom": 209.375,
+        "left": 16,
+        "right": 374
+      },
+      "formula": {
+        "top": 305.375,
+        "bottom": 512.640625,
+        "left": 16,
+        "right": 374
+      },
+      "diagram": {
+        "top": 524.640625,
+        "bottom": 1198.96875,
+        "left": 16,
+        "right": 374
+      },
+      "result": {
+        "top": 1210.96875,
+        "bottom": 1470.546875,
+        "left": 16,
+        "right": 374
+      },
+      "footer": {
+        "top": 794,
+        "bottom": 844,
+        "left": 0,
+        "right": 390
+      },
+      "overflow": true,
+      "pageOverflow": false,
+      "formulaFont": 28
+    },
+    {
+      "width": 360,
+      "height": 844,
+      "viewport": {
+        "top": 140,
+        "bottom": 794,
+        "left": 0,
+        "right": 360
+      },
+      "title": {
+        "top": 150,
+        "bottom": 209.375,
+        "left": 16,
+        "right": 344
+      },
+      "formula": {
+        "top": 305.375,
+        "bottom": 512.640625,
+        "left": 16,
+        "right": 344
+      },
+      "diagram": {
+        "top": 524.640625,
+        "bottom": 1198.96875,
+        "left": 16,
+        "right": 344
+      },
+      "result": {
+        "top": 1210.96875,
+        "bottom": 1494.546875,
+        "left": 16,
+        "right": 344
+      },
+      "footer": {
+        "top": 794,
+        "bottom": 844,
+        "left": 0,
+        "right": 360
+      },
+      "overflow": true,
+      "pageOverflow": false,
+      "formulaFont": 28
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "real Worker pre-RoPE Q/K and unrotated V",
+    "every question token × Query Heads 1/8/14, KV mapping",
+    "layer selection",
+    "15 exact tensor values and displayed rounding",
+    "single-screen desktop layouts",
+    "no automatic advance or inference",
+    "manual next to page 2 and back"
+  ]
+}

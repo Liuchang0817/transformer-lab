@@ -1,7 +1,7 @@
 // Local curriculum for stage 05 only. The other eleven curricula are untouched.
 const s=(lesson,title,action,why,result,tab,effect)=>({lesson,title,action,why,result,tab,effect});
 export const ATTENTION_COURSE=[
- s(1,'模型拿什么来比较不同 Token？','认识当前 Token 的 Q、K、V 单头向量。','X 是当前层归一化后的输入；三套学习投影形成查询、匹配和内容表示。','默认只看前 5 个分量；Q/K 为 RoPE 后记录，V 不旋转。','qkv','row'),
+ s(1,'模型拿什么来比较不同 Token？','认识当前 Token 的 Q、K、V 单头向量。','同一个输入 X 经过三个不同的可学习投影，形成查询、匹配和内容表示。','Q⁰ / K⁰ 为 RoPE 前的真实投影，V 不旋转；仅展示所选 Head 的前 5 个分量。','qkv','row'),
  s(2,'当前 Token 如何与上下文匹配？','用当前 Query 与各位置 Key 做点积，得到一行分数。','Query 与每个 Key 的同维特征相乘求和；K 转置使特征轴对齐，除以 √dₖ 稳定尺度。','为什么只看一行？一个 Query 与全部 Key 的结果，就是完整 T×T 矩阵的一行。','score','products'),
  s(3,'为什么需要 Causal Mask？','对照完整 Score 矩阵与 Causal Mask 后的矩阵。','自回归不能提前读未来；右上角 j>i 加 −∞。','未来权重变为 0；行是 Query，列是 Key。','mask','mask'),
  s(4,'分数如何变成注意力权重？','对同一行分数稳定化、取指数并归一化。','Softmax 按行处理：把当前 Query 的全部分数归一化成权重。','权重和为 1，未来为 0；权重表示取多少，还不是内容。','softmax','probability'),

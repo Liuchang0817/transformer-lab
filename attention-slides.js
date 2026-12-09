@@ -1,5 +1,6 @@
 // Bounded, labelled cutouts of read-only runtime data for the Attention lesson.
 import {escapeHTML as esc,numberLabel as num} from './matrix-view.js';
+import {qkvDiagram} from './attention-qkv.js';
 const mi=x=>`<mi>${x}</mi>`,mn=x=>`<mn>${esc(num(x))}</mn>`,sub=(x,i)=>`<msub>${mi(x)}${mi(i)}</msub>`;
 const math=x=>`<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">${x}</math>`;
 const root=x=>`<msqrt>${x}</msqrt>`;
@@ -23,7 +24,7 @@ export function slideSlice(model,selectedKey,term){
 const value=(x,attributes='')=>`<span class="slide-value" data-raw-value="${x}" ${attributes} title="真实值 ${esc(num(x))}">${Number.isFinite(x)?Number(x.toPrecision(3)):x===-Infinity?'−∞':'—'}</span>`;
 export function slideDiagram(model,{selectedKey,term,dimension,kind,scaled}){
  const {a,query:q,c,plan}=model,{rows,cols}=slideSlice(model,selectedKey,term),prefix=Array.from({length:Math.min(5,c.headDim)},(_,d)=>d),label=j=>model.lesson?.tokens.find(t=>t.position===j)?.label??`位置 ${j}`;
- if(plan.lesson===1)return `<div class="slide-qkv" aria-label="当前 Token 的三个真实向量局部切片">${[['Q','查询什么'],['K','如何被匹配'],['V','提供什么内容']].map(([name,role])=>`<button data-slide-kind="${name}" aria-pressed="${kind===name}" class="slide-role"><strong>${name} <small>${role}</small></strong><span class="slide-numbers">${prefix.map(d=>value(a[name].get(q,d),`data-role="${name}" data-dim="${d}"`)).join('')}<span>…</span></span></button>`).join('')}<p class="slide-slice-note"><button data-guide-dimensions>完整维度关系</button> · 位置 ${q} · 仅前 ${prefix.length} 个分量（索引 0–${prefix.length-1}），完整向量 ${c.headDim} 维。Q/K 为 RoPE 后记录，V 不旋转。</p></div>`;
+ if(plan.lesson===1)return qkvDiagram(model);
  if(plan.lesson===2)return `<div class="slide-operation" aria-label="真实 Query 乘 Key 转置得到 Score 行局部切片"><div class="slide-operand"><strong>Query qᵢ <small>位置 ${q}</small></strong><div class="slide-numbers">${prefix.map(d=>value(a.Q.get(q,d),`data-role="Q" data-dim="${d}"`)).join('')}<span>…</span></div><small>dₖ=${c.headDim} · 这里只看前 ${prefix.length} 个数</small><div class="slide-controls"><label>Key <select data-guide-key>${Array.from({length:a.K.shape[0]},(_,j)=>`<option value="${j}" ${j===selectedKey?'selected':''}>${j} · ${esc(label(j))}</option>`).join('')}</select></label><button data-guide-scale>${scaled?'看原始点积':'应用 √dₖ 缩放'}</button></div></div><span class="slide-operator" aria-hidden="true">×</span><div class="slide-operand"><strong>Key K <small>共享 KV${a.kv+1}</small></strong><table class="slide-key"><thead><tr><th>Key</th>${cols.map(d=>`<th>d${d}</th>`).join('')}</tr></thead><tbody>${rows.map(j=>`<tr class="${j===selectedKey?'is-selected':''}"><th><button data-slide-key="${j}" title="Key 位置 ${j}">${esc(label(j))}</button></th>${cols.map(d=>`<td>${value(a.K.get(j,d),`data-role="K" data-position="${j}" data-dim="${d}"`)}</td>`).join('')}</tr>`).join('')}</tbody></table><small>${rows.length}/${a.K.shape[0]} 行 · ${cols.length}/${c.headDim} 维；运算中使用 Kᵀ</small></div><span class="slide-operator" aria-hidden="true">→</span><div class="slide-operand"><strong>Score sᵢ <small>1 × ${a.K.shape[0]}</small></strong><div class="slide-scores">${rows.map(j=>`<button data-slide-key="${j}" aria-pressed="${j===selectedKey}"><small>${esc(label(j))}</small>${value((scaled?a.row(q).scaled:a.row(q).raw)[j],`data-role="Score" data-position="${j}"`)}</button>`).join('')}</div><small>当前行局部 ${rows.length}/${a.K.shape[0]} 项${scaled?' · 已除以 √dₖ':' · 原始点积'}</small></div></div>`;
  if(plan.lesson===5){
   const start=Math.min(term,Math.max(0,a.K.shape[0]-2)),positions=[...new Set([start,Math.min(a.K.shape[0]-1,start+1),selectedKey,...rows])].slice(0,3).sort((x,y)=>x-y);
@@ -34,6 +35,7 @@ export function slideDiagram(model,{selectedKey,term,dimension,kind,scaled}){
  return '';
 }
 export function slideExample(model,{trace,selectedKey,term,dimension,scaled,feature=0}){
+ if(model.plan.lesson===1)return `<div class="qkv-summary"><strong>为什么需要三种表示？</strong><p>模型需要先构造查询和匹配依据，才能判断当前 Token 应该从上下文的哪些位置获取信息；而真正被加权汇总的是 Value 中的内容。</p></div><div class="qkv-next"><strong>想一想 →</strong><p>现在我们已经得到了 Q 和 K，那么模型如何判断两个 Token 之间的匹配程度？<small>下一步：计算 QKᵀ，理解 Attention Score。</small></p></div>`;
  const {plan,a,query:q,c}=model,r=a.row(q),j=selectedKey;
  if(plan.lesson===2||plan.lesson===5){
   const t=trace(),start=Math.min(term,Math.max(0,t.n-2)),indices=Array.from({length:Math.min(2,t.n)},(_,i)=>start+i);
@@ -49,7 +51,6 @@ export function slideExample(model,{trace,selectedKey,term,dimension,scaled,feat
   return `<strong>Query ${q} / Key ${j}<br><small>分母为本行全部指数之和</small></strong>${math(`<mrow>${sub('a','i,j')}<mo>=</mo><mfrac>${exp('i,j')}<mrow><msub><mo>∑</mo>${mi('k')}</msub>${exp('i,k')}</mrow></mfrac><mo>≈</mo>${mn(r.actual[j]??0)}</mrow>`)}`;
  }
 
- if(plan.lesson===1)return `<strong>局部真实分量 d=${feature}</strong><span class="slide-example-values">Q[${q},${feature}]=${num(a.Q.get(q,feature))} · K[${q},${feature}]=${num(a.K.get(q,feature))} · V[${q},${feature}]=${num(a.V.get(q,feature))}</span><small>局部数值读取；完整投影与单头维度关系可按需查看。</small>`;
  return `<strong>当前 Token 的上下文表示</strong><span class="slide-example-values">oᵢ[${feature}]=${num(a.H.get(q,feature))} · 单头完整 ${c.headDim} 维</span><small>对应运行时 H；完整多头结果还需要拼接和输出投影，再进入残差计算。</small>`;
 }
 export const SLIDE_CSS=`

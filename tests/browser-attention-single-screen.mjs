@@ -12,15 +12,15 @@ async function enter(){await page.locator('[data-stage="0"]').click();await page
 const geometry=()=>page.evaluate(()=>{
  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,height:b.height,width:b.width};};
  const v=document.querySelector('.visualization-scroll'),a=document.querySelector('.attention-native'),step=+document.querySelector('.attention-guide').dataset.guideStep;
- return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r('.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
+ return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
 });
 async function actualCells(){
  const cells=await page.evaluate(()=>{
-  const q=+document.querySelector('[data-attention-token-choice]').value,h=+document.querySelector('[data-attention-head]').value,l=+document.querySelector('#layer').value,layer=window.realRows[q].layers[l],D=layer.q.length/document.querySelector('[data-attention-head]').options.length,kv=Math.floor(h/(layer.q.length/layer.k.length));
+  const q=+document.querySelector('[data-attention-token-choice]').value,h=+document.querySelector('[data-attention-head]').value,l=+document.querySelector('#layer').value,layer=window.realRows[q].layers[l],D=layer.q.length/document.querySelector('[data-attention-head]').options.length,kv=Math.floor(h/(layer.q.length/layer.k.length)),first=!!document.querySelector('.qkv-flow');
   return [...document.querySelectorAll('.guide-diagram [data-raw-value],.guide-comparison [data-comparison-value]')].map(e=>{
    const {role,position,dim,rawValue,comparisonValue}=e.dataset,j=+(position??q),d=+(dim??0);let expected;
-   if(role==='Q')expected=layer.q[h*D+d];
-   if(role==='K'||role==='V')expected=window.realRows[j].layers[l][role.toLowerCase()][kv*D+d];
+   if(role==='Q')expected=layer[first?'qRaw':'q'][h*D+d];
+   if(role==='K'||role==='V')expected=window.realRows[j].layers[l][role==='K'&&first?'kRaw':role.toLowerCase()][kv*D+d];
    if(role==='A')expected=layer.weights[h][j]??0;
    if(role==='H')expected=layer.mixed[h*D+d];
    if(['Score','Masked','Centered','Exp'].includes(role)){
@@ -60,8 +60,7 @@ try{
  await page.setViewportSize({width:1440,height:900});await enter();
  const unchanged=await page.locator('.attention-guide').innerHTML();await page.waitForTimeout(3200);assert.equal(await page.locator('.attention-guide').innerHTML(),unchanged,'no opening animation or timed changes');
  await page.locator('[data-playback-toggle]').dispatchEvent('click');await page.locator('#replay-play').dispatchEvent('click');await page.waitForTimeout(1300);await settle(1);assert.equal(await page.locator('.attention-guide').innerHTML(),unchanged,'hidden/programmatic playback cannot advance Attention');
- for(const kind of ['K','V','Q']){await page.locator(`[data-slide-kind="${kind}"]`).click();assert.equal(await page.locator(`[data-slide-kind="${kind}"]`).getAttribute('aria-pressed'),'true');}
- await page.locator('[data-guide-dimensions]').click();assert.match(await page.locator('#learning-panel').innerText(),/896/);assert.match(await page.locator('#learning-panel').innerText(),/128/);await page.locator('[data-inspector-close]').click();
+ assert.match(await page.locator('.qkv-full-dimensions').innerText(),/896/);assert.match(await page.locator('.qkv-full-dimensions').innerText(),/128/);
  await page.locator('#next').click();await settle(2);await page.locator('[data-guide-key]').selectOption('26');assert.match(await page.locator('.guide-result').innerText(),/Key 26/);await page.locator('[data-guide-scale]').click();assert.equal(await page.locator('.guide-formula mfrac').count(),0);await actualCells();
  await page.locator('#next').click();await settle(3);
  const before=page.locator('[data-mask-view="before"] .matrix-overview'),rect=await before.boundingBox();await before.click({position:{x:30+(rect.width-40)*26.5/T,y:12+100*24.5/T}});assert.match(await page.locator('.guide-result').innerText(),/Query 24 \/ Key 26/);assert.match(await page.locator('.guide-result').innerText(),/−∞/);await actualCells();

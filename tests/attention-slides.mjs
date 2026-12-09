@@ -8,6 +8,8 @@ const a={Q:denseMatrix('Q',values,[T,D]),K:denseMatrix('K',keys,[T,D]),V:denseMa
 a.raw={get:(i,j)=>dotTrace(a.Q,a.KT,i,j).result};
 a.row=i=>{const raw=Array.from({length:T},(_,j)=>a.raw.get(i,j)),scaled=raw.map(x=>x/Math.sqrt(D)),masked=scaled.map((x,j)=>j>i?-Infinity:x),max=Math.max(...masked),exp=masked.map(x=>Math.exp(x-max)),denominator=exp.reduce((s,x)=>s+x,0);return {raw,scaled,masked,max,exp,denominator,actual:Array.from({length:T},(_,j)=>a.actual.get(i,j))};};
 const model={a,query:q,c:{headDim:D,heads:8,kvHeads:2,tensors:{q_proj:[32,32],k_proj:[8,32],v_proj:[8,32]}},lesson:{tokens:[0,1,2,3].map(position=>({position,label:`真实 Token ${position}`}))},plan:{lesson:2}};
+const projectionFor=m=>({input:new Float32Array(32),...Object.fromEntries(['Q','K','V'].map(name=>[name,Float32Array.from({length:m.c.headDim},(_,d)=>m.a[name].get(m.query,d))]))});
+model.projection=projectionFor(model);
 const original=[...values,...keys,...weights,...v];
 assert.deepEqual(slideSlice(model,6,3),{rows:[0,1,6],cols:[1,2,3]});
 const state={selectedKey:6,term:3,dimension:1,kind:'Q',scaled:true};
@@ -29,6 +31,7 @@ console.log('PASS: bounded actual Q/K/Score and Weight/Value/Output cutouts, exa
 
 // Prefix values must remain dimensions 0..4, regardless of the dot-product term.
 const wide={...model,c:{...model.c,headDim:7},a:{...a,Q:denseMatrix('Q',Float32Array.from({length:T*7},(_,i)=>i/11),[T,7]),K:denseMatrix('K',Float32Array.from({length:T*7},(_,i)=>i/13),[T,7]),V:denseMatrix('V',Float32Array.from({length:T*7},(_,i)=>i/17),[T,7])}};
+wide.projection=projectionFor(wide);
 for(const step of [1,2]){wide.plan={lesson:step};const html=slideDiagram(wide,state),dims=[...html.matchAll(/data-role="Q" data-dim="(\d+)"/g)].map(m=>+m[1]);assert.deepEqual(dims,[0,1,2,3,4]);if(step===1)for(const name of ['K','V'])assert.equal((html.match(new RegExp(`data-role="${name}"`,'g'))||[]).length,5);}
 model.plan={lesson:3};const row=maskRowMarkup(model,6);assert.ok(row.includes('data-position="6"'));assert.ok(row.includes('data-comparison-value="-Infinity"'));assert.ok(row.includes(`Query ${q}`));
 for(const j of [0,q,q+1,T-1]){
