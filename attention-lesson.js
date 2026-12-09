@@ -60,6 +60,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
         native.expression=details=>{originalExpression(details);adapter.semantics();};
         shell.addEventListener('click',event=>{
           const button=event.target.closest('button');if(!button)return;event.stopPropagation();
+          if(button.hasAttribute('data-attention-inspect'))onSelect();
           if(button.hasAttribute('data-attention-mode')){exploring=!exploring;adapter.contextBar();onContext();}
           if(button.dataset.attentionToken!==undefined){query=+button.dataset.attentionToken;selectedDetail=null;adapter.contextBar();onContext();}
           if(button.dataset.attentionTab){freeTab=button.dataset.attentionTab;onContext();}
@@ -76,13 +77,13 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
     contextBar(){
       const kv=Math.floor(head/(config.heads/config.kvHeads));
       const box=shell.querySelector('.attention-context');
-      box.innerHTML=`<span class="attention-case">你叫什么名字</span><label>追踪 Token <select data-attention-token-choice title="只追踪已有真实数据，不改变下方真实生成的位置">${options.lesson.tokens.some(t=>t.position===query)?'':`<option value="${query}" selected>上下文 Token · 位置 ${query} · ID ${options.trace.ids[query]}</option>`}${options.lesson.tokens.map(t=>`<option value="${t.position}" ${query===t.position?'selected':''}>${esc(t.label)} · 位置 ${t.position} · ID ${t.id}</option>`).join('')}</select></label><label>Head <select data-attention-head>${Array.from({length:config.heads},(_,h)=>`<option value="${h}" ${h===head?'selected':''}>Q${h+1} → KV${Math.floor(h/(config.heads/config.kvHeads))+1}</option>`).join('')}</select></label><button type="button" data-attention-mode>${exploring?'返回引导':'自由探索'}</button>`;
+      box.innerHTML=`<span class="attention-case">你叫什么名字</span><span class="attention-token-strip" aria-label="真实 Token 序列">${options.lesson.tokens.map(t=>`<button type="button" data-attention-token="${t.position}" aria-pressed="${t.position===query}" title="真实 ID ${t.id} · 序列位置 ${t.position}">${esc(t.label)}</button>`).join('')}</span><label class="attention-token-select">追踪 Token <select data-attention-token-choice title="只追踪已有真实数据，不改变下方真实生成的位置">${options.lesson.tokens.some(t=>t.position===query)?'':`<option value="${query}" selected>上下文 Token · 位置 ${query} · ID ${options.trace.ids[query]}</option>`}${options.lesson.tokens.map(t=>`<option value="${t.position}" ${query===t.position?'selected':''}>${esc(t.label)} · 位置 ${t.position} · ID ${t.id}</option>`).join('')}</select></label><label>Head <select data-attention-head>${Array.from({length:config.heads},(_,h)=>`<option value="${h}" ${h===head?'selected':''}>Q${h+1} → KV${Math.floor(h/(config.heads/config.kvHeads))+1}</option>`).join('')}</select></label><button type="button" data-attention-inspect>上下文</button><button type="button" data-attention-mode>${exploring?'返回引导':'自由探索'}</button>`;
 
     },
     mount(plan){
       clearExtra();if(guided&&shell.dataset.mode==='guided'){key=guided.selectedKey;dim=guided.dimension;}guided?.dispose();selectedDetail=null;
       shell.dataset.mode=exploring?'explore':'guided';
-      if(!exploring){native.dispose();guided.mount({plan,a:att(),query,head,c:config,key,dim});shell.dataset.attentionQuery=query;shell.dataset.attentionSelectedHead=head;shell.dataset.attentionLesson=plan.lesson;return;}
+      if(!exploring){native.dispose();guided.mount({plan,a:att(),query,head,c:config,key,dim,lesson:options.lesson,ids:options.trace.ids,tokenById:options.tokenById});shell.dataset.attentionQuery=query;shell.dataset.attentionSelectedHead=head;shell.dataset.attentionLesson=plan.lesson;return;}
       const tab=freeTab,area=shell.querySelector('.attention-native'),a=att(),T=options.trace.ids.length;
       const meanings=plan.lesson===1?'先选择一个正文 Token。观察它在上下文中的位置：这个位置怎样从其他位置读取信息？本课会把“比较相关程度”和“按比例汇总内容”逐步拆开。':tab==='qkv'?`${attentionProjectionText(config,T,head)} 行 = 完整序列位置（包含聊天模板）；列 = 头内特征维度。一个元素是一个位置的一项实数特征。Query Head ${head+1} 对应共享 KV Head ${a.kv+1}。`:tab==='aggregate'?`A 的行 = Query，列 = Key；V 的行 = 同一个 Key 位置，列 = 内容特征。[${T},${T}] × [${T},${config.headDim}] → [${T},${config.headDim}]。输出每行仍属于一个 Query。`:tab==='transpose'?`K 的行是位置、列是特征；Kᵀ 的行是特征、列是位置。[${T},${config.headDim}] 转成 [${config.headDim},${T}]，让点积的特征轴对齐。`:`Score / Attention 的行 = Query 位置，列 = Key 位置。Q [${T},${config.headDim}] × Kᵀ [${config.headDim},${T}] → [${T},${T}]：${T} 个查询各比较 ${T} 个键，所以是 T×T，不是特征×特征。dₖ=${config.headDim}。`;
       shell.querySelector('[data-attention-title]').textContent='完整矩阵 · 自由探索';

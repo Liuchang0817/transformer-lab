@@ -1,105 +1,77 @@
-# Attention 单屏引导教学
+# Attention 六步交互课件
 
-本次以 55d83f0 为基线，只重构现有第 05 阶段。其他 11 阶段、原矩阵引擎、Qwen 推理、Tokenizer、INT8 权重、Worker 与缓存实现保持原内容。原 9 课 / 23 步合并为 6 个知识环节，不再以默认完整矩阵堆叠承载教学。
+本次以 `937e5ff` 为基线，只调整第 05 阶段的教学呈现。参考图仅用于信息层级和运算连接方式；保留现有工作台、真实 Qwen2.5-0.5B-Instruct 和真实 Tokenizer，不采用示意图中的模型名称、Token ID 或示例数值。
 
-## 使用
+## 使用与呈现
 
-左侧进入第 05 阶段。默认引导模式从固定正文「你叫什么名字」的真实 Token 中选择追踪对象，选项包含真实位置和 ID。顶部保留模型 / Layer，局部栏标记“追踪 Token”；它只读当前前向记录，不改变下方真实生成的位置。上一步、下一步、播放/暂停/继续、微步骤重播和阶段重播仍在原底栏，完成后停在本工作区。
+进入第 05 阶段，点击正文「你叫什么名字」的真实 Token 按钮选择追踪位置；悬停可查看真实 ID 和序列位置。Head 选项显示 Query → 共享 KV 映射。原顶部 Layer、底部上一步/下一步、播放/暂停、微步骤重播与阶段重播保持可用，教学操作不追加模型回答。
 
-右侧检查器只在选中对象或主动点开时显示；完整维度关系在其中按需查看，打开时覆盖右侧而不挤压中央可视化。默认把详细推导和完整矩阵移到按需入口，原工作台四区及真实生成入口保留。字号不按比例缩小：问题 20px（移动端 19px）、公式 18px、解释 15px，局部数值与当前计算结果可一起阅读。
+每一步替换中央内容：问题标题、大号 MathML 公式、简短解释、必要的真实数值图、一个局部例子。底栏位置稳定，未新增独立面板。桌面公式通常为 30–32px，问题标题 23–25px，解释 15px；移动端使用局部滚动，保留必要操作和可到达的计算结果。“上下文”打开原检查器；完整维度关系按需查看。
 
-## 六个环节
+## 六个步骤与中文讲解
 
-| 环节 / 核心问题 | 默认唯一主要对象 | 公式与必要操作 | 为什么 / 下一步 |
-| --- | --- | --- | --- |
-| 1 模型拿什么来比较不同 Token？ | 当前 Token 的一个 64 维单头向量，Q/K/V 标签切换 | Q 查询 / K 匹配 / V 内容；完整投影维度在检查器 | Q 用来查询，K 用来匹配，V 提供内容；切换标签看同一个位置的三种表示。 当前显示的是一个 Head 的向量，不是完整投影。下一步用 Q 与各位置的 K 比较。 |
-| 2 匹配程度如何计算？ | 当前 Query 的一行 Score | sᵢ=qᵢKᵀ；点选 Key 或填索引、选择 k；缩放前后切换 | 点积把同维特征的贡献汇成匹配分数；K 转置让特征轴对齐。一条 Q 得到 T 个分数，全部 Query 合起来才是 T×T。 点选一个 Key 查看真实局部点积；除以 √dₖ 可减轻分数尺度过大。 |
-| 3 当前 Token 可以看到未来吗？ | 同一个 Query 的一行分数和因果访问范围 | Masked Score=Scaled Score+Mask；对照前后 | 预测时不能读取后面的答案；按完整序列位置将未来分数设为 −∞。 未来位置的指数因此为 0。下一步只在本行可访问位置间分配权重。 |
-| 4 分数如何变成注意力权重？ | 同一行数据的四种状态 | 稳定化 → 指数 → 完整分母归一化 → 真实权重；可手动切换 | 每行是一个 Query 的分配方案；减最大值避免溢出，指数给出非负贡献，除以整行指数和后权重和为 1。 得到真实 Attention Weight，未来位置权重为 0；它表示取多少，不是内容本身。 |
-| 5 有了权重，怎样获取内容？ | 当前 Query 的权重行与所选 Value 分量的局部乘加 | O[i,d]=Σ A[i,k]V[k,d]；选输出 d 和位置 k | Attention Weight 决定取多少，Value 提供取什么；所有可访问位置共同贡献输出。 选中一个输出维度 d，看 A[i,k] × V[k,d] 的局部贡献与完整和。 |
-| 6 Attention 为这个 Token 带来了什么？ | 当前 Token 的完整单头 Attention Output 向量 | 多头拼接 → 输出投影 → 残差；不是最终生成 Token | 它聚合了可访问上下文的内容，与原始输入表示作用不同；此处是单头输出，不是最终生成 Token。 接下来多头拼接、输出投影和残差会继续处理它。需要更多数值时进入同一工作区的自由探索。 |
-
-每次推进替换当前对象，不在页面末尾追加新区域；追踪 Token 保持不变。Score/Softmax/加权汇总的横轴明确为 Key 位置，Q/K/V 和输出向量的横轴才是头内分量。正文 Token 与汉字不一一对应，整行 T 包含真实聊天模板和当前轮已有回答。
-
-## 自由探索保留的深度
-
-“自由探索”按钮始终位于同一局部栏；进入和返回都不打开新页面。保留完整 Q/K/V 投影 [T,896]/[T,128]/[T,128]、QKᵀ、缩放、二维 Mask、二维 Attention Weight、Value、单头 Output 与完整拼接多头 Output、任意元素、完整 n 项乘加、k 导航、框选/缩放、Head 和 Layer。完整 Q/K 展示 RoPE 前投影；Attention 匹配仍使用运行时 RoPE 后 Q/K。当前展示维度和列范围以真实配置和数据为准。
-
-引导只给出当前查询的一行或一个向量。VectorView 仍可用完整概览、数值窗口、鼠标或键盘选择和内部水平滚动查看所有分量；完整矩阵的原 MatrixView / MatrixMultiplication / AttentionHeatmap 在自由探索继续可用。
-
-## 修改前后
-
-| 项目 | 55d83f0 | 本次 |
+| 步骤 / 核心问题 | 主要对象与公式 | 为什么 / 得到了什么 |
 | --- | --- | --- |
-| 教学组织 | 九课、23 步 | 六个核心问题与六步 |
-| Q/K/V 默认 | 三个 T×64 单头矩阵并列 | 当前 Token 的一条向量，标签切换 |
-| Score / Mask / Softmax 默认 | 多个完整矩阵、公式与表格上下叠放 | 同一 Query 的一行；公式、解释和操作留在同屏 |
-| 加权汇总默认 | 权重 / V / 输出三矩阵加完整表格 | 一行权重 + 所选 V 分量及局部乘加 |
-| 输出 | 在长流程里查找 | 独立环节突出当前 Token 的单头输出 |
-| 高级查看 | 默认暴露大量控件和数值 | 同工作区自由探索与原检查器 |
-| 滚动 | 外层知识点跨多个区域 | 桌面不需要外层纵向滚动；矩阵内部与移动端允许局部滚动 |
+| 1 模型拿什么来比较不同 Token？ | 当前 Token 的 Q、K、V 三条局部向量；Q⁰=XW_Qᵀ+b_Q，K⁰=XW_Kᵀ+b_K，V=XW_Vᵀ+b_V | X 是当前层归一化后的输入；三套学习投影形成查询、匹配和内容表示。Q 查询什么，K 如何被匹配，V 提供什么内容。Q/K 展示运行时 RoPE 后记录，与公式中的投影前后明确区分。 |
+| 2 当前 Token 如何匹配上下文？ | Query 行 × 紧凑 Key 矩阵 → Score 行；sᵢ=qᵢKᵀ/√dₖ | 同维特征逐项相乘求和，再除以 √dₖ 稳定尺度。K 转置对齐特征轴；一个 Query 比较全部 T 个 Key 得到一行，全部 Query 合起来才是 T×T。点选 Key 或 Score、更换 Key 选项查看真实局部例子，可对照原始点积。 |
+| 3 当前 Token 可以看到未来吗？ | 同一个 Query 的一行分数与 Mask 前后；S̃ᵢ=Sᵢ+Maskᵢ | 预测不能读取后面的答案。按真实完整序列位置将未来分数设为 −∞，其指数为 0；下一步只在可访问位置间分配权重。点选位置看真实数值变化。 |
+| 4 分数如何变成注意力权重？ | 同一行的分数、稳定化、指数、权重四种状态；Aᵢ=Softmax(S̃ᵢ) | 每行是一个 Query 的分配方案。减最大值避免溢出，指数给出非负贡献，除以整行指数和后权重和为 1。未来位置权重为 0，权重表示取多少。可逐个切换中间状态。 |
+| 5 有了权重，怎样获取内容？ | Attention Weight × 对应 Value → 当前输出维度；oᵢ=ΣₖAᵢ,ₖVₖ | 权重决定取多少，Value 提供取什么。选输出维度 d 或位置 k，观察 A[i,k]×V[k,d] 的局部贡献；完整和包含全部 T 项，终点直接读取运行时单头 H。 |
+| 6 Attention 为这个 Token 带来了什么？ | 当前 Token 的完整单头输出向量；oᵢ=AᵢV | 输出聚合可访问上下文的内容，是新的表示，不是生成的词。之后还需多头拼接、输出投影和残差。可点选分量，或进入同一工作区的自由探索。 |
 
-同为 1440×900 的实际前后截图：[原 Q/K/V](docs/attention-single-screen/before-qkv-1440x900.png) → [新环节 1](docs/attention-single-screen/section-1-1440x900.png)；[原点积](docs/attention-single-screen/before-dot-1440x900.png) → [新环节 2](docs/attention-single-screen/section-2-1440x900.png)。旧截图由已提交 55d83f0 的源码和当前同一份真实权重运行生成，不是拼图或设计稿。
+Q/K/V 的单头完整维度从运行时配置读取。当前模型完整 Q 为 [T,896]=14×64，K/V 为 [T,128]=2×64；当前所选 Query Head 和共享 KV Head 都是 [T,64]。这些关系在原检查器中展示，未把单头局部切片说成完整投影。
 
-## 六个最终界面
+## 局部数值与完整数据的边界
 
-- [环节 1：模型拿什么来比较不同 Token？](docs/attention-single-screen/section-1-1440x900.png)
-- [环节 2：匹配程度如何计算？](docs/attention-single-screen/section-2-1440x900.png)
-- [环节 3：当前 Token 可以看到未来吗？](docs/attention-single-screen/section-3-1440x900.png)
-- [环节 4：分数如何变成注意力权重？](docs/attention-single-screen/section-4-1440x900.png)
-- [环节 5：有了权重，怎样获取内容？](docs/attention-single-screen/section-5-1440x900.png)
-- [环节 6：Attention 为这个 Token 带来了什么？](docs/attention-single-screen/section-6-1440x900.png)
+- 紧凑数值图最多显示 3 个真实 Key 位置、3 个真实头内维度；每个数值带真实位置/维度索引。图中标明显示数量与完整维度，选择不改变底层张量。
+- T 包含聊天模板和当前已有回答。正文的四个 Token 按钮不等于完整序列只有四个位置；Key 选择器可访问整行全部位置。
+- 公式示例只展开两个代表性乘积，省略号表示其余参与项，注明完整求和项数。显示数值已舍入，使用近似符号；没有声称展示的两项就是完整和。
+- Q/K、V、Attention Weight、H 直接读取现有只读矩阵接口；Score 与 Softmax 中间态复用已有只读局部复算。运行时输出与教学复算明确区分。未加入随机或伪造矩阵。
+- 投影公式沿用实际权重 [out,in] 存储布局，因此写 Wᵀ，并保留真实偏置。Q⁰/K⁰ 表示 RoPE 前投影，后续匹配使用运行时 RoPE 后 Q/K。
 
-## 四种屏幕尺寸
+## 自由探索保留的能力
 
-[1366×768](docs/attention-single-screen/layout-1366x768.png) · [1440×900](docs/attention-single-screen/layout-1440x900.png) · [1024×768](docs/attention-single-screen/layout-1024x768.png) · [390×844](docs/attention-single-screen/layout-390x844.png) · [完整矩阵自由探索](docs/attention-single-screen/free-exploration.png)
+同一工作区保留完整 Q/K/V 投影、单头 Q/K/V、QKᵀ、原始/缩放分数、二维 Causal Mask、二维 Attention Weight、Value、单头与完整多头输出。任意元素选择、全项局部乘加、行列选择、框选/缩放、Head/Layer 切换和真实张量检查仍使用原 MatrixView / MatrixMultiplication / VectorView / AttentionHeatmap。未修改这些引擎文件，也未改变真实生成操作。
 
-## 工程范围与数据
+## 最终运行截图
 
-- attention-guided.js：新增局部引导呈现，基于原 VectorView、matrix、attentionMatrices 和 dotTrace，只读切片与局部复算；所有样式仅在 Attention 存在时生效，退出后恢复。没有重写矩阵或推理引擎。
-- attention-course.js：本地课程改为六环节，保留必要数学动机与输出流向。
-- attention-lesson.js：引导 / 自由探索的同工作区适配，保留原完整矩阵能力、右侧检查器及语义标签。
-- app.js：仅更新第 05 阶段的标题与完成按钮文字。
-- .github/workflows/pages.yml：发布新增局部模块。
-- tests/browser-attention-single-screen.mjs：新增六环节、四尺寸、几何与真实数据浏览器验收；原 browser-attention-course.mjs 入口调用此套件。
-- tests/attention-scope.mjs、docs/attention-course/SCOPE_PROOF.json：课程数量改为六环节，19 个原文件仍按 Git 规范内容逐一与基线校验。
-- tests/computation-lessons.mjs：保留原数值测试；Attention 应用控制不再拿旧 12 步流程断言新 6 步，六环节由新浏览器套件验收。
-- tests/browser-workbench.mjs、tests/browser-matrix-engine.mjs：仅在第 05 阶段先主动进入自由探索，再执行原完整矩阵断言；其他阶段断言不变。
-- ATTENTION_LESSON.md、docs/attention-single-screen/：本交付与实际运行截图。
+以下均由本机 Chrome 加载真实模型运行后截图，并非设计稿。
 
-[范围证明](docs/attention-course/SCOPE_PROOF.json) 中原工作台 HTML/CSS、11 阶段课程、矩阵、推理、Worker、Tokenizer、缓存等核心文件仍保持原内容，仅统一 Windows CRLF / Git LF 后做哈希比较。
+| 步骤 | 1366×768 | 1440×900 |
+| --- | --- | --- |
+| Q/K/V | [截图](docs/attention-courseware/section-1-1366x768.png) | [截图](docs/attention-courseware/section-1-1440x900.png) |
+| QKᵀ / Scale | [截图](docs/attention-courseware/section-2-1366x768.png) | [截图](docs/attention-courseware/section-2-1440x900.png) |
+| Mask | [截图](docs/attention-courseware/section-3-1366x768.png) | [截图](docs/attention-courseware/section-3-1440x900.png) |
+| Softmax | [截图](docs/attention-courseware/section-4-1366x768.png) | [截图](docs/attention-courseware/section-4-1440x900.png) |
+| Weight × Value | [截图](docs/attention-courseware/section-5-1366x768.png) | [截图](docs/attention-courseware/section-5-1440x900.png) |
+| Attention Output | [截图](docs/attention-courseware/section-6-1366x768.png) | [截图](docs/attention-courseware/section-6-1440x900.png) |
 
-Q/K/V、权重与 H 输出直接读前向记录。Mask 前 Score、稳定化、指数、分母与局部乘加是基于真实输入的独立只读复算，明确标为局部演示；不冒充完整模型内核执行日志。当前单头输出 O 对应运行时 H；完整 Q/K/V 投影和单头切片不混淆。
+补充：[1024×768](docs/attention-courseware/layout-1024x768.png)、[390×844](docs/attention-courseware/layout-390x844.png)、[360×844](docs/attention-courseware/layout-360x844.png)、[移动端滚动后结果](docs/attention-courseware/mobile-result-360x844.png)、[完整矩阵自由探索](docs/attention-courseware/free-exploration.png)。
 
-## 验证方法
+## 修改文件清单
 
-~~~text
-python serve.py --port 8880
-node tests/browser-attention-single-screen.mjs
-node tests/browser-attention-regression.mjs
-node tests/browser-workbench.mjs
-node tests/browser-matrix-engine.mjs
-node tests/attention-scope.mjs
-node tests/attention-labels.mjs
-node tests/computation-lessons.mjs
-node tests/workbench-shell.mjs
-node tests/matrix-engine.mjs
-node tests/learning-math.mjs
-node tests/inference-explorer.mjs
-node tests/model-cache.mjs
-node tests/worker-protocol.mjs
-node tests/lesson-motion.mjs
-node tests/lesson-rendering.mjs
-python -m unittest discover -s tests -p test_serve.py -v
-node build.mjs
-~~~
+- `attention-slides.js`：Attention 专用 MathML 公式、只读有界数值图、局部例子及局部样式。
+- `attention-guided.js`：六步默认场景和已有 VectorView 的组织，保留本地选择和教学播放接口。
+- `attention-lesson.js`：真实 Token 按钮、原上下文检查器入口，传递局部场景所需上下文。
+- `attention-course.js`：仅精简前两步讲解，仍为原六环节。
+- `.github/workflows/pages.yml`：静态发布包含新增本地模块。
+- `tests/attention-slides.mjs`：数值切片、索引、动态维度、转置偏置、缩放公式、省略项和只读验证。
+- `tests/browser-attention-single-screen.mjs`：六步桌面/移动端、几何边界、真实 Worker 源值、原交互与生成验收。
+- `ATTENTION_LESSON.md`、`docs/attention-courseware/*.png`：本轮说明与真实运行截图。
 
-四尺寸各检查六环节：桌面问题、公式、解释、数值范围和当前计算结果均在中央可视范围内，外层 scrollTop=0、无垂直溢出；正文解释字号≥15px；底栏在屏内，内容不跳动。移动端验证必要局部滚动后结果仍可到达，未被固定生成/教学栏遮挡。
+## 测试与范围证明
 
-另检查 Q/K/V、Key/k、缩放、Mask、Softmax 四状态、输出 d、真实 H 数值吻合、回退/重播、暂停帧不变与续播、动画中换 Token、引导/探索保留输出 d、GQA、检查器不挤压中央、全部完整矩阵可访问、教学不触发 append、实际生成仍正常。
+测试记录见本节末尾。本轮未改 app.js、page.html、style.css、index.html、其他 11 个阶段课程、模型/Tokenizer/Worker/缓存、tensor-data.js、tensor-inspection.js、matrix-view.js、matrix-workbench.js。`tests/attention-scope.mjs` 对 19 个原核心/布局/课程文件按 Git 规范化内容与原基线核对；本轮 Git 差异清单同时限制在上列 Attention 文件、部署模块清单与交付材料。
 
-## 尚未解决 / 未覆盖
+真人学生体验仍为待测；本轮交付运行样板与自动化结果，未以自动化代替真实学习效果测试。
 
-移动端可使用必要的中央局部滚动；完整矩阵自由探索本身允许滚动，这是保留专业深度而非未完成的单屏引导。真人学生理解测试尚无体验者，沿用此前“先交付待测样板”的约定，不以自动化冒充学习成效。长上下文、低端移动真机和多浏览器持续压力测试尚未开展。本次停止在 Attention，不推广到其他阶段。
 
-本轮自动化结果：六个环节在四种指定尺寸的 24 组布局检查通过；桌面问题、公式、解释、数值范围与结果同屏，中央外层无纵向溢出，切换不跳动；390×844 结果可通过局部滚动到达。检查器宽度不挤压中央，暂停续播、动画中换 Token、引导/探索状态、全部完整矩阵、真实 H 输出及真实生成通过。其他 11 阶段原有 100 个微步骤回归、原工作台及原矩阵浏览器验收（94 条有界张量回复）通过；原 116 组真实矩阵数值核对、832 个计算场景、数学/采样/缓存/协议/矩阵/时间轴/服务/构建测试通过，均无浏览器脚本错误。
+2026-12-09 自动化验收结果：
+
+- `node tests/attention-slides.mjs`、`attention-labels.mjs`、`attention-scope.mjs`、`workbench-shell.mjs`：全部通过；包括原 19 个核心文件内容一致性和 26 个部署模块完整性。
+- `node tests/browser-attention-single-screen.mjs`：六步在 1366×768、1440×900、1024×768、390×844、360×844 通过；检查横向与纵向可见边界、移动端结果可达、底栏稳定、真实 Worker Q/K/V/Weight/Output 数值和 Score 复算一致。Token/Head、Key/输出维度、Mask/Softmax、上一步/重播、暂停续播、完整矩阵探索通过；教学期间仅一次 Prefill、零次 Append。
+- `node tests/browser-attention-regression.mjs`：其他 11 阶段原 100 个微步骤、前后/重播、暂停恢复、快速点击、深度切换、Worker 失败重试、减少动态效果、390/360px、真实生成和 K/V 回放全部通过。
+- `node tests/browser-matrix-engine.mjs`：原矩阵选择/框选/缩放、转置与完整点积、GQA、Mask/Softmax/A×V、SwiGLU/残差、Embedding/RoPE/LM Head、四种宽度和检视后生成通过；94 条有界张量回复，无脚本错误。
+- `node tests/browser-workbench.mjs`：12 阶段、原数学实验、连续生成暂停/历史隔离、检查器/Escape、导航收起、五种宽度、刷新缓存恢复无需读取权重分片通过，无脚本错误。
+- 原 `matrix-engine.mjs`、`learning-math.mjs`、`inference-explorer.mjs`、`model-cache.mjs`、`worker-protocol.mjs`、`lesson-motion.mjs`、`lesson-rendering.mjs` 及 `computation-lessons.mjs` 全部通过；包含 116 组真实矩阵核对、124 个教学配置、832 个真实计算场景、36 个学习视图和 180 个检查器视图，源张量与缓存不变。
+- 六项 Python 服务测试、`node build.mjs` 和 `git diff --check` 通过。
