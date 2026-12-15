@@ -14,6 +14,7 @@ import { createDOMLesson } from './lesson-dom.js';
 import { ATTENTION_COURSE, attentionPlan } from './attention-course.js';
 import { createAttentionLesson } from './attention-lesson.js';
 import { TOKENIZATION_COURSE, prepareTokenization, renderTokenization } from './tokenization-lesson.js';
+import { TEACHING_NAVIGATION, navigationStage, navigationMarkup } from './stage-navigation.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -157,18 +158,29 @@ function composeTrace(round) {
 
 function renderNav() {
   if (!byId('stage-nav').children.length) {
-    byId('stage-nav').innerHTML = stages.map(([title], index) => `${({ 0: '<div class="stage-group">输入处理</div>', 2: '<div class="stage-group">Transformer Layer × 24</div>', 9: '<div class="stage-group">输出生成</div>' })[index] ?? ''}<button type="button" class="stage-nav-button" data-stage="${index}"><span class="stage-number">${pad(index + 1)}</span><span class="stage-name">${stageNames[index]}</span><span class="stage-state" aria-hidden="true"></span></button>`).join('');
+    byId('stage-nav').innerHTML = navigationMarkup();
   }
-  byId('stage-nav').querySelectorAll('button').forEach(button => {
-    if (+button.dataset.stage === state.stage) button.setAttribute('aria-current', 'step');
+  const current=navigationStage(state.stage),attentionActive=current.stage===4;
+  byId('stage-nav').querySelectorAll('[data-stage]').forEach(button => {
+    const route=+button.dataset.stage,item=navigationStage(route),main=button.hasAttribute('data-nav-main');
+    if(main?item.stage===current.stage:route===state.stage)button.setAttribute('aria-current',main?'step':'page');
     else button.removeAttribute('aria-current');
-    button.dataset.completed=String(Boolean(state.completedStages[button.dataset.stage]));
-    const status=+button.dataset.stage===state.stage?'当前阶段':state.completedStages[button.dataset.stage]?'已完成':'未完成';
-    button.setAttribute('title',`${stages[Number(button.dataset.stage)][0]} · ${status}`);
-    button.setAttribute('aria-label',`${pad(+button.dataset.stage+1)} ${stageNames[+button.dataset.stage]} · ${status}`);
+    button.dataset.completed=String(Boolean(state.completedStages[item.stage]));
+    const status=item.stage===current.stage?'当前阶段':state.completedStages[item.stage]?'已完成':'未完成';
+    button.setAttribute('title',`${item.label} · ${status}`);
+    button.setAttribute('aria-label',`${pad(item.number)} ${main?item.label:stages[route][0]+'（Attention 内的可选计算视图）'} · ${status}`);
   });
-  byId('step-count').textContent = `${pad(state.stage + 1)} / ${stages.length}`;
+  byId('stage-nav').querySelectorAll('.attention-nav-pages').forEach(el=>el.hidden=!attentionActive);
+  byId('stage-nav').querySelectorAll('[data-attention-page]').forEach(button=>{
+    const page=+button.dataset.attentionPage,reached=state.attentionReached??1;
+    button.disabled=page>reached;
+    if(state.stage===4&&(state.lessonStep||1)===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    button.dataset.completed=String(Boolean(state.completedStages[4])||page<reached);
+    button.querySelector('small').textContent=button.dataset.completed==='true'?'✓':'';
+  });
+  byId('step-count').textContent = `${pad(current.number)} / ${TEACHING_NAVIGATION.length}`;
   byId('previous').disabled = state.lessonStep === 0 || state.stage===4&&state.lessonStep===1;
+  if(state.stage===7&&state.lessonStep===0&&state.attentionPage)byId('previous').disabled=false;
   byId('next').disabled = busy && state.stage>0 || state.stage===11&&state.lessonStep>=stepNames().length;
 }
 
@@ -215,7 +227,7 @@ function renderTransport() {
   document.querySelectorAll('.transport-mode-label,.transport-caption,[data-playback-toggle],[data-step-restart],[data-stage-restart]').forEach(el=>el.hidden=manual);
   byId('execution-controls').innerHTML=mode==='history'?`<div class="execution-progress"><span>${state.history.length?'生成记录':'还没有生成记录'}</span><progress max="${Math.max(1,state.history.length)}" value="${Math.min(state.history.length,state.round+1)}" aria-label="历史回放进度"></progress><small>${Math.min(state.history.length,state.round+1)}/${state.history.length}</small></div>`:`<div class="execution-progress"><span>${state.lessonStep===0?'准备开始':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small><progress data-animation-progress max="1" value="${lessonMotion.state.progress}" aria-label="当前微步骤动画进度"></progress><small>${lessonMotion.state.status==='playing'?'演示中':lessonMotion.state.status==='paused'?'已暂停':'逐步教学'}</small></div>`;
   if(manual)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>点击下一步继续</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="Attention 教学进度"></progress><small>${state.lessonStep}/${names.length}</small></div>`;
-  if(state.stage===0)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>${state.lessonStep===3?`BPE 合并 ${state.tokenizationMerge??0}/${tokenizationData?.events.length??0}`:'逐页学习 · 手动推进'}</span><progress max="6" value="${state.lessonStep}" aria-label="Tokenization 教学进度"></progress><small>${state.lessonStep}/6</small></div>`;
+  if(state.stage===0)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>逐页学习 · 手动推进</span><progress max="6" value="${state.lessonStep}" aria-label="Tokenization 教学进度"></progress><small>${state.lessonStep}/6</small></div>`;
   byId('transport-mode').value=mode;
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
@@ -290,7 +302,8 @@ function renderStage() {
   renderTransport();
   renderHeader(round);
   const [title,,description]=stages[state.stage];
-  byId('stage-intro').innerHTML=`<div class="stage-overline"><span>STAGE ${pad(state.stage+1)} / 12</span><span>${stageNames[state.stage]}</span></div><h1 id="stage-title">${title}</h1><p class="stage-description">${description}</p>`;
+  const navigation=navigationStage(state.stage);
+  byId('stage-intro').innerHTML=`<div class="stage-overline"><span>STAGE ${pad(navigation.number)} / ${TEACHING_NAVIGATION.length}</span><span>${navigation.stage===4?'Attention':stageNames[state.stage]}</span></div><h1 id="stage-title">${title}</h1><p class="stage-description">${description}</p>`;
   byId('stage-input-context').innerHTML=inputContext(round);
   const withHead=state.stage>=3&&state.stage<=6||state.stage===11;
   byId('stage-tools').innerHTML=withHead?`<label class="head-select">Head <select data-head-select aria-label="查询头">${Array.from({length:HEADS},(_,h)=>`<option value="${h}"${h===state.head?' selected':''}>Q${h+1} → KV${Math.floor(h/7)+1}</option>`).join('')}</select></label>`:'';
@@ -298,12 +311,7 @@ function renderStage() {
   if(state.stage!==4)attentionLesson.dispose();
   if(state.stage===0){
     matrixWorkbench.dispose();
-    byId('stage-content').innerHTML=renderTokenization({data:tokenizationData,question:QUESTION,page:state.lessonStep,selected:state.lessonToken,charIndex:state.tokenizationChar??0,mergeStep:state.tokenizationMerge??0});
-    // Keep the actual pair visible in each horizontally scrollable BPE sequence.
-    byId('stage-content').querySelectorAll('.tk-symbols').forEach(sequence=>{
-      const target=sequence.querySelector('.tk-highlight');
-      if(target)sequence.scrollLeft=target.getBoundingClientRect().left-sequence.getBoundingClientRect().left-sequence.clientWidth/3;
-    });
+    byId('stage-content').innerHTML=renderTokenization({data:tokenizationData,question:QUESTION,page:state.lessonStep,selected:state.lessonToken,charIndex:state.tokenizationChar??0});
   }
   else if(state.stage===4){matrixWorkbench.dispose();byId('stage-tools').innerHTML='';attentionLesson.update(opts,tensorConfig,state.lessonStep);}
   else if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
@@ -323,7 +331,6 @@ function renderStage() {
     byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';
     byId('previous').disabled=state.lessonStep<=1;
     byId('next').disabled=!tokenizer;
-    if(state.lessonStep===3){const n=state.tokenizationMerge??0,total=tokenizationData?.events.length??0;byId('next').textContent=n<total?`下一步 · 合并 ${n+1}/${total}`:'下一步 · Token 序列 →';}
     if(finished)byId('next').textContent='进入 Embedding →';
   }
   renderLearning();
@@ -378,16 +385,21 @@ function render() {
 
 
 function go(stage, scroll = false) {
+  if(state.stage===4){
+    state.attentionPage=state.lessonStep||1;
+    if(attentionLesson.active){const context=attentionLesson.context({});state.row=context.row;state.head=context.head;}
+  }
   stopPlayback();
   if (stage !== state.stage) {state.lessonStep = 0;state.selection=null;state.inspectorTab='details';state.inspectorOpen=false;}
   state.stage = stage;
+  if(stage===4)state.lessonStep=state.attentionPage??1;
   if (usesIntroLesson() && questionLesson && !visiblePositions().includes(state.row)) state.row = questionLesson.tokens[state.lessonToken].position;
   render();
   if (scroll && matchMedia('(max-width: 570px)').matches) byId('stage-intro').scrollIntoView({ block: 'start' });
 }
 
 function setLayer(layer) {
-  state.lessonStep = 0;
+  if(state.stage!==4)state.lessonStep = 0;
   state.layer = layer;
   if (usesIntroLesson() && questionLesson && !visiblePositions().includes(state.row)) state.row = questionLesson.tokens[state.lessonToken].position;
 }
@@ -396,7 +408,6 @@ async function showLessonStep(step,{replay=false}={}) {
   if(busy&&state.stage>0||step<0||step>stepNames().length||!replay&&step>state.lessonStep+1)return false;
   if(state.stage===0){
     if(step<1)return false;
-    if(step===4&&state.lessonStep===3&&(state.tokenizationMerge??0)<(tokenizationData?.events.length??0))return false;
     stopPlayback({keepLesson:true});state.lessonStep=step;currentLessonPlan=currentPlan();
     if(step===6)state.completedStages[0]=true;
     renderNav();renderStage();return true;
@@ -413,7 +424,9 @@ async function showLessonStep(step,{replay=false}={}) {
     if(state.stage===4){
       // No timeline, timer, automatic phase changes, or automatic navigation for Attention.
       const surface=byId('stage-content');surface.dataset.animationStatus='settled';surface.dataset.animationProgress='1';
+      state.attentionPage=step;state.attentionReached=Math.max(state.attentionReached??1,step);
       if(step===stepNames().length){state.completedStages[4]=true;renderNav();}
+      else renderNav();
       motionDone=Promise.resolve('settled');return true;
     }
     const context=`${state.stage}:${state.layer}:${state.head}:${state.row}:${state.round}`;
@@ -438,20 +451,18 @@ function navigate(direction){
   if(busy&&state.stage>0)return;
   if(state.stage===0){
     if(!tokenizer)return;
-    const n=state.tokenizationMerge??0,total=tokenizationData.events.length;
-    if(state.lessonStep===3&&(direction>0&&n<total||direction<0&&n>0)){
-      state.tokenizationMerge=n+direction;renderStage();return;
-    }
     if(state.lessonStep===6&&direction>0){state.row=questionLesson.tokens[state.lessonToken].position;go(1);return;}
     if(state.lessonStep>1||direction>0)return showLessonStep(state.lessonStep+direction);
     return;
   }
   if(playbackMode){playbackEpoch++;clearTimeout(playbackTimer);playbackMode=null;}
+  if(state.stage===7&&direction<0&&state.lessonStep===0&&state.attentionPage){go(4);return;}
   if(state.stage===4&&direction>0&&state.lessonStep===stepNames().length){
     // The final Attention page already includes aggregation, output projection and residual.
     const context=attentionLesson.context({});state.row=context.row;state.head=context.head;
     go(7);return; // Enter the existing FFN RMSNorm stage only on the user's click.
   }
+  if(state.stage===2&&direction>0&&state.lessonStep===stepNames().length){go(4);return;}
   if(direction>0&&state.lessonStep===stepNames().length&&state.stage<11){go(state.stage+1);return;}
   if(state.stage===4&&direction<0&&state.lessonStep<=1)return;
   return showLessonStep(state.lessonStep+direction);
@@ -512,6 +523,12 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
+  if(data.attentionPage!==undefined){
+    const page=+data.attentionPage;
+    if(page<1||page>(state.attentionReached??1)||busy)return;
+    if(state.stage!==4)go(4);
+    showLessonStep(page,{replay:true});return;
+  }
   if(state.stage===0&&(data.tkToken!==undefined||data.tkId!==undefined||data.tkChar!==undefined)){
     if(data.tkChar!==undefined)state.tokenizationChar=+data.tkChar;
     else {state.lessonToken=+(data.tkToken??data.tkId);state.row=questionLesson.tokens[state.lessonToken].position;}

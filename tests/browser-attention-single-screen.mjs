@@ -8,7 +8,7 @@ await page.addInitScript(()=>{window.audit=[];const Original=Worker;window.Worke
 const output=process.env.SCREENSHOT_DIR||'docs/attention-manual';await mkdir(output,{recursive:true});
 const settle=async step=>page.waitForFunction(n=>{const r=document.querySelector('#stage-content');return r.dataset.animationStatus==='settled'&&r.dataset.lessonStep===String(n);},step,{timeout:60000});
 const shot=async name=>page.screenshot({path:`${output}/${name}.png`});
-async function enter(){await page.locator('[data-stage="0"]').click();await page.locator('[data-stage="4"]').click();await settle(1);}
+async function enter(){await page.locator('[data-stage="0"]').click();await page.locator('[data-stage="4"]').click();await page.waitForSelector('.attention-guide');while(+(await page.locator('.attention-guide').getAttribute('data-guide-step'))>1){const n=+(await page.locator('.attention-guide').getAttribute('data-guide-step'));await page.locator('#previous').click();await settle(n-1);}await settle(1);}
 const geometry=()=>page.evaluate(()=>{
  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,height:b.height,width:b.width};};
  const v=document.querySelector('.visualization-scroll'),a=document.querySelector('.attention-native'),step=+document.querySelector('.attention-guide').dataset.guideStep;
@@ -141,7 +141,7 @@ try{
  await page.locator('#next').click();await settle(6);const exitToken=await page.locator('[data-attention-token-choice]').inputValue();await page.locator('[data-attention-head]').selectOption('7');await settle(6);await actualCells();
  await page.locator('#next').click();await page.waitForFunction(()=>document.querySelector('[data-stage="7"]').getAttribute('aria-current')==='step');assert.equal(await page.locator('.attention-lesson').count(),0);assert.equal(await page.locator('#position').inputValue(),exitToken);assert.equal(await page.locator('#stage-content').getAttribute('data-animation-status'),'idle');
  const actions=await page.evaluate(()=>window.audit);assert.equal(actions.filter(a=>a==='prefill').length,1);assert.equal(actions.filter(a=>a==='append').length,0);
- for(const s of [0,1,2,3,5,6,7,8,9,10,11]){await page.locator(`[data-stage="${s}"]`).click();assert.equal(await page.locator('.attention-lesson').count(),0);assert.equal(await page.locator('[data-playback-toggle]').isVisible(),s!==0,'Tokenization is also manual; other stages retain playback');}
+ for(const s of [0,1,2,7,8,9,10,11]){await page.locator(`[data-stage="${s}"]`).click();assert.equal(await page.locator('.attention-lesson').count(),0);assert.equal(await page.locator('[data-playback-toggle]').isVisible(),s!==0,'Tokenization is also manual; other stages retain playback');}
  await page.locator('#generate').click();await page.waitForFunction(()=>!document.querySelector('#generate').disabled&&document.querySelectorAll('#generated button').length===1,{},{timeout:120000});assert.deepEqual(errors,[]);
  console.log('PASS: no automatic/hidden playback, no timed phase changes, no teaching Append, Mask click/keyboard links, future −∞→0, Head/Token/dimension, back, full free exploration, other-stage playback restoration and real generation.');
 }catch(error){console.log('STATE',await page.locator('#model-message').innerText().catch(()=>''),errors);throw error;}finally{await browser.close();}

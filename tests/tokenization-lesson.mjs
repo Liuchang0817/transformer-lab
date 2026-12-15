@@ -32,6 +32,7 @@ for(let page=1;page<=6;page++){
   assert.ok(html.includes(`Tokenization · ${page}/6 · ${TOKENIZATION_COURSE[page-1].title}`));
   assert.ok(!/NaN|undefined/.test(html));
   if(page===1)for(const token of data.tokens)assert.ok(!html.includes(`data-token-id="${token.id}"`),'no tokens or IDs leaked into page one');
+  if(page===3){const body=html.slice(html.indexOf('<article'));assert.match(body,/BPE 如何将字节组织成 Token/);assert.ok(!/data-rule-rank|tk-symbols|tk-rule-list/.test(body));assert.match(body,/形式示意，不是本句的额外分词结果/);for(const token of data.tokens)assert.ok(body.includes(`data-token-id="${token.id}"`));}
   if(page===5){assert.match(html,/词表编号/);assert.match(html,/正文序号从 0 开始/);assert.match(html,/模型位置/);for(const [i,t] of data.tokens.entries())assert.ok(html.includes(`data-body-position="${i}"`)&&html.includes(`data-token-id="${t.id}"`));}
 }
 assert.equal(JSON.stringify(tokenizer.inspect(QUESTION)),before);assert.deepEqual([...tokenizer.vocab],vocab);assert.deepEqual([...tokenizer.merges],merges);

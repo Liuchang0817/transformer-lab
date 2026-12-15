@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {TEACHING_NAVIGATION,navigationStage,navigationMarkup,ATTENTION_NAV_PAGES} from '../stage-navigation.js';
+assert.deepEqual(TEACHING_NAVIGATION.map(s=>s.stage),[0,1,2,4,7,8,9,10,11]);
+assert.deepEqual(TEACHING_NAVIGATION.map(s=>s.number),[1,2,3,4,5,6,7,8,9]);
+for(const internal of [3,4,5,6])assert.equal(navigationStage(internal).stage,4);
+assert.equal(navigationStage(7).number,5);assert.equal(navigationStage(11).number,9);
+const markup=navigationMarkup();
+assert.equal((markup.match(/data-nav-main>/g)||[]).length,9);
+assert.equal((markup.match(/data-attention-page="/g)||[]).length,6);
+for(const page of ATTENTION_NAV_PAGES)assert.ok(markup.includes(page));
+for(const route of [3,5,6])assert.ok(markup.includes(`data-stage="${route}" data-nav-compute`),'existing calculation routes remain accessible without pretending to be skipped lessons');
+console.log('PASS: nine teaching labels map to original twelve stage IDs; all six Attention pages and optional calculation routes are retained.');

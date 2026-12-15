@@ -11,6 +11,18 @@ let scoped=original.replace(needle,needle+'\n  if(s===0||s===4)continue; // manu
 const oldWait="await page.waitForFunction(()=>document.querySelector('#stage-content').dataset.animationStatus==='idle');";
 if(!scoped.includes(oldWait))throw new Error('Original stage helper changed; recheck the manual Attention adapter');
 scoped=scoped.replace(oldWait,"await page.waitForFunction(n=>document.querySelector('#stage-content').dataset.animationStatus===([0,4].includes(n)?'settled':'idle'),n);");
+// Old internal calculation views are now optional children of Attention, not numbered lessons.
+const helper=scoped.match(/const stage=async n=>\{[^\n]+/)[0];
+scoped=scoped.replace(helper,`const stage=async n=>{
+ await page.locator('[data-nav-main][data-stage="0"]').click();
+ if([3,5,6].includes(n)){
+  await page.locator('[data-nav-main][data-stage="4"]').click();
+  if(page.viewportSize().width>760){if(!(await page.locator('.attention-compute-routes').evaluate(el=>el.open)))await page.locator('.attention-compute-routes summary').click();await page.locator('[data-nav-compute][data-stage="'+n+'"]').click();}
+  else await page.locator('[data-nav-compute][data-stage="'+n+'"]').dispatchEvent('click');
+ }else await page.locator('[data-nav-main][data-stage="'+n+'"]').click();
+ await page.waitForFunction(n=>document.querySelector('#stage-content').dataset.animationStatus===([0,4].includes(n)?'settled':'idle'),n);
+};`);
+scoped=scoped.replace("assert.equal(await page.locator('[aria-current=step]').getAttribute('data-stage'),String(s+1));","assert.equal(await page.locator('[data-nav-main][aria-current=step]').getAttribute('data-stage'),String([2,3,5].includes(s)?4:s+1));");
 // The initial page is now manual Tokenization; set the existing speed on Embedding.
 scoped=scoped.replace("await page.locator('[data-playback-speed]').selectOption('700');","await stage(1);await page.locator('[data-playback-speed]').selectOption('700');");
 const oldProbe="await stage(4);await page.waitForTimeout(200);assert.equal(await page.locator('#stage-content').getAttribute('data-animation-status'),'idle');";

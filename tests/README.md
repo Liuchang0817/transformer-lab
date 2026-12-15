@@ -7,11 +7,14 @@
 ```text
 node tests/tokenization-lesson.mjs
 node tests/browser-tokenization.mjs
+node tests/stage-navigation.mjs
+node tests/bpe-navigation-scope.mjs
+node tests/browser-stage-navigation.mjs
 ```
 
-前者用真实 `tokenizer.json` 核对 UTF-8、全部 14 次合并的边界与优先级、词表 ID 和聊天模板位置；后者逐页、逐次操作合并及回退，并核对字符与字节、Token 与 ID 双向选择、跨页状态、无自动播放、三个桌面尺寸和移动端，以及进入原 Embedding / Attention 的行为。`TOKENIZATION_SCREENSHOT_DIR` 可指定截图目录，`TOKENIZATION_REPORT` 可指定真实数据核对 JSON。交付截图及每页目标、文案见 `docs/tokenization/README.md`。
+前者用真实 `tokenizer.json` 核对 UTF-8、全部 14 次合并的边界与优先级、词表 ID 和聊天模板位置；后者逐页操作，检查 BPE 概览单击下一步进入第 4 页，并核对字符与字节、Token 与 ID 双向选择、跨页状态、无自动播放、三个桌面尺寸和移动端，以及进入原 Embedding / Attention 的行为。`TOKENIZATION_SCREENSHOT_DIR` 可指定截图目录，`TOKENIZATION_REPORT` 可指定真实数据核对 JSON。交付截图及每页目标、文案见 `docs/tokenization/README.md`。
 
-`browser-attention-regression.mjs` 保留其余十个阶段的原微步骤、动画、失败重试和真实生成测试；Tokenization 与 Attention 各由对应手动课程测试覆盖。原历史浏览器脚本保留作当时 UI 的基线。
+`browser-attention-regression.mjs` 保留其余十个阶段的原微步骤、动画、失败重试和真实生成测试；Tokenization 与 Attention 各由对应手动课程测试覆盖。原历史浏览器脚本保留作当时 UI 的基线。导航显示层现将 12 个内部计算标识映射为 9 个教学阶段；旧计算视图通过 Attention 内的可选入口保留。导航浏览器测试另查 Attention→FFN 及回退、六页进度、Layer/Token/Head 保留和无重复推理；当前截图与说明见 `docs/bpe-navigation/README.md`。
 
 ## 当前 Attention 六步手动教学验收
 

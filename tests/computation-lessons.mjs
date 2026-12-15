@@ -23,6 +23,7 @@ import {createDOMLesson} from '../lesson-dom.js';
 import {ATTENTION_COURSE,attentionPlan} from '../attention-course.js';
 import {createAttentionLesson} from '../attention-lesson.js';
 import * as tokenizationLesson from '../tokenization-lesson.js';
+import * as navigation from '../stage-navigation.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -200,7 +201,7 @@ source += '\nglobalThis.acceptance = { get state() { return state; }, go, naviga
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -240,6 +241,7 @@ assert.equal(api.state.row,sameRow);assert.equal(api.state.head,sameHead);
 api.state.learningDepth='calculation';api.setLayer(0);
 let teachingScenes=0;
 for(let stage=0;stage<12;stage++){
+  if(stage===4){api.state.lessonStep=1;api.state.attentionPage=1;}
   api.go(stage);
   await api.showLessonStep(99);assert.equal(api.state.lessonStep,stage===0||stage===4?1:0,'cannot skip ahead');
   const steps=teaching.TEACHING_STEPS[stage];
@@ -258,18 +260,17 @@ for(let stage=0;stage<12;stage++){
     interactions.startPlayback();assert.equal(interactions.playbackMode,null);assert.equal(timers.size,0);
     interactions.startPlayback('history');assert.equal(interactions.playbackMode,null);
     api.navigate(1);assert.equal(api.state.lessonStep,2);api.navigate(1);assert.equal(api.state.lessonStep,3);
-    await api.showLessonStep(4);assert.equal(api.state.lessonStep,3,'cannot skip the real merges');
-    for(let m=1;m<=questionLesson.merges.length;m++){api.navigate(1);assert.equal(api.state.lessonStep,3);assert.equal(api.state.tokenizationMerge,m);}
-    api.navigate(-1);assert.equal(api.state.tokenizationMerge,questionLesson.merges.length-1);api.navigate(1);
-    for(let n=4;n<=6;n++){api.navigate(1);assert.equal(api.state.lessonStep,n);}
+    api.navigate(1);assert.equal(api.state.lessonStep,4,'one click leaves the BPE role page');
+    api.navigate(-1);assert.equal(api.state.lessonStep,3);api.navigate(1);
+    for(let n=5;n<=6;n++){api.navigate(1);assert.equal(api.state.lessonStep,n);}
     api.navigate(-1);assert.equal(api.state.lessonStep,5);api.navigate(1);api.navigate(1);assert.equal(api.state.stage,1);
     assert.deepEqual(rows[selected].layers[0].q,before);continue;
   }
   if(stage===4){api.go(5);assert.deepEqual(rows[selected].layers[0].q,before);continue;}
   api.navigate(-1);assert.equal(api.state.lessonStep,steps.length-1);
   await api.showLessonStep(steps.length);
-  api.navigate(1);assert.equal(api.state.stage,Math.min(11,stage+1),'the explicit next action continues to the next stage');
-  assert.equal(api.state.lessonStep,stage===11?steps.length:stage===3?1:0);assert.equal(api.state.layer,0);
+  api.navigate(1);assert.equal(api.state.stage,stage===2?4:Math.min(11,stage+1),'the explicit next action continues to the next stage');
+  assert.equal(api.state.lessonStep,stage===11?steps.length:(stage===2||stage===3)?api.state.attentionPage:0);assert.equal(api.state.layer,0);
   assert.deepEqual(rows[selected].layers[0].q,before);
 }
 assert.equal(api.state.history.length,0,'all teaching steps leave actual generation untouched');
