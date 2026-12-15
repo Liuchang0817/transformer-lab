@@ -1,0 +1,555 @@
+{
+  "model": "shipped Qwen2.5-0.5B-Instruct INT8",
+  "storedVocab": 151936,
+  "validVocab": 151665,
+  "contextLength": 33,
+  "predictionPosition": 32,
+  "realConfig": {
+    "temperature": 0.7,
+    "method": "top-p",
+    "k": 20,
+    "p": 0.8,
+    "seed": 42
+  },
+  "fullProbabilityChecks": 758325,
+  "snapshotChecks": 23,
+  "htmlSourceChecks": 363,
+  "temperatureProofs": [
+    {
+      "temperature": 0.1,
+      "fullSum": 1,
+      "denominator": 1.0000003843965302,
+      "top1": {
+        "id": 104198,
+        "prob": 0.9999996156036176,
+        "logit": 21.89289093017578,
+        "scaled": 218.9289093017578,
+        "keep": true,
+        "cumulative": 0.9999996156036176,
+        "filtered": 0.9999996156036176
+      }
+    },
+    {
+      "temperature": 0.7,
+      "fullSum": 0.9999999999996768,
+      "denominator": 1.127395670149744,
+      "top1": {
+        "id": 104198,
+        "prob": 0.8870000359919574,
+        "logit": 21.89289093017578,
+        "scaled": 31.275558471679688,
+        "keep": true,
+        "cumulative": 0.8870000359919574,
+        "filtered": 0.8870000359922441
+      }
+    },
+    {
+      "temperature": 1,
+      "fullSum": 1.000000000000012,
+      "denominator": 1.28352107427098,
+      "top1": {
+        "id": 104198,
+        "prob": 0.7791068024091342,
+        "logit": 21.89289093017578,
+        "scaled": 21.89289093017578,
+        "keep": true,
+        "cumulative": 0.7791068024091342,
+        "filtered": 0.7791068024091249
+      }
+    },
+    {
+      "temperature": 1.5,
+      "fullSum": 1.000000000000035,
+      "denominator": 1.9995795009132182,
+      "top1": {
+        "id": 104198,
+        "prob": 0.5001051468787787,
+        "logit": 21.89289093017578,
+        "scaled": 14.595260620117188,
+        "keep": true,
+        "cumulative": 0.5001051468787787,
+        "filtered": 0.5001051468787612
+      }
+    },
+    {
+      "temperature": 2,
+      "fullSum": 1.000000000000052,
+      "denominator": 6.566034785634557,
+      "top1": {
+        "id": 104198,
+        "prob": 0.15229891900479137,
+        "logit": 21.89289093017578,
+        "scaled": 10.94644546508789,
+        "keep": true,
+        "cumulative": 0.15229891900479137,
+        "filtered": 0.15229891900478346
+      }
+    }
+  ],
+  "filterProofs": [
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "greedy",
+        "k": 1,
+        "p": 0.01,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "greedy",
+        "k": 3,
+        "p": 0.9,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "greedy",
+        "k": 20,
+        "p": 0.8,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "greedy",
+        "k": 151665,
+        "p": 1,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "sample",
+        "k": 1,
+        "p": 0.01,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "sample",
+        "k": 3,
+        "p": 0.9,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "sample",
+        "k": 20,
+        "p": 0.8,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "sample",
+        "k": 151665,
+        "p": 1,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k",
+        "k": 1,
+        "p": 0.01,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k",
+        "k": 3,
+        "p": 0.9,
+        "seed": 42
+      },
+      "count": 3,
+      "originalMass": 0.9975956351399757,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386
+      ],
+      "lastKept": 108386,
+      "previousCumulative": 0.9945136453299641,
+      "crossingCumulative": 0.9975956351399757
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k",
+        "k": 20,
+        "p": 0.8,
+        "seed": 42
+      },
+      "count": 20,
+      "originalMass": 0.9998612614503938,
+      "normalizedSum": 1.0000000000000002,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 101419,
+      "previousCumulative": 0.9998519512434542,
+      "crossingCumulative": 0.9998612614503938
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k",
+        "k": 151665,
+        "p": 1,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 1,
+        "p": 0.01,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 3,
+        "p": 0.9,
+        "seed": 42
+      },
+      "count": 2,
+      "originalMass": 0.9945136453299641,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946
+      ],
+      "lastKept": 35946,
+      "previousCumulative": 0.8870000359919574,
+      "crossingCumulative": 0.9945136453299641
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 20,
+        "p": 0.8,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 151665,
+        "p": 1,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k-p",
+        "k": 1,
+        "p": 0.01,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k-p",
+        "k": 3,
+        "p": 0.9,
+        "seed": 42
+      },
+      "count": 2,
+      "originalMass": 0.9945136453299641,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946
+      ],
+      "lastKept": 35946,
+      "previousCumulative": 0.8870000359919574,
+      "crossingCumulative": 0.9945136453299641
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k-p",
+        "k": 20,
+        "p": 0.8,
+        "seed": 42
+      },
+      "count": 1,
+      "originalMass": 0.8870000359919574,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198
+      ],
+      "lastKept": 104198,
+      "previousCumulative": 0,
+      "crossingCumulative": 0.8870000359919574
+    },
+    {
+      "config": {
+        "temperature": 0.7,
+        "method": "top-k-p",
+        "k": 151665,
+        "p": 1,
+        "seed": 42
+      },
+      "count": 151665,
+      "originalMass": 0.9999999999996768,
+      "normalizedSum": 1,
+      "firstIds": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922
+      ],
+      "lastKept": 135683,
+      "previousCumulative": 0.9999999999996768,
+      "crossingCumulative": 0.9999999999996768
+    }
+  ],
+  "defaultChoice": {
+    "random": 0.12848330102860928,
+    "id": 104198,
+    "token": "我是",
+    "interval": [
+      0,
+      1
+    ],
+    "keptCount": 1,
+    "mass": 0.8870000359919574,
+    "sum": 1
+  },
+  "nonHighestTeachingSample": {
+    "draw": 19,
+    "random": 0.9145189796108752,
+    "id": 35946,
+    "token": "我",
+    "interval": [
+      0.8870000359922441,
+      0.9945136453302855
+    ]
+  },
+  "recordedChoiceVerified": true,
+  "simulationIsolation": true,
+  "historicalRoundVerified": true,
+  "topKTopPBoundaryVerified": true,
+  "combinedOrderVerified": true,
+  "readOnly": true
+}

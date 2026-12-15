@@ -1,5 +1,17 @@
 # 验证方法
 
+## Probability & Sampling 四页手动教学
+
+```text
+node tests/probability-lesson.mjs
+node tests/probability-scope.mjs
+node tests/browser-probability.mjs
+```
+
+复用原 `distribution → randomAt → choose`，用真实 Qwen Logits 逐项核对五种温度下共 758,325 个完整有效词表概率；覆盖 23 组筛选/归一化/区间快照、Top-p 跨阈值与 p=1、组合顺序、Greedy 和非最高分采样，以及真实/历史轮次的输入与配置隔离。`PROBABILITY_REPORT` 可输出数值报告，`PROBABILITY_SCREENSHOTS` 可指定截图目录。
+
+浏览器检查四页 × 四种尺寸、33 组实际布局，逐容器/文字/公式/SVG/底栏检查裁切与滚动，核对真实 Worker 分数、候选筛选、随机区间、独立模拟配置、进度与回退。正式生成后保存的随机数和 Token 必须与预览一致；教学本身不追加 Token。其余四个原计算阶段的浏览器回归当前为 **46 个微步骤**，以下较早模块记录中的数量为当时状态。交付、十七张实际截图和完整修改清单见 `docs/probability/README.md`。
+
 ## Final RMSNorm & Logits 三页手动教学
 
 ```text
