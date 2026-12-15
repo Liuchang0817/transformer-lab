@@ -1,0 +1,184 @@
+{
+  "baseline": "3e79854",
+  "productScope": "One explanatory sentence inside filterPage; no CSS, algorithms or other-page changes",
+  "otherPagesHtmlUnchanged": [
+    {
+      "page": 1,
+      "identical": true
+    },
+    {
+      "page": 2,
+      "identical": true
+    },
+    {
+      "page": 4,
+      "identical": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "current real configuration",
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 20,
+        "p": 0.8,
+        "seed": 42
+      },
+      "topK": [
+        104198,
+        35946,
+        108386,
+        100622,
+        111308,
+        97611,
+        104786,
+        106249,
+        9707,
+        106922,
+        105786,
+        109944,
+        105351,
+        106749,
+        103942,
+        56568,
+        103971,
+        99165,
+        112169,
+        101419
+      ],
+      "topP": [
+        104198
+      ],
+      "nested": true,
+      "samePrefix": true,
+      "relation": "Top-p subset of Top-k",
+      "text": "两种独立筛选\n本次 Top-p 是 Top-k 的子集。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。\n当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
+    },
+    {
+      "name": "Top-p retains more",
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 1,
+        "p": 0.9,
+        "seed": 42
+      },
+      "topK": [
+        104198
+      ],
+      "topP": [
+        104198,
+        35946
+      ],
+      "nested": true,
+      "samePrefix": true,
+      "relation": "Top-k subset of Top-p",
+      "text": "两种独立筛选\n本次 Top-k 是 Top-p 的子集。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。\n当前执行 Top-p：2 项，原概率质量 0.99451 → 重新归一化。"
+    },
+    {
+      "name": "equal candidate counts",
+      "config": {
+        "temperature": 0.7,
+        "method": "top-p",
+        "k": 1,
+        "p": 0.8,
+        "seed": 42
+      },
+      "topK": [
+        104198
+      ],
+      "topP": [
+        104198
+      ],
+      "nested": true,
+      "samePrefix": true,
+      "relation": "equal",
+      "text": "两种独立筛选\n本次两个集合相同。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。\n当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
+    }
+  ],
+  "layoutChecks": [
+    {
+      "width": 1366,
+      "height": 768,
+      "variant": "real-config",
+      "textLines": 93,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "variant": "real-config",
+      "textLines": 93,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "variant": "real-config",
+      "textLines": 94,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "variant": "real-config",
+      "textLines": 99,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "variant": "full-candidate-simulation",
+      "textLines": 73,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "variant": "full-candidate-simulation",
+      "textLines": 73,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "variant": "full-candidate-simulation",
+      "textLines": 74,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "variant": "full-candidate-simulation",
+      "textLines": 81,
+      "clips": 0,
+      "textIssues": 0,
+      "scrollbars": 0,
+      "footerIssues": 0
+    }
+  ],
+  "browserErrors": [],
+  "append": 0
+}

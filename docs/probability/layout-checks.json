@@ -2127,7 +2127,7 @@
             "width": 1078,
             "height": 51.375
           },
-          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集；二者没有固定的包含关系。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
+          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
@@ -3095,8 +3095,8 @@
           "name": "span",
           "clientHeight": 19,
           "scrollHeight": 19,
-          "clientWidth": 308,
-          "scrollWidth": 308,
+          "clientWidth": 764,
+          "scrollWidth": 764,
           "overflowY": "visible",
           "overflowX": "visible"
         },
@@ -6082,7 +6082,7 @@
             "width": 1152,
             "height": 51.375
           },
-          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集；二者没有固定的包含关系。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
+          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
@@ -7050,8 +7050,8 @@
           "name": "span",
           "clientHeight": 19,
           "scrollHeight": 19,
-          "clientWidth": 308,
-          "scrollWidth": 308,
+          "clientWidth": 764,
+          "scrollWidth": 764,
           "overflowY": "visible",
           "overflowX": "visible"
         },
@@ -9976,8 +9976,8 @@
         {
           "name": "div.ps-controls",
           "rect": {
-            "top": 290.03125,
-            "bottom": 319.21875,
+            "top": 278.734375,
+            "bottom": 307.921875,
             "left": 228,
             "right": 1006,
             "width": 778,
@@ -9988,8 +9988,8 @@
         {
           "name": "section",
           "rect": {
-            "top": 328.46875,
-            "bottom": 545.953125,
+            "top": 317.171875,
+            "bottom": 534.65625,
             "left": 228,
             "right": 634.5,
             "width": 406.5,
@@ -10000,8 +10000,8 @@
         {
           "name": "section",
           "rect": {
-            "top": 326.21875,
-            "bottom": 548.203125,
+            "top": 314.921875,
+            "bottom": 536.90625,
             "left": 652.5,
             "right": 1005.984375,
             "width": 353.484375,
@@ -10012,14 +10012,14 @@
         {
           "name": "div.ps-set-summary",
           "rect": {
-            "top": 555.203125,
-            "bottom": 603.390625,
+            "top": 543.90625,
+            "bottom": 614.6875,
             "left": 228,
             "right": 1006,
             "width": 778,
-            "height": 48.1875
+            "height": 70.78125
           },
-          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集；二者没有固定的包含关系。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
+          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
@@ -10202,8 +10202,8 @@
         },
         {
           "name": "div.ps-filters",
-          "clientHeight": 313,
-          "scrollHeight": 313,
+          "clientHeight": 336,
+          "scrollHeight": 336,
           "clientWidth": 778,
           "scrollWidth": 778,
           "overflowY": "visible",
@@ -10967,8 +10967,8 @@
         },
         {
           "name": "div.ps-set-summary",
-          "clientHeight": 47,
-          "scrollHeight": 47,
+          "clientHeight": 70,
+          "scrollHeight": 70,
           "clientWidth": 778,
           "scrollWidth": 778,
           "overflowY": "visible",
@@ -10987,8 +10987,8 @@
           "name": "span",
           "clientHeight": 18,
           "scrollHeight": 18,
-          "clientWidth": 283,
-          "scrollWidth": 283,
+          "clientWidth": 701,
+          "scrollWidth": 701,
           "overflowY": "visible",
           "overflowX": "visible"
         },
@@ -13868,7 +13868,7 @@
       "drawIndex": 0,
       "documentOverflowX": false,
       "documentOverflowY": true,
-      "documentScrollRange": 475,
+      "documentScrollRange": 516,
       "scrollTop": 0,
       "scrollRange": 0,
       "scrollbars": [],
@@ -13977,19 +13977,19 @@
           "name": "div.ps-set-summary",
           "rect": {
             "top": 1054.890625,
-            "bottom": 1141.28125,
+            "bottom": 1182.875,
             "left": 15,
             "right": 375,
             "width": 360,
-            "height": 86.390625
+            "height": 127.984375
           },
-          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集；二者没有固定的包含关系。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
+          "text": "两种独立筛选本次 Top-p 是 Top-k 的子集。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 Top-p：1 项，原概率质量 0.887 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
           "rect": {
-            "top": 1158.28125,
-            "bottom": 1209.15625,
+            "top": 1199.875,
+            "bottom": 1250.75,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -14000,8 +14000,8 @@
         {
           "name": "p.ei-next",
           "rect": {
-            "top": 1226.15625,
-            "bottom": 1253.65625,
+            "top": 1267.75,
+            "bottom": 1295.25,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -14012,19 +14012,19 @@
       ],
       "root": {
         "top": 155,
-        "bottom": 1253.65625,
+        "bottom": 1295.25,
         "left": 15,
         "right": 375,
         "width": 360,
-        "height": 1098.65625
+        "height": 1140.25
       },
       "scrollRect": {
         "top": 140,
-        "bottom": 1268.65625,
+        "bottom": 1310.25,
         "left": 0,
         "right": 390,
         "width": 390,
-        "height": 1128.65625
+        "height": 1170.25
       },
       "footer": {
         "top": 794,
@@ -14036,12 +14036,12 @@
       },
       "formulaFont": "27px",
       "variant": "real-config",
-      "checkedTextLines": 97,
+      "checkedTextLines": 99,
       "containers": [
         {
           "name": "div.visualization-scroll",
-          "clientHeight": 1129,
-          "scrollHeight": 1129,
+          "clientHeight": 1170,
+          "scrollHeight": 1170,
           "clientWidth": 390,
           "scrollWidth": 390,
           "overflowY": "visible",
@@ -14049,8 +14049,8 @@
         },
         {
           "name": "#stage-content",
-          "clientHeight": 1099,
-          "scrollHeight": 1099,
+          "clientHeight": 1140,
+          "scrollHeight": 1140,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -14058,8 +14058,8 @@
         },
         {
           "name": "article.embedding-intro.probability-lesson",
-          "clientHeight": 1099,
-          "scrollHeight": 1099,
+          "clientHeight": 1140,
+          "scrollHeight": 1140,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -14157,8 +14157,8 @@
         },
         {
           "name": "section.ps-main",
-          "clientHeight": 683,
-          "scrollHeight": 683,
+          "clientHeight": 725,
+          "scrollHeight": 725,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -14166,8 +14166,8 @@
         },
         {
           "name": "div.ps-filters",
-          "clientHeight": 683,
-          "scrollHeight": 683,
+          "clientHeight": 725,
+          "scrollHeight": 725,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -14931,8 +14931,8 @@
         },
         {
           "name": "div.ps-set-summary",
-          "clientHeight": 85,
-          "scrollHeight": 85,
+          "clientHeight": 127,
+          "scrollHeight": 127,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -14949,8 +14949,8 @@
         },
         {
           "name": "span",
-          "clientHeight": 21,
-          "scrollHeight": 21,
+          "clientHeight": 62,
+          "scrollHeight": 62,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -17920,7 +17920,7 @@
             "width": 1078,
             "height": 51.375
           },
-          "text": "两种独立筛选本次两个集合相同；二者没有固定的包含关系。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
+          "text": "两种独立筛选本次两个集合相同。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
@@ -18753,8 +18753,8 @@
           "name": "span",
           "clientHeight": 19,
           "scrollHeight": 19,
-          "clientWidth": 252,
-          "scrollWidth": 252,
+          "clientWidth": 708,
+          "scrollWidth": 708,
           "overflowY": "visible",
           "overflowX": "visible"
         },
@@ -21938,7 +21938,7 @@
             "width": 1152,
             "height": 51.375
           },
-          "text": "两种独立筛选本次两个集合相同；二者没有固定的包含关系。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
+          "text": "两种独立筛选本次两个集合相同。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
@@ -22771,8 +22771,8 @@
           "name": "span",
           "clientHeight": 19,
           "scrollHeight": 19,
-          "clientWidth": 252,
-          "scrollWidth": 252,
+          "clientWidth": 708,
+          "scrollWidth": 708,
           "overflowY": "visible",
           "overflowX": "visible"
         },
@@ -25938,7 +25938,7 @@
             "width": 778,
             "height": 48.1875
           },
-          "text": "两种独立筛选本次两个集合相同；二者没有固定的包含关系。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
+          "text": "两种独立筛选本次两个集合相同。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
@@ -26771,8 +26771,8 @@
           "name": "span",
           "clientHeight": 18,
           "scrollHeight": 18,
-          "clientWidth": 231,
-          "scrollWidth": 231,
+          "clientWidth": 649,
+          "scrollWidth": 649,
           "overflowY": "visible",
           "overflowX": "visible"
         },
@@ -29850,7 +29850,7 @@
       "drawIndex": 0,
       "documentOverflowX": false,
       "documentOverflowY": true,
-      "documentScrollRange": 445,
+      "documentScrollRange": 487,
       "scrollTop": 0,
       "scrollRange": 0,
       "scrollbars": [],
@@ -29898,8 +29898,8 @@
         {
           "name": "header.ei-heading",
           "rect": {
-            "top": -290,
-            "bottom": -107.578125,
+            "top": 155,
+            "bottom": 337.421875,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29910,8 +29910,8 @@
         {
           "name": "section.ei-rule.ps-rule",
           "rect": {
-            "top": -90.578125,
-            "bottom": 15.015625,
+            "top": 354.421875,
+            "bottom": 460.015625,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29922,8 +29922,8 @@
         {
           "name": "div.ps-controls",
           "rect": {
-            "top": 32.015625,
-            "bottom": 99.203125,
+            "top": 477.015625,
+            "bottom": 544.203125,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29934,8 +29934,8 @@
         {
           "name": "section",
           "rect": {
-            "top": 106.203125,
-            "bottom": 318.390625,
+            "top": 551.203125,
+            "bottom": 763.390625,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29946,8 +29946,8 @@
         {
           "name": "section",
           "rect": {
-            "top": 340.390625,
-            "bottom": 552.578125,
+            "top": 785.390625,
+            "bottom": 997.578125,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29958,20 +29958,20 @@
         {
           "name": "div.ps-set-summary",
           "rect": {
-            "top": 559.578125,
-            "bottom": 666.765625,
+            "top": 1004.578125,
+            "bottom": 1153.359375,
             "left": 15,
             "right": 375,
             "width": 360,
-            "height": 107.1875
+            "height": 148.78125
           },
-          "text": "两种独立筛选本次两个集合相同；二者没有固定的包含关系。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
+          "text": "两种独立筛选本次两个集合相同。两种方法的筛选标准不同，但在同一概率分布下，由于都按照概率从高到低排列，最终保留的候选集合是嵌套的。当前执行 完整分布采样：151670 项，原概率质量 1 → 重新归一化。"
         },
         {
           "name": "section.ps-notes",
           "rect": {
-            "top": 683.765625,
-            "bottom": 734.640625,
+            "top": 1170.359375,
+            "bottom": 1221.234375,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29982,8 +29982,8 @@
         {
           "name": "p.ei-next",
           "rect": {
-            "top": 751.640625,
-            "bottom": 779.140625,
+            "top": 1238.234375,
+            "bottom": 1265.734375,
             "left": 15,
             "right": 375,
             "width": 360,
@@ -29993,20 +29993,20 @@
         }
       ],
       "root": {
-        "top": -290,
-        "bottom": 779.140625,
+        "top": 155,
+        "bottom": 1265.734375,
         "left": 15,
         "right": 375,
         "width": 360,
-        "height": 1069.140625
+        "height": 1110.734375
       },
       "scrollRect": {
-        "top": -305,
-        "bottom": 794.140625,
+        "top": 140,
+        "bottom": 1280.734375,
         "left": 0,
         "right": 390,
         "width": 390,
-        "height": 1099.140625
+        "height": 1140.734375
       },
       "footer": {
         "top": 794,
@@ -30018,12 +30018,12 @@
       },
       "formulaFont": "27px",
       "variant": "full-candidate-simulation",
-      "checkedTextLines": 79,
+      "checkedTextLines": 81,
       "containers": [
         {
           "name": "div.visualization-scroll",
-          "clientHeight": 1099,
-          "scrollHeight": 1099,
+          "clientHeight": 1141,
+          "scrollHeight": 1141,
           "clientWidth": 390,
           "scrollWidth": 390,
           "overflowY": "visible",
@@ -30031,8 +30031,8 @@
         },
         {
           "name": "#stage-content",
-          "clientHeight": 1069,
-          "scrollHeight": 1069,
+          "clientHeight": 1111,
+          "scrollHeight": 1111,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -30040,8 +30040,8 @@
         },
         {
           "name": "article.embedding-intro.probability-lesson",
-          "clientHeight": 1069,
-          "scrollHeight": 1069,
+          "clientHeight": 1111,
+          "scrollHeight": 1111,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -30139,8 +30139,8 @@
         },
         {
           "name": "section.ps-main",
-          "clientHeight": 635,
-          "scrollHeight": 635,
+          "clientHeight": 676,
+          "scrollHeight": 676,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -30148,8 +30148,8 @@
         },
         {
           "name": "div.ps-filters",
-          "clientHeight": 635,
-          "scrollHeight": 635,
+          "clientHeight": 676,
+          "scrollHeight": 676,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -30778,8 +30778,8 @@
         },
         {
           "name": "div.ps-set-summary",
-          "clientHeight": 106,
-          "scrollHeight": 106,
+          "clientHeight": 148,
+          "scrollHeight": 148,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
@@ -30796,8 +30796,8 @@
         },
         {
           "name": "span",
-          "clientHeight": 21,
-          "scrollHeight": 21,
+          "clientHeight": 62,
+          "scrollHeight": 62,
           "clientWidth": 360,
           "scrollWidth": 360,
           "overflowY": "visible",
