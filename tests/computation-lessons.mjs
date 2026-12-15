@@ -31,6 +31,7 @@ import * as ffnRmsnormLesson from '../ffn-rmsnorm-lesson.js';
 import * as swigluLessonModule from '../swiglu-lesson.js';
 import * as finalLogitsModule from '../final-logits-lesson.js';
 import * as probabilityModule from '../probability-lesson.js';
+import * as autoregressiveModule from '../autoregressive-lesson.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -208,7 +209,7 @@ source += '\nglobalThis.acceptance = { get state() { return state; }, go, naviga
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...probabilityModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...probabilityModule, ...autoregressiveModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -222,7 +223,7 @@ const ranked = computation.rankedFor(logits, config);
 const chosen = engine.choose(ranked, engine.randomAt(config.seed, 0));
 const nextRow = model.forward(chosen), nextLogits = model.logits(nextRow);
 await api.ready({ tokenizer, questionLesson, ids, norms: model.norms, rows, logits, inspect:(...args)=>model.inspectProjection(...args), append: { rows: [nextRow], logits: nextLogits } });
-const click=data=>{const button={dataset:data,closest(){return {querySelector:()=>({textContent:''})};}};clicks.forEach(callback=>callback({target:{closest:selector=>selector.includes('button[data-ps-')?null:button}}));};
+const click=data=>{const button={dataset:data,closest(){return {querySelector:()=>({textContent:''})};}};clicks.forEach(callback=>callback({target:{closest:selector=>selector.includes('button[data-ps-')||selector.includes('button[data-ar-')?null:button}}));};
 api.go(3); click({learningDepth:'derivation'});
 assert.equal(api.state.learningDepth,'derivation');
 api.state.projectionComponent=17;
@@ -250,7 +251,7 @@ let teachingScenes=0;
 for(let stage=0;stage<12;stage++){
   if(stage===4){api.state.lessonStep=1;api.state.attentionPage=1;}
   api.go(stage);
-  await api.showLessonStep(99);assert.equal(api.state.lessonStep,[0,1,2,4,7,8,9,10].includes(stage)?1:0,'cannot skip ahead');
+  await api.showLessonStep(99);assert.equal(api.state.lessonStep,[0,1,2,4,7,8,9,10,11].includes(stage)?1:0,'cannot skip ahead');
   const steps=teaching.TEACHING_STEPS[stage];
   const o={...options,stage,trace,rows,norms:model.norms,round,roundIndex:0,lesson:questionLesson,tokenById};
   const before=rows[selected].layers[0].q.slice();
@@ -261,7 +262,7 @@ for(let stage=0;stage<12;stage++){
     for(const e of f.edges)assert.ok(f.nodes.some(n=>n.id===e.from)&&f.nodes.some(n=>n.id===e.to));
     assert.ok(!teaching.renderTeachingFrame(f).includes('NaN'),'no invented/missing numbers');
     if(stage===1&&step===4)await api.navigate(1);
-    else if(step&&stage!==0&&stage!==2&&stage!==7&&stage!==8&&stage!==9&&stage!==10&&stage!==4&&!(stage===1&&step<4))await api.showLessonStep(step);
+    else if(step&&stage!==0&&stage!==2&&stage!==7&&stage!==8&&stage!==9&&stage!==10&&stage!==11&&stage!==4&&!(stage===1&&step<4))await api.showLessonStep(step);
     teachingScenes++;
   }
   if(stage===0){
@@ -281,6 +282,10 @@ for(let stage=0;stage<12;stage++){
     await api.navigate(1);assert.equal(api.state.lessonStep,2);await api.navigate(1);assert.equal(api.state.lessonStep,3);
     await api.navigate(-1);assert.equal(api.state.lessonStep,2);await api.navigate(1);assert.equal(api.state.completedStages[stage],true);
     api.navigate(1);assert.equal(api.state.stage,stage===7?8:4);assert.deepEqual(rows[selected].layers[0].q,before);continue;
+  }
+  if(stage===11){
+    interactions.startPlayback();assert.equal(interactions.playbackMode,null);assert.equal(timers.size,0);interactions.startPlayback('history');assert.equal(interactions.playbackMode,null);
+    for(const n of [2,3,4]){await api.navigate(1);assert.equal(api.state.lessonStep,n);}await api.navigate(-1);assert.equal(api.state.lessonStep,3);await api.navigate(1);assert.equal(api.state.stage,11);assert.equal(api.state.history.length,0);continue;
   }
   if(stage===10){
     interactions.startPlayback();assert.equal(interactions.playbackMode,null);assert.equal(timers.size,0);interactions.startPlayback('history');assert.equal(interactions.playbackMode,null);
@@ -392,14 +397,14 @@ const generating=interactions.generate(true);assert.ok(finishAppend);
 await interactions.generate(true);finishAppend({rows:[nextRow],logits:nextLogits});await generating;
 assert.equal(api.state.history.length,1);assert.equal(api.state.done,false);
 // Full teaching playback stops at this stage and cannot append.
-api.go(11);interactions.startPlayback();for(let s=0;s<=teaching.TEACHING_STEPS[11].length;s++)await tick();
+api.go(11);interactions.startPlayback();assert.equal(timers.size,0,'Autoregressive teaching cannot schedule playback');
 assert.equal(interactions.playbackMode,null);assert.equal(api.state.history.length,1);
 click({clearRuns:''});
 api.selectRound(0);
 api.state.history[0].chosen = tokenModule.EOS;
 api.go(11);
-for (let step = 1; step <= teaching.TEACHING_STEPS[11].length; step++) await api.showLessonStep(step);
-assert.equal(elements.get('next').disabled, true, 'EOS disables next round');
+for (let step = 1; step <= 4; step++) await api.showLessonStep(step);
+api.state.done=true;api.state.autoregressiveCursor=api.state.history.length;api.navigate(1);assert.equal(api.state.completedStages[11],true);assert.equal(elements.get('next').disabled,true,'completed final page cannot generate another round');
 const stoppedRound = api.state.round;
 api.navigate(1);
 assert.equal(api.state.round, stoppedRound, 'EOS cannot enter another round');

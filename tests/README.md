@@ -1,5 +1,17 @@
 # 验证方法
 
+## Autoregressive Generation 四页手动教学
+
+```text
+node tests/autoregressive-lesson.mjs
+node tests/autoregressive-scope.mjs
+node tests/browser-autoregressive.mjs
+```
+
+使用实际 Qwen 模型与默认采样配置生成至 EOS，核对每轮完整输入 ID、Prefill/Decode、24 层 GQA 缓存增长及历史缓存不变；检查 27,648 个 K/V 分量和 112 个页面数值源。直接执行未改动的原 `emitToken`，覆盖 EOS、结束标记、最大长度与普通标点。异步读取失败和旧回复不能显示伪造数据。
+
+浏览器覆盖四页 × 四种尺寸 × 生成中/完成两种状态，共 32 组布局；检查真实追加、只读历史回放、14Q/2KV/64 维、首末层与缓存位置、完整回答、主动完成课程和 Sampling 回退。`AUTOREGRESSIVE_REPORT` 可输出数值记录，`AUTOREGRESSIVE_SCREENSHOTS` 可指定十六张截图目录。42 个其他模块/推理/布局源文件与基线保持一致。其余可选计算阶段当前保留 **38 个浏览器微步骤**，下面较早记录中的数量为当时状态。交付与修改文件清单见 `docs/autoregressive/README.md`。
+
 ## Probability & Sampling 四页手动教学
 
 ```text
