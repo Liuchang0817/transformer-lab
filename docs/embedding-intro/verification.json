@@ -1,0 +1,78 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct / shipped INT8 parameters",
+  "input": "你叫什么名字",
+  "contextLength": 33,
+  "bodyTokens": 4,
+  "embeddingShape": [
+    151936,
+    896
+  ],
+  "tokenizerBaseVocabulary": 151643,
+  "tokenizerAddedTokens": 22,
+  "fullComponentsVerified": 3584,
+  "displayedComponentsVerified": 20,
+  "source": "Float32 recorded token embedding; independently checked against INT8 × row scale and inspectTensor embedding slice",
+  "results": [
+    {
+      "token": "你",
+      "id": 56568,
+      "position": 24,
+      "lookupRow": 56568,
+      "firstFive": [
+        0.013660340569913387,
+        -0.03630774840712547,
+        0.020490512251853943,
+        0.001078448025509715,
+        -0.006830170284956694
+      ],
+      "dimension": 896,
+      "exact": true
+    },
+    {
+      "token": "叫",
+      "id": 99882,
+      "position": 25,
+      "lookupRow": 99882,
+      "firstFive": [
+        -0.0075164553709328175,
+        0.015032910741865635,
+        -0.005305733066052198,
+        -0.0075164553709328175,
+        0.015917198732495308
+      ],
+      "dimension": 896,
+      "exact": true
+    },
+    {
+      "token": "什么",
+      "id": 99245,
+      "position": 26,
+      "lookupRow": 99245,
+      "firstFive": [
+        -0.022007258608937263,
+        -0.017024483531713486,
+        0.008719857782125473,
+        -0.011626476421952248,
+        -0.018270177766680717
+      ],
+      "dimension": 896,
+      "exact": true
+    },
+    {
+      "token": "名字",
+      "id": 101419,
+      "position": 27,
+      "lookupRow": 101419,
+      "firstFive": [
+        -0.010361558757722378,
+        -0.006593719124794006,
+        -0.003296859562397003,
+        0.026845857501029968,
+        0.007064699195325375
+      ],
+      "dimension": 896,
+      "exact": true
+    }
+  ],
+  "readOnly": true
+}

@@ -1,5 +1,19 @@
 # 验证方法
 
+## Embedding & Position 第 1 页
+
+```text
+node tests/embedding-intro.mjs
+node tests/embedding-intro-scope.mjs
+node tests/browser-embedding-intro.mjs
+```
+
+数据测试读取项目真实 INT8 Embedding 权重、真实 Tokenizer 和完整聊天前向记录，核对四个正文 Token 的 ID、实际位置、Embedding 行索引、全部 3584 个向量分量，以及页面 20 个原始分量值。`EMBEDDING_REPORT` 可输出核对 JSON；`EMBEDDING_SCREENSHOT_DIR` 可指定截图目录。
+
+旧的查表相关内部步骤 1–3 合并到新的第 1 页；后续三个视图仍执行原内部步骤 4/5/6，教学内容、MatrixWorkbench 与数学逻辑不变，显示进度映射为 1/4–4/4。浏览器测试验证首屏无自动播放、四个 Token 同步高亮/查表、三种桌面尺寸及移动端、进入原第 2 页和回退。范围测试确认 25 个其他模块、模型、矩阵与基础布局源文件不变。
+
+原浏览器回归入口保留尾部三个 Embedding 视图及其余原阶段检查；新的首屏由独立测试覆盖。实际截图、来源与结果见 `docs/embedding-intro/README.md`。
+
 ## 当前 Tokenization 六页手动教学
 
 启动 `python serve.py --port 8880` 后运行：

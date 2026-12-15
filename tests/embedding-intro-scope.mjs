@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {lessonStep} from '../lesson-curriculum.js';
+const base='20c043d',normalized=bytes=>bytes.toString('utf8').replace(/\r\n/g,'\n');
+const files=['qwen2-tokenizer.js','qwen2.5/tokenizer.json','qwen2-runtime.js','qwen2-worker.js','engine.js','tensor-data.js','tensor-inspection.js','matrix-workbench.js','matrix-lesson.js','matrix-view.js','lesson.js','lesson-dom.js','lesson-curriculum.js','tokenization-lesson.js','stage-navigation.js','attention-course.js','attention-lesson.js','attention-guided.js','attention-qkv.js','attention-score.js','attention-softmax.js','attention-value.js','attention-heads.js','page.html','style.css'];
+for(const file of files)assert.equal(normalized(await readFile(file)),normalized(execFileSync('git',['show',`${base}:${file}`],{maxBuffer:30*1024*1024})),`${file} remains unchanged`);
+const source=execFileSync('git',['show',`${base}:lesson-curriculum.js`],{encoding:'utf8'}),old=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+for(const step of [4,5,6])assert.deepEqual(lessonStep(1,step),old.lessonStep(1,step),'the final three original Embedding views keep their original plans');
+console.log(`PASS: ${files.length} tokenizer/model/matrix/curriculum/Tokenization/Attention/navigation/layout sources unchanged; the final three Embedding plans are identical to ${base}.`);

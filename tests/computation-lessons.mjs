@@ -24,6 +24,7 @@ import {ATTENTION_COURSE,attentionPlan} from '../attention-course.js';
 import {createAttentionLesson} from '../attention-lesson.js';
 import * as tokenizationLesson from '../tokenization-lesson.js';
 import * as navigation from '../stage-navigation.js';
+import * as embeddingIntro from '../embedding-intro.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -201,7 +202,7 @@ source += '\nglobalThis.acceptance = { get state() { return state; }, go, naviga
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -243,7 +244,7 @@ let teachingScenes=0;
 for(let stage=0;stage<12;stage++){
   if(stage===4){api.state.lessonStep=1;api.state.attentionPage=1;}
   api.go(stage);
-  await api.showLessonStep(99);assert.equal(api.state.lessonStep,stage===0||stage===4?1:0,'cannot skip ahead');
+  await api.showLessonStep(99);assert.equal(api.state.lessonStep,[0,1,4].includes(stage)?1:0,'cannot skip ahead');
   const steps=teaching.TEACHING_STEPS[stage];
   const o={...options,stage,trace,rows,norms:model.norms,round,roundIndex:0,lesson:questionLesson,tokenById};
   const before=rows[selected].layers[0].q.slice();
@@ -253,7 +254,8 @@ for(let stage=0;stage<12;stage++){
     assert.equal(new Set(f.nodes.map(n=>n.id)).size,f.nodes.length);
     for(const e of f.edges)assert.ok(f.nodes.some(n=>n.id===e.from)&&f.nodes.some(n=>n.id===e.to));
     assert.ok(!teaching.renderTeachingFrame(f).includes('NaN'),'no invented/missing numbers');
-    if(step&&stage!==0&&stage!==4)await api.showLessonStep(step);
+    if(stage===1&&step===4)await api.navigate(1);
+    else if(step&&stage!==0&&stage!==4&&!(stage===1&&step<4))await api.showLessonStep(step);
     teachingScenes++;
   }
   if(stage===0){
