@@ -20,7 +20,7 @@
 
 ## 在线访问
 
-[打开在线实验](https://nyhahaha.github.io/transformer-generation-lab/)。合并到 `main` 后，GitHub Actions 自动下载并量化千问权重，再发布到 GitHub Pages。模型权重不提交到 Git 仓库。
+[打开在线实验](https://liuchang0817.github.io/transformer-lab/)。这是本仓库的独立在线版本。仓库需在 Settings → Pages 中选择 GitHub Actions 作为发布来源；推送到 `main` 后，发布流程自动准备千问权重并部署网站。可在 [Actions](https://github.com/Liuchang0817/transformer-lab/actions) 查看发布结果。模型权重不提交到 Git 仓库。
 
 ## 本地运行
 
