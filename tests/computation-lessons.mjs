@@ -22,6 +22,7 @@ import {createLessonMotion} from '../lesson-motion.js';
 import {createDOMLesson} from '../lesson-dom.js';
 import {ATTENTION_COURSE,attentionPlan} from '../attention-course.js';
 import {createAttentionLesson} from '../attention-lesson.js';
+import * as tokenizationLesson from '../tokenization-lesson.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -197,8 +198,9 @@ source = source.replace(/^import .*;\r?\n/gm, '').replaceAll('import.meta.url', 
   .replace(/^ensureTokenizer\(\)\.then.*$/m, '');
 source += '\nglobalThis.acceptance = { get state() { return state; }, go, navigate, showLessonStep, selectRound, selectPosition, setLayer, renderStage, renderLearning, readProjection, async ready(fixture) { tokenizer = fixture.tokenizer; questionLesson = fixture.questionLesson; promptIds = fixture.ids; norms = fixture.norms; state = { ...startState(), activations: fixture.rows, logits: fixture.logits }; worker = { postMessage(message) { const pending = workerPending; workerPending = undefined; pending.resolve(message.action === "inspectProjection" ? {inspection:fixture.inspect(...message.ids)} : fixture.append); } }; render(); } };';
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
+source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -230,7 +232,7 @@ click({labReset:''});assert.equal(api.state.experiments[4],undefined);
 click({quizAnswer:'1'});assert.equal(api.state.quizAnswers[4],1);
 // Transport is independent of learning depth, phase navigation and generation.
 api.state.learningDepth='intuition';api.go(0);
-api.navigate(1);assert.equal(api.state.lessonStep,1);assert.equal(api.state.learningDepth,'intuition');
+api.navigate(1);assert.equal(api.state.lessonStep,2);assert.equal(api.state.learningDepth,'intuition');
 api.state.learningDepth='derivation';api.go(4);
 const sameRow=api.state.row,sameHead=api.state.head;
 api.navigate(1);assert.equal(api.state.lessonStep,2,'Attention opens at lesson 1 and advances only on explicit navigation');
@@ -239,7 +241,7 @@ api.state.learningDepth='calculation';api.setLayer(0);
 let teachingScenes=0;
 for(let stage=0;stage<12;stage++){
   api.go(stage);
-  await api.showLessonStep(99);assert.equal(api.state.lessonStep,stage===4?1:0,'cannot skip ahead');
+  await api.showLessonStep(99);assert.equal(api.state.lessonStep,stage===0||stage===4?1:0,'cannot skip ahead');
   const steps=teaching.TEACHING_STEPS[stage];
   const o={...options,stage,trace,rows,norms:model.norms,round,roundIndex:0,lesson:questionLesson,tokenById};
   const before=rows[selected].layers[0].q.slice();
@@ -249,8 +251,19 @@ for(let stage=0;stage<12;stage++){
     assert.equal(new Set(f.nodes.map(n=>n.id)).size,f.nodes.length);
     for(const e of f.edges)assert.ok(f.nodes.some(n=>n.id===e.from)&&f.nodes.some(n=>n.id===e.to));
     assert.ok(!teaching.renderTeachingFrame(f).includes('NaN'),'no invented/missing numbers');
-    if(step&&stage!==4)await api.showLessonStep(step);
+    if(step&&stage!==0&&stage!==4)await api.showLessonStep(step);
     teachingScenes++;
+  }
+  if(stage===0){
+    interactions.startPlayback();assert.equal(interactions.playbackMode,null);assert.equal(timers.size,0);
+    interactions.startPlayback('history');assert.equal(interactions.playbackMode,null);
+    api.navigate(1);assert.equal(api.state.lessonStep,2);api.navigate(1);assert.equal(api.state.lessonStep,3);
+    await api.showLessonStep(4);assert.equal(api.state.lessonStep,3,'cannot skip the real merges');
+    for(let m=1;m<=questionLesson.merges.length;m++){api.navigate(1);assert.equal(api.state.lessonStep,3);assert.equal(api.state.tokenizationMerge,m);}
+    api.navigate(-1);assert.equal(api.state.tokenizationMerge,questionLesson.merges.length-1);api.navigate(1);
+    for(let n=4;n<=6;n++){api.navigate(1);assert.equal(api.state.lessonStep,n);}
+    api.navigate(-1);assert.equal(api.state.lessonStep,5);api.navigate(1);api.navigate(1);assert.equal(api.state.stage,1);
+    assert.deepEqual(rows[selected].layers[0].q,before);continue;
   }
   if(stage===4){api.go(5);assert.deepEqual(rows[selected].layers[0].q,before);continue;}
   api.navigate(-1);assert.equal(api.state.lessonStep,steps.length-1);
@@ -261,6 +274,8 @@ for(let stage=0;stage<12;stage++){
 }
 assert.equal(api.state.history.length,0,'all teaching steps leave actual generation untouched');
 await interactions.generate(false);assert.equal(api.state.history.length,1,'only generation appends');
+api.go(0);api.state.lessonStep=6;api.state.lessonToken=2;api.state.row=ids.length;api.navigate(1);
+assert.equal(api.state.stage,1);assert.equal(api.state.row,questionLesson.tokens[2].position,'Tokenization hands its tracked body Token to Embedding even after exploring generated positions');
 api.selectRound(1);api.selectPosition(ids.length);api.go(2);
 assert.equal(api.state.row,ids.length,'newly generated position remains selectable');
 api.go(9);assert.ok(elements.get('stage-content').innerHTML.includes('RMSNorm'));

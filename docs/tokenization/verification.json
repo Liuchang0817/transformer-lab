@@ -1,0 +1,167 @@
+{
+  "input": "你叫什么名字",
+  "tokenizerSHA256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "utf8": "E4 BD A0 E5 8F AB E4 BB 80 E4 B9 88 E5 90 8D E5 AD 97",
+  "characterCount": 6,
+  "byteCount": 18,
+  "mergeCount": 14,
+  "merges": [
+    {
+      "start": 3,
+      "split": 4,
+      "end": 5,
+      "rank": 5502
+    },
+    {
+      "start": 6,
+      "split": 7,
+      "end": 8,
+      "rank": 5886
+    },
+    {
+      "start": 12,
+      "split": 13,
+      "end": 14,
+      "rank": 6902
+    },
+    {
+      "start": 0,
+      "split": 1,
+      "end": 2,
+      "rank": 8263
+    },
+    {
+      "start": 15,
+      "split": 16,
+      "end": 17,
+      "rank": 10407
+    },
+    {
+      "start": 12,
+      "split": 14,
+      "end": 15,
+      "rank": 12816
+    },
+    {
+      "start": 9,
+      "split": 10,
+      "end": 11,
+      "rank": 17527
+    },
+    {
+      "start": 15,
+      "split": 17,
+      "end": 18,
+      "rank": 18344
+    },
+    {
+      "start": 0,
+      "split": 2,
+      "end": 3,
+      "rank": 56312
+    },
+    {
+      "start": 9,
+      "split": 11,
+      "end": 12,
+      "rank": 81340
+    },
+    {
+      "start": 6,
+      "split": 8,
+      "end": 9,
+      "rank": 98961
+    },
+    {
+      "start": 6,
+      "split": 9,
+      "end": 12,
+      "rank": 98989
+    },
+    {
+      "start": 3,
+      "split": 5,
+      "end": 6,
+      "rank": 99626
+    },
+    {
+      "start": 12,
+      "split": 15,
+      "end": 18,
+      "rank": 101163
+    }
+  ],
+  "tokens": [
+    {
+      "text": "你",
+      "id": 56568,
+      "bodyPosition": 0,
+      "modelPosition": 24,
+      "bytes": "E4 BD A0"
+    },
+    {
+      "text": "叫",
+      "id": 99882,
+      "bodyPosition": 1,
+      "modelPosition": 25,
+      "bytes": "E5 8F AB"
+    },
+    {
+      "text": "什么",
+      "id": 99245,
+      "bodyPosition": 2,
+      "modelPosition": 26,
+      "bytes": "E4 BB 80 E4 B9 88"
+    },
+    {
+      "text": "名字",
+      "id": 101419,
+      "bodyPosition": 3,
+      "modelPosition": 27,
+      "bytes": "E5 90 8D E5 AD 97"
+    }
+  ],
+  "bodyIds": [
+    56568,
+    99882,
+    99245,
+    101419
+  ],
+  "fullPromptLength": 33,
+  "fullPromptIds": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    56568,
+    99882,
+    99245,
+    101419,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "readOnly": true
+}

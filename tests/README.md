@@ -1,5 +1,18 @@
 # 验证方法
 
+## 当前 Tokenization 六页手动教学
+
+启动 `python serve.py --port 8880` 后运行：
+
+```text
+node tests/tokenization-lesson.mjs
+node tests/browser-tokenization.mjs
+```
+
+前者用真实 `tokenizer.json` 核对 UTF-8、全部 14 次合并的边界与优先级、词表 ID 和聊天模板位置；后者逐页、逐次操作合并及回退，并核对字符与字节、Token 与 ID 双向选择、跨页状态、无自动播放、三个桌面尺寸和移动端，以及进入原 Embedding / Attention 的行为。`TOKENIZATION_SCREENSHOT_DIR` 可指定截图目录，`TOKENIZATION_REPORT` 可指定真实数据核对 JSON。交付截图及每页目标、文案见 `docs/tokenization/README.md`。
+
+`browser-attention-regression.mjs` 保留其余十个阶段的原微步骤、动画、失败重试和真实生成测试；Tokenization 与 Attention 各由对应手动课程测试覆盖。原历史浏览器脚本保留作当时 UI 的基线。
+
 ## 当前 Attention 六步手动教学验收
 
 先启动 `python serve.py --port 8880`，再运行：
