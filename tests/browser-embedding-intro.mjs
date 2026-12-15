@@ -12,8 +12,8 @@ async function actual(){
  assert.equal(cells.cells.length,5);for(const c of cells.cells)assert.equal(c.shown,c.expected);assert.ok(cells.id!==cells.position);assert.equal(await page.locator('.ei-token-map [aria-pressed=true][data-token-id]').getAttribute('data-token-id'),String(cells.id));return cells;
 }
 try{
- await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>!document.querySelector('#generate').disabled,{},{timeout:240000});
- await page.locator('[data-stage="9"]').click();await page.locator('#transport-mode').selectOption('history');
+ await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>document.querySelector('[data-nav-main]')&&!document.querySelector('#generate').disabled,{},{timeout:240000});
+ await page.locator('[data-stage="10"]').click();await page.locator('#transport-mode').selectOption('history');
  await page.locator('[data-stage="1"]').click();await settled(1);
  assert.equal(await page.locator('.ei-token-strip [aria-pressed=true]').innerText(),'你');assert.equal(await page.locator('.ei-token-strip button').count(),4);assert.equal(await page.locator('.embedding-intro math').count(),2);assert.equal(await page.locator('.matrix-workbench').count(),0);
  const unchanged=await page.locator('.embedding-intro').innerHTML();await page.waitForTimeout(1500);assert.equal(await page.locator('.embedding-intro').innerHTML(),unchanged);await page.locator('[data-playback-toggle]').dispatchEvent('click');await page.locator('#replay-play').dispatchEvent('click');await settled(1);assert.equal(await page.locator('.embedding-intro').innerHTML(),unchanged);

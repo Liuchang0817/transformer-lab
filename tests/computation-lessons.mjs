@@ -29,6 +29,7 @@ import * as embeddingContinuation from '../embedding-continuation.js';
 import * as rmsnormLesson from '../rmsnorm-lesson.js';
 import * as ffnRmsnormLesson from '../ffn-rmsnorm-lesson.js';
 import * as swigluLessonModule from '../swiglu-lesson.js';
+import * as finalLogitsModule from '../final-logits-lesson.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -206,7 +207,7 @@ source += '\nglobalThis.acceptance = { get state() { return state; }, go, naviga
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
@@ -248,7 +249,7 @@ let teachingScenes=0;
 for(let stage=0;stage<12;stage++){
   if(stage===4){api.state.lessonStep=1;api.state.attentionPage=1;}
   api.go(stage);
-  await api.showLessonStep(99);assert.equal(api.state.lessonStep,[0,1,2,4,7,8].includes(stage)?1:0,'cannot skip ahead');
+  await api.showLessonStep(99);assert.equal(api.state.lessonStep,[0,1,2,4,7,8,9].includes(stage)?1:0,'cannot skip ahead');
   const steps=teaching.TEACHING_STEPS[stage];
   const o={...options,stage,trace,rows,norms:model.norms,round,roundIndex:0,lesson:questionLesson,tokenById};
   const before=rows[selected].layers[0].q.slice();
@@ -259,7 +260,7 @@ for(let stage=0;stage<12;stage++){
     for(const e of f.edges)assert.ok(f.nodes.some(n=>n.id===e.from)&&f.nodes.some(n=>n.id===e.to));
     assert.ok(!teaching.renderTeachingFrame(f).includes('NaN'),'no invented/missing numbers');
     if(stage===1&&step===4)await api.navigate(1);
-    else if(step&&stage!==0&&stage!==2&&stage!==7&&stage!==8&&stage!==4&&!(stage===1&&step<4))await api.showLessonStep(step);
+    else if(step&&stage!==0&&stage!==2&&stage!==7&&stage!==8&&stage!==9&&stage!==4&&!(stage===1&&step<4))await api.showLessonStep(step);
     teachingScenes++;
   }
   if(stage===0){
@@ -279,6 +280,12 @@ for(let stage=0;stage<12;stage++){
     await api.navigate(1);assert.equal(api.state.lessonStep,2);await api.navigate(1);assert.equal(api.state.lessonStep,3);
     await api.navigate(-1);assert.equal(api.state.lessonStep,2);await api.navigate(1);assert.equal(api.state.completedStages[stage],true);
     api.navigate(1);assert.equal(api.state.stage,stage===7?8:4);assert.deepEqual(rows[selected].layers[0].q,before);continue;
+  }
+  if(stage===9){
+    interactions.startPlayback();assert.equal(interactions.playbackMode,null);assert.equal(timers.size,0);
+    interactions.startPlayback('history');assert.equal(interactions.playbackMode,null);
+    api.navigate(-1);assert.equal(api.state.stage,8);api.go(9);assert.equal(api.state.lessonStep,1);
+    for(const n of [2,3]){await api.navigate(1);assert.equal(api.state.lessonStep,n);}await api.navigate(-1);assert.equal(api.state.lessonStep,2);await api.navigate(1);assert.equal(api.state.completedStages[9],true);api.navigate(1);assert.equal(api.state.stage,10);continue;
   }
   if(stage===8){
     interactions.startPlayback();assert.equal(interactions.playbackMode,null);assert.equal(timers.size,0);api.navigate(-1);assert.equal(api.state.stage,7);api.go(8);assert.equal(api.state.lessonStep,1);

@@ -1,5 +1,17 @@
 # 验证方法
 
+## Final RMSNorm & Logits 三页手动教学
+
+```text
+node tests/final-logits-lesson.mjs
+node tests/final-logits-scope.mjs
+node tests/browser-final-logits.mjs
+```
+
+真实数据检查覆盖 33 个位置的完整 896 维 Final RMSNorm、独立 Final γ 与实际 epsilon、全部 151,936 行的完整 LM Head 点积、真实权重共享操作数、Top 10 原始分数排序及有效 Tokenizer ID/存储填充行的区别。第一页保留正文追踪向量，第二/三页明确使用最后有效位置预测下一 Token；另查真实追加后的新位置和历史轮次。`FINAL_REPORT` 可输出数值报告，`FINAL_SCREENSHOTS` 可指定十二张截图目录。
+
+浏览器覆盖三页、四种尺寸、默认/边界候选 24 组实际布局，逐容器与逐行检查裁切、公式、底栏和滚动；核对真实 Worker 向量、权重、逐项乘积及 Logits，并检查手动进度、候选/Token/位置切换、SwiGLU 回退和原 Sampling 衔接。内部 stage 9 的原计算元数据保留。当前原浏览器回归保留其余五个计算阶段的 **58 个微步骤**；以下较早模块中的数量是当时的历史记录。交付与文件清单见 `docs/final-logits/README.md`。
+
 ## SwiGLU FFN 四页手动教学
 
 ```text
