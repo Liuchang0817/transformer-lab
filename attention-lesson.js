@@ -82,6 +82,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
       if(!exploring&&current.lesson===1)box.insertAdjacentHTML('afterbegin',`<h2 class="qkv-page-title">Attention · 1/6 · ${esc(current.title)}</h2>`);
       if(!exploring&&current.lesson===2)box.insertAdjacentHTML('afterbegin',`<h2 class="score-page-title">Attention · 2/6 · ${esc(current.title)}</h2>`);
       if(!exploring&&current.lesson===4)box.insertAdjacentHTML('afterbegin',`<h2 class="softmax-page-title">Attention · 4/6 · ${esc(current.title)}</h2>`);
+      if(!exploring&&current.lesson===5)box.insertAdjacentHTML('afterbegin',`<h2 class="value-page-title">Attention · 5/6 · ${esc(current.title)}</h2>`);
     },
     mount(plan){
       clearExtra();if(guided&&shell.dataset.mode==='guided'){key=guided.selectedKey;dim=guided.dimension;}guided?.dispose();selectedDetail=null;

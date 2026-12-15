@@ -1,0 +1,59 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct / shipped INT8 weights",
+  "input": "你叫什么名字",
+  "contextLength": 33,
+  "headDimension": 64,
+  "queryHeads": 14,
+  "kvHeads": 2,
+  "testedLayers": [
+    0,
+    23
+  ],
+  "testedHeads": [
+    0,
+    7,
+    13
+  ],
+  "testedTokens": [
+    {
+      "label": "你",
+      "position": 24
+    },
+    {
+      "label": "叫",
+      "position": 25
+    },
+    {
+      "label": "什么",
+      "position": 26
+    },
+    {
+      "label": "名字",
+      "position": 27
+    }
+  ],
+  "dimensionsChecked": 1536,
+  "exactAfterFloat32Rounding": 1536,
+  "maxAbsoluteDifferenceBeforeFloat32Rounding": 9.069630468871992e-8,
+  "example": {
+    "layer": 0,
+    "query": 24,
+    "token": "你",
+    "queryHead": 0,
+    "kvHead": 0,
+    "dimension": 0,
+    "positions": 33,
+    "effectivePositions": 25,
+    "completeSum": -0.009208380369234763,
+    "runtimeOutput": -0.009208380244672298,
+    "difference": -1.245624645096477e-10,
+    "firstFive": [
+      -0.009208380244672298,
+      0.00317895389162004,
+      -0.005333715584129095,
+      0.002696332987397909,
+      0.005742261651903391
+    ]
+  },
+  "readOnly": true
+}

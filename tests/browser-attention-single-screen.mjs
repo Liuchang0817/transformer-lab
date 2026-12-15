@@ -12,7 +12,7 @@ async function enter(){await page.locator('[data-stage="0"]').click();await page
 const geometry=()=>page.evaluate(()=>{
  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,height:b.height,width:b.width};};
  const v=document.querySelector('.visualization-scroll'),a=document.querySelector('.attention-native'),step=+document.querySelector('.attention-guide').dataset.guideStep;
- return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':step===2?'.score-page-title':step===4?'.softmax-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
+ return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':step===2?'.score-page-title':step===4?'.softmax-page-title':step===5?'.value-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
 });
 async function actualCells(){
  const cells=await page.evaluate(()=>{
@@ -22,7 +22,8 @@ async function actualCells(){
    if(role==='Q')expected=layer[first?'qRaw':'q'][h*D+d];
    if(role==='K'||role==='V')expected=window.realRows[j].layers[l][role==='K'&&first?'kRaw':role.toLowerCase()][kv*D+d];
    if(role==='A')expected=layer.weights[h][j]??0;
-   if(role==='H')expected=layer.mixed[h*D+d];
+   if(role==='H'||role==='SelectedOutput')expected=layer.mixed[h*D+d];
+   if(role==='Contribution'){expected=(layer.weights[h][j]??0)*window.realRows[j].layers[l].v[kv*D+d];if(expected===0)expected=0;}
    if(['Score','RawScore','Masked','Centered','Exp'].includes(role)){
     const scores=window.realRows.map((r,j)=>{let raw=0;for(let k=0;k<D;k++)raw+=layer.q[h*D+k]*r.layers[l].k[kv*D+k];return {raw,scaled:Math.fround(raw/Math.sqrt(D)),j};});
     const masked=scores.map(s=>s.j>q?-Infinity:s.scaled),max=Math.max(...masked),center=masked[j]-max;
@@ -33,6 +34,14 @@ async function actualCells(){
   });
  });
  for(const cell of cells)assert.equal(cell.displayed,cell.expected,`real Worker source ${JSON.stringify(cell)}`);
+ if(await page.locator('.av-lesson').count()){
+  const check=await page.evaluate(()=>{
+   const q=+document.querySelector('[data-attention-token-choice]').value,h=+document.querySelector('[data-attention-head]').value,l=+document.querySelector('#layer').value,d=+document.querySelector('[data-guide-dim]').value,layer=window.realRows[q].layers[l],D=layer.q.length/document.querySelector('[data-attention-head]').options.length,kv=Math.floor(h/(layer.q.length/layer.k.length));
+   let sum=0;for(let k=0;k<window.realRows.length;k++)sum+=(layer.weights[h][k]??0)*window.realRows[k].layers[l].v[kv*D+d];
+   return {sum,actual:layer.mixed[h*D+d],shownSum:+document.querySelector('[data-value-sum]').dataset.valueSum,shownOutput:+document.querySelector('[data-value-output]').dataset.valueOutput,key:+document.querySelector('.av-selected-row').dataset.valueRow,selectedWeight:+document.querySelector('.av-weight-row [aria-pressed=true]').dataset.slideTerm};
+  });
+  assert.equal(check.shownSum,check.sum);assert.equal(check.shownOutput,check.actual);assert.equal(Math.fround(check.sum),check.actual);assert.equal(check.key,check.selectedWeight);
+ }
  if(await page.locator('.softmax-lesson').count()){
   const row=await page.evaluate(()=>{
    const q=+document.querySelector('[data-attention-token-choice]').value,h=+document.querySelector('[data-attention-head]').value,l=+document.querySelector('#layer').value,layer=window.realRows[q].layers[l],d=layer.q.length/document.querySelector('[data-attention-head]').options.length,kv=Math.floor(h/(layer.q.length/layer.k.length));
@@ -61,12 +70,13 @@ try{
     for(const role of ['Masked','Centered','Exp','A'])assert.deepEqual(await page.locator(`[data-softmax-stage="${role}"] [data-position]`).evaluateAll(es=>es.map(e=>+e.dataset.position)),Array.from({length:T},(_,j)=>j));
     assert.ok(Math.abs(+(await page.locator('[data-softmax-sum]').getAttribute('data-softmax-sum'))-1)<1e-6);assert.match(await page.locator('.softmax-window-note').innerText(),/局部窗口不重新归一化/);
    }
-   if(n===5){assert.equal(await page.locator('.slide-value-matrix [data-role="V"]').count(),9);assert.ok(await page.locator('[data-slide-term][aria-pressed="true"]').count()>0,'representative product must highlight actual operands');}
+   if(n===5){assert.equal(await page.locator('.av-output-prefix [data-role="H"]').count(),5);assert.equal(await page.locator('[data-value-row]').count(),T);assert.equal(await page.locator('.av-weight-row [data-role="A"]').count(),T);assert.ok(await page.locator('.av-selected-row').count()===1);assert.equal(await page.locator('.av-source-table [data-role="V"]').count(),T*3);}
    if(n===6)assert.match(await page.locator('.attention-flow').innerText(),/Q\/K\/V.*Score.*Mask.*Softmax.*Weight × V.*Output/s);
    await actualCells();
    const g=await geometry();assert.equal(g.pageOverflow,false,JSON.stringify({width,n,g}));assert.ok(g.font>=15);
-   if(width>760&&!(n===4&&width<=1150)){assert.equal(g.overflow,false,`overflow ${JSON.stringify({width,n,g})}`);for(const name of ['question','formula','caption','result','range'])assert.ok(g[name].left>=g.viewport.left-1&&g[name].right<=g.viewport.right+1&&g[name].top>=g.viewport.top-1&&g[name].bottom<=g.viewport.bottom+1,`${name} invisible ${JSON.stringify({width,n,g})}`);assert.equal(g.scroll,0);for(const box of await page.locator('.softmax-process-steps>div,.mask-side,.slide-operand').all()){const b=await box.boundingBox();assert.ok(b.x>=g.viewport.left-1&&b.x+b.width<=g.viewport.right+1,'operands/process remain fully visible');}assert.ok(g.range.top>=Math.max(g.formula.bottom,g.caption.bottom)-1,`visual overlaps formula ${JSON.stringify({width,n,g})}`);assert.ok(g.result.top>=g.range.bottom-1,`result overlaps visual ${JSON.stringify({width,n,g})}`);}
-   if(width<=760||(n===4&&width<=1150)){await page.locator('.attention-native').evaluate(el=>el.scrollTop=el.scrollHeight);const bounds=await page.locator('.guide-result').boundingBox();assert.ok(bounds.y+bounds.height<=g.footer.top+1,'narrow-screen result reachable without shrinking text');if([3,4].includes(n))await shot(`mobile-result-${n}-${width}x${height}`);await page.locator('.attention-native').evaluate(el=>el.scrollTop=0);}
+   if(width>760&&!([4,5].includes(n)&&width<=1150)){assert.equal(g.overflow,false,`overflow ${JSON.stringify({width,n,g})}`);for(const name of ['question','formula','caption','result','range'])assert.ok(g[name].left>=g.viewport.left-1&&g[name].right<=g.viewport.right+1&&g[name].top>=g.viewport.top-1&&g[name].bottom<=g.viewport.bottom+1,`${name} invisible ${JSON.stringify({width,n,g})}`);assert.equal(g.scroll,0);for(const box of await page.locator('.softmax-process-steps>div,.mask-side,.slide-operand').all()){const b=await box.boundingBox();assert.ok(b.x>=g.viewport.left-1&&b.x+b.width<=g.viewport.right+1,'operands/process remain fully visible');}assert.ok(g.range.top>=Math.max(g.formula.bottom,g.caption.bottom)-1,`visual overlaps formula ${JSON.stringify({width,n,g})}`);assert.ok(g.result.top>=g.range.bottom-1,`result overlaps visual ${JSON.stringify({width,n,g})}`);}
+   if(width<=760||([4,5].includes(n)&&width<=1150)){await page.locator('.attention-native').evaluate(el=>el.scrollTop=el.scrollHeight);const bounds=await page.locator('.guide-result').boundingBox();assert.ok(bounds.y+bounds.height<=g.footer.top+1,'narrow-screen result reachable without shrinking text');if([3,4].includes(n))await shot(`mobile-result-${n}-${width}x${height}`);await page.locator('.attention-native').evaluate(el=>el.scrollTop=0);}
+   if(n===5&&[1366,1440].includes(width)&&process.env.VALUE_SCREENSHOT_DIR){await mkdir(process.env.VALUE_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:`${process.env.VALUE_SCREENSHOT_DIR}/attention-value-${width}x${height}.png`});}
    assert.ok(g.footer.bottom<=height+1);assert.ok(await page.locator('.guide-formula math').count()>0);if(width===1440||width===1366)await shot(`section-${n}-${width}x${height}`);if([3,4].includes(n))await shot(`layout-${n}-${width}x${height}`);
   }
  }
@@ -100,7 +110,19 @@ try{
  }
  await page.locator(`[data-attention-token="${softmaxToken}"]`).click();await settle(4);await page.locator('[data-attention-head]').selectOption('0');await settle(4);
  await page.locator('[data-attention-mode]').click();await settle(4);assert.ok(await page.locator('.matrix-view').count()>0,'original free exploration remains available from page 4');await page.locator('[data-attention-mode]').click();await settle(4);assert.equal(await page.locator('.softmax-lesson').count(),1);await actualCells();
- await page.locator('#next').click();await settle(5);await page.locator('[data-guide-dim]').fill('9');await page.locator('[data-guide-dim]').press('Tab');await page.locator('[data-slide-term="24"]').first().click();assert.match(await page.locator('.guide-result').innerText(),/V\[24,9\]/);await actualCells();
+ await page.locator('#next').click();await settle(5);await page.locator('[data-guide-dim]').fill('9');await page.locator('[data-guide-dim]').press('Tab');await page.locator('[data-slide-term="24"]').first().click();assert.equal(await page.locator('[data-guide-dim]').inputValue(),'9');assert.equal(await page.locator('.av-selected-row').getAttribute('data-value-row'),'24');await actualCells();
+
+ const valueToken=await page.locator('[data-attention-token-choice]').inputValue();
+ for(const dimension of [0,4,17,63,9]){
+  await page.locator('[data-guide-dim]').fill(String(dimension));await page.locator('[data-guide-dim]').press('Tab');await actualCells();assert.equal(await page.locator('.av-source-table thead [data-value-dim][aria-pressed=true]').getAttribute('data-value-dim'),String(dimension));
+ }
+ for(let k=0;k<T;k++){await page.locator(`.av-weight-row [data-slide-term="${k}"]`).click();await actualCells();}
+ for(const token of bodyTokens){
+  await page.locator(`[data-attention-token="${token}"]`).click();await settle(5);
+  for(const head of ['0','7','13']){await page.locator('[data-attention-head]').selectOption(head);await settle(5);await actualCells();}
+ }
+ await page.locator(`[data-attention-token="${valueToken}"]`).click();await settle(5);await page.locator('[data-attention-head]').selectOption('0');await settle(5);
+ const valueStatic=await page.locator('.av-lesson').innerHTML();await page.waitForTimeout(1200);assert.equal(await page.locator('.av-lesson').innerHTML(),valueStatic,'Value aggregation never advances or animates automatically');
  await page.locator('#next').click();await settle(6);assert.ok(await page.locator('#next').isDisabled());
  const outputLabel=await page.locator('.guide-canvas .matrix-detail').getAttribute('aria-label'),actual=await page.evaluate(()=>{const q=+document.querySelector('[data-attention-token-choice]').value;return window.realRows[q].layers[0].mixed[9];});assert.ok(Math.abs(Number(outputLabel.split(' = ')[1])-actual)<1e-5*Math.max(1,Math.abs(actual)));
  await page.locator('#previous').click();await settle(5);await page.locator('[data-attention-token="26"]').click();await settle(5);assert.equal(await page.locator('.attention-lesson').getAttribute('data-attention-query'),'26');await actualCells();

@@ -5,6 +5,7 @@ import {slideFormula,slideDiagram,slideExample,SLIDE_CSS} from './attention-slid
 import {QKV_CSS} from './attention-qkv.js';
 import {SCORE_CSS,SCORE_CAPTION} from './attention-score.js';
 import {createSoftmaxLesson,SOFTMAX_CSS,SOFTMAX_CAPTION,softmaxFormula,softmaxNotes} from './attention-softmax.js';
+import {createValueLesson,VALUE_CSS,VALUE_CAPTION,valueFormula,valueNotes,valueShape} from './attention-value.js';
 import {VectorView,matrixMarkup,escapeHTML as esc,numberLabel as num} from './matrix-view.js';
 
 const BASE_GUIDED_CSS=`
@@ -22,7 +23,7 @@ body:has(.attention-lesson) .header-context label:has(#position),body:has(.atten
 @media(max-width:760px){.central-workspace:has(.attention-lesson) .workspace-heading{padding:8px 16px;min-height:44px}.central-workspace:has(.attention-lesson) #stage-title{font-size:23px}.central-workspace:has(.attention-lesson) .visualization-scroll{padding:10px 16px;overflow:auto}.inference-workbench:has(.attention-lesson)[data-inspector=open],.inference-workbench:has(.attention-lesson)[data-inspector=open][data-nav=collapsed]{grid-template-columns:minmax(0,1fr)}.attention-lesson .attention-context select{max-width:142px}.attention-lesson .attention-context button{margin-left:0}.attention-guide{grid-template-rows:auto auto auto minmax(130px,1fr) auto auto;height:auto;min-height:100%}.attention-guide h2{font-size:19px}.attention-guide .guide-caption{font-size:15px}.attention-lesson[data-mode=guided] .attention-native{overflow:auto}.attention-lesson .attention-context small{display:none}.attention-lesson .context-inspector{inset:0 0 0 auto}}
 `;
 
-export const GUIDED_CSS=BASE_GUIDED_CSS+SLIDE_CSS+COMPARISON_CSS+QKV_CSS+SCORE_CSS+SOFTMAX_CSS;
+export const GUIDED_CSS=BASE_GUIDED_CSS+SLIDE_CSS+COMPARISON_CSS+QKV_CSS+SCORE_CSS+SOFTMAX_CSS+VALUE_CSS;
 
 export function createGuidedAttention({root,onSelect,onInterrupt}){
  let view,comparison,model,kind='Q',scaled=true,selectedKey=0,dimension=0,term=0,detail,maskRow=0,lastInfoKey;
@@ -38,11 +39,11 @@ export function createGuidedAttention({root,onSelect,onInterrupt}){
   if(!model)return;
   const step=model.plan.lesson,key=[step,kind,scaled,selectedKey,dimension,term,maskRow,view?.state.col??0].join(':');
   if(key===lastInfoKey)return;lastInfoKey=key;
-  root.querySelector('.guide-formula').innerHTML=step===4?softmaxFormula():slideFormula(step,scaled);
-  if(![3,4].includes(step))root.querySelector('.guide-diagram').innerHTML=slideDiagram(model,{selectedKey,term,dimension,kind,scaled});
+  root.querySelector('.guide-formula').innerHTML=step===5?valueFormula():step===4?softmaxFormula():slideFormula(step,scaled);
+  if(![3,4,5].includes(step))root.querySelector('.guide-diagram').innerHTML=slideDiagram(model,{selectedKey,term,dimension,kind,scaled});
   if(step===2){const row=root.querySelector('.score-row'),item=row.querySelector('[aria-pressed=true]');row.scrollLeft=item.offsetLeft-row.offsetLeft-(row.clientWidth-item.offsetWidth)/2;}
-  comparison?.update(selectedKey,step===3?maskRow:model.query);
-  root.querySelector('.guide-result').innerHTML=step===4?softmaxNotes():slideExample(step===3?{...model,query:maskRow}:model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
+  comparison?.update(selectedKey,step===3?maskRow:step===5?dimension:model.query);
+  root.querySelector('.guide-result').innerHTML=step===5?valueNotes(model):step===4?softmaxNotes():slideExample(step===3?{...model,query:maskRow}:model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
  }
  function pick(row,col){
   onInterrupt();selectedKey=col;maskRow=row;detail=selectionDetail(row,col);info();
@@ -52,6 +53,7 @@ export function createGuidedAttention({root,onSelect,onInterrupt}){
   const {a,query:q,plan}=model;
   if(plan.lesson===3)comparison=createAttentionComparison({root:root.querySelector('.guide-comparison'),model,key:selectedKey,onPick:({row,col})=>pick(row,col)});
   if(plan.lesson===4)comparison=createSoftmaxLesson({root:root.querySelector('.guide-comparison'),model,key:selectedKey,onPick:({row,col})=>pick(row,col)});
+  if(plan.lesson===5)comparison=createValueLesson({root:root.querySelector('.guide-diagram'),model});
   if(plan.lesson===6){
    const source=matrix({id:'attention-output',name:`Attention Output · 位置 ${q} · 单头 H`,shape:[1,a.H.shape[1]],dtype:'真实运行时单头输出',get:(_,d)=>a.H.get(q,d)}),box=root.querySelector('.guide-canvas');
    box.innerHTML=matrixMarkup('guided-output',source,{vector:true});
@@ -67,12 +69,13 @@ export function createGuidedAttention({root,onSelect,onInterrupt}){
    if(plan.lesson===3)selectedKey=Math.min(T-1,args.query+1);
    if(plan.lesson===4)selectedKey=args.query;
    if(plan.lesson===5)term=selectedKey;
-   root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${plan.lesson===4?SOFTMAX_CAPTION:plan.lesson===2?SCORE_CAPTION:esc(plan.why)}${[1,2,4].includes(plan.lesson)?'':`<span class="slide-summary">${esc(plan.result)}</span>`}</p></div><div class="guide-visual"><div class="guide-diagram"></div><div class="guide-comparison"></div><div class="guide-canvas"></div>${plan.lesson===6?'<div class="attention-flow" aria-label="Attention 完整数据流"><span>Q/K/V</span> → <span>Score</span> → <span>Mask</span> → <span>Softmax</span> → <span>Weight × V</span> → <strong>Output</strong></div>':''}</div><output class="guide-result" aria-live="polite"></output></div>`;
+   root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${plan.lesson===5?VALUE_CAPTION+valueShape(args):plan.lesson===4?SOFTMAX_CAPTION:plan.lesson===2?SCORE_CAPTION:esc(plan.why)}${[1,2,4,5].includes(plan.lesson)?'':`<span class="slide-summary">${esc(plan.result)}</span>`}</p></div><div class="guide-visual"><div class="guide-diagram"></div><div class="guide-comparison"></div><div class="guide-canvas"></div>${plan.lesson===6?'<div class="attention-flow" aria-label="Attention 完整数据流"><span>Q/K/V</span> → <span>Score</span> → <span>Mask</span> → <span>Softmax</span> → <span>Weight × V</span> → <strong>Output</strong></div>':''}</div><output class="guide-result" aria-live="polite"></output></div>`;
    root.onclick=event=>{
     const b=event.target.closest('button');if(!b)return;event.stopPropagation();onInterrupt();
     if(b.dataset.slideKind){kind=b.dataset.slideKind;info();}
     if(b.dataset.slideKey!==undefined){selectedKey=+b.dataset.slideKey;detail=selectionDetail(args.query,selectedKey);info();}
     if(b.dataset.slideTerm!==undefined){term=+b.dataset.slideTerm;selectedKey=term;detail=selectionDetail(args.query,selectedKey);info();}
+    if(b.dataset.valueDim!==undefined){dimension=integer(b.dataset.valueDim,0,c.headDim-1);info();}
     if(b.dataset.maskKey!==undefined)pick(args.query,+b.dataset.maskKey);
     if(b.hasAttribute('data-guide-scale')){scaled=!scaled;info();}
     if(b.hasAttribute('data-guide-dimensions')){detail={title:'完整投影与单头切片',body:`<p>完整 Q：[T,${c.tensors.q_proj[0]}] = ${c.heads}×${c.headDim}；完整 K/V：[T,${c.tensors.k_proj[0]}] / [T,${c.tensors.v_proj[0]}] = ${c.kvHeads}×${c.headDim}。当前选定头的一条 ${c.headDim} 维向量；GQA 让多组 Query 共享 KV。</p>`};onSelect();}
