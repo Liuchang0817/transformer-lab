@@ -1,5 +1,17 @@
 # 验证方法
 
+## Attention 前 RMSNorm 三页手动教学
+
+```text
+node tests/rmsnorm-lesson.mjs
+node tests/rmsnorm-scope.mjs
+node tests/browser-rmsnorm.mjs
+```
+
+真实权重测试逐项核对四个正文 Token、全部 24 层的完整 896 维 RMS、实际 epsilon、可学习 γ 及 Float32 归一化和输出，检查局部五维不会代替完整计算。`RMS_REPORT` 可输出核对 JSON；`RMS_SCREENSHOTS` 可指定截图目录。浏览器验证三页在三种桌面尺寸的单屏布局、Token/层/维度选择、手动进度及往返、无自动播放、进入 Attention 和独立 FFN RMSNorm。
+
+本次仅将内部阶段 2 的原七个计算微步骤组织成三页课件，课程和数学引擎保留。当前 `browser-attention-regression.mjs` 保留其他八个计算阶段的 81 个原微步骤；Tokenization、Embedding、Attention 及本模块分别使用对应浏览器入口。FFN RMSNorm（内部阶段 7）仍使用原七步和独立真实数据。截图、修改清单与核对结果见 `docs/rmsnorm/README.md`。
+
 ## Embedding & Position 第 2～4 页
 
 ```text

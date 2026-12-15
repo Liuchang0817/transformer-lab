@@ -26,7 +26,7 @@ try{
   await page.locator('#previous').click();await settled(3);assert.equal(await page.locator('[data-bpe-fragment]').innerText(),'「什么」');
  }
  await page.setViewportSize({width:1440,height:900});await page.locator('[data-stage="2"]').click();
- for(let n=1;n<=7;n++){await page.locator('#next').click();await settled(n);}
+ for(let n=2;n<=3;n++){await page.locator('#next').click();await settled(n);}
  await page.locator('#next').click();await settled(1);assert.equal(await page.locator('[data-stage="4"]').getAttribute('aria-current'),'step');
  assert.equal(await page.locator('[data-attention-page]').count(),6);assert.equal(await page.locator('[data-attention-page="2"]').isDisabled(),true);
  const token=await page.locator('[data-attention-token-choice] option').nth(2).getAttribute('value');

@@ -1,0 +1,575 @@
+{
+  "layouts": [
+    {
+      "width": 1366,
+      "page": 1,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 322.390625,
+        "bottom": 609.5,
+        "left": 264,
+        "right": 1342
+      },
+      "rule": {
+        "top": 229.171875,
+        "bottom": 310.390625,
+        "left": 264,
+        "right": 1342
+      },
+      "notes": {
+        "top": 621.5,
+        "bottom": 659,
+        "left": 264,
+        "right": 1342
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 240,
+        "right": 1366
+      },
+      "sections": [
+        {
+          "top": 323.546875,
+          "bottom": 608.328125,
+          "left": 264,
+          "right": 884.234375
+        },
+        {
+          "top": 338.53125,
+          "bottom": 593.328125,
+          "left": 914.234375,
+          "right": 1342
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "page": 2,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 334.8125,
+        "bottom": 591.8125,
+        "left": 264,
+        "right": 1342
+      },
+      "rule": {
+        "top": 229.171875,
+        "bottom": 322.8125,
+        "left": 264,
+        "right": 1342
+      },
+      "notes": {
+        "top": 603.8125,
+        "bottom": 659,
+        "left": 264,
+        "right": 1342
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 240,
+        "right": 1366
+      },
+      "sections": [
+        {
+          "top": 336.3125,
+          "bottom": 403.703125,
+          "left": 264,
+          "right": 1342
+        },
+        {
+          "top": 440.5,
+          "bottom": 561.5,
+          "left": 264,
+          "right": 1342
+        },
+        {
+          "top": 569.5,
+          "bottom": 590.296875,
+          "left": 264,
+          "right": 1342
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "page": 3,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 326.015625,
+        "bottom": 609.5,
+        "left": 264,
+        "right": 1342
+      },
+      "rule": {
+        "top": 229.171875,
+        "bottom": 314.015625,
+        "left": 264,
+        "right": 1342
+      },
+      "notes": {
+        "top": 621.5,
+        "bottom": 659,
+        "left": 264,
+        "right": 1342
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 240,
+        "right": 1366
+      },
+      "sections": [
+        {
+          "top": 335.15625,
+          "bottom": 490.15625,
+          "left": 264,
+          "right": 1342
+        },
+        {
+          "top": 533.34375,
+          "bottom": 600.34375,
+          "left": 264,
+          "right": 1342
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "page": 1,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 354.390625,
+        "bottom": 719.5,
+        "left": 264,
+        "right": 1416
+      },
+      "rule": {
+        "top": 237.171875,
+        "bottom": 334.390625,
+        "left": 264,
+        "right": 1416
+      },
+      "notes": {
+        "top": 739.5,
+        "bottom": 783,
+        "left": 264,
+        "right": 1416
+      },
+      "footer": {
+        "top": 842,
+        "bottom": 900,
+        "left": 240,
+        "right": 1440
+      },
+      "sections": [
+        {
+          "top": 360.546875,
+          "bottom": 713.328125,
+          "left": 264,
+          "right": 928.03125
+        },
+        {
+          "top": 409.53125,
+          "bottom": 664.328125,
+          "left": 958.03125,
+          "right": 1416
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "page": 2,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 366.8125,
+        "bottom": 701.8125,
+        "left": 264,
+        "right": 1416
+      },
+      "rule": {
+        "top": 237.171875,
+        "bottom": 346.8125,
+        "left": 264,
+        "right": 1416
+      },
+      "notes": {
+        "top": 721.8125,
+        "bottom": 783,
+        "left": 264,
+        "right": 1416
+      },
+      "footer": {
+        "top": 842,
+        "bottom": 900,
+        "left": 240,
+        "right": 1440
+      },
+      "sections": [
+        {
+          "top": 368.8125,
+          "bottom": 450.203125,
+          "left": 264,
+          "right": 1416
+        },
+        {
+          "top": 505,
+          "bottom": 662,
+          "left": 264,
+          "right": 1416
+        },
+        {
+          "top": 679,
+          "bottom": 699.796875,
+          "left": 264,
+          "right": 1416
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "page": 3,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 358.015625,
+        "bottom": 719.5,
+        "left": 264,
+        "right": 1416
+      },
+      "rule": {
+        "top": 237.171875,
+        "bottom": 338.015625,
+        "left": 264,
+        "right": 1416
+      },
+      "notes": {
+        "top": 739.5,
+        "bottom": 783,
+        "left": 264,
+        "right": 1416
+      },
+      "footer": {
+        "top": 842,
+        "bottom": 900,
+        "left": 240,
+        "right": 1440
+      },
+      "sections": [
+        {
+          "top": 382.15625,
+          "bottom": 571.15625,
+          "left": 264,
+          "right": 1416
+        },
+        {
+          "top": 614.34375,
+          "bottom": 695.34375,
+          "left": 264,
+          "right": 1416
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "page": 1,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 302.28125,
+        "bottom": 617.203125,
+        "left": 228,
+        "right": 1006
+      },
+      "rule": {
+        "top": 220.96875,
+        "bottom": 292.28125,
+        "left": 228,
+        "right": 1006
+      },
+      "notes": {
+        "top": 627.203125,
+        "bottom": 663,
+        "left": 228,
+        "right": 1006
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 210,
+        "right": 1024
+      },
+      "sections": [
+        {
+          "top": 319.34375,
+          "bottom": 600.125,
+          "left": 228,
+          "right": 677.78125
+        },
+        {
+          "top": 332.453125,
+          "bottom": 587.015625,
+          "left": 695.78125,
+          "right": 1006
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "page": 2,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 324.609375,
+        "bottom": 581.828125,
+        "left": 228,
+        "right": 1006
+      },
+      "rule": {
+        "top": 220.96875,
+        "bottom": 314.609375,
+        "left": 228,
+        "right": 1006
+      },
+      "notes": {
+        "top": 591.828125,
+        "bottom": 663,
+        "left": 228,
+        "right": 1006
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 210,
+        "right": 1024
+      },
+      "sections": [
+        {
+          "top": 329.125,
+          "bottom": 390.71875,
+          "left": 228,
+          "right": 1006
+        },
+        {
+          "top": 427.515625,
+          "bottom": 548.515625,
+          "left": 228,
+          "right": 1006
+        },
+        {
+          "top": 556.515625,
+          "bottom": 577.3125,
+          "left": 228,
+          "right": 1006
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "page": 3,
+      "overflow": false,
+      "scrollOverflow": false,
+      "mainOverflow": false,
+      "main": {
+        "top": 304.609375,
+        "bottom": 593.40625,
+        "left": 228,
+        "right": 1006
+      },
+      "rule": {
+        "top": 220.96875,
+        "bottom": 294.609375,
+        "left": 228,
+        "right": 1006
+      },
+      "notes": {
+        "top": 603.40625,
+        "bottom": 663,
+        "left": 228,
+        "right": 1006
+      },
+      "footer": {
+        "top": 710,
+        "bottom": 768,
+        "left": 210,
+        "right": 1024
+      },
+      "sections": [
+        {
+          "top": 318.4375,
+          "bottom": 472.4375,
+          "left": 228,
+          "right": 1006
+        },
+        {
+          "top": 515.625,
+          "bottom": 579.5625,
+          "left": 228,
+          "right": 1006
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "page": 1,
+      "overflow": false,
+      "scrollOverflow": true,
+      "mainOverflow": false,
+      "main": {
+        "top": 539.3125,
+        "bottom": 1085.359375,
+        "left": 15,
+        "right": 375
+      },
+      "rule": {
+        "top": 389.5625,
+        "bottom": 524.3125,
+        "left": 15,
+        "right": 375
+      },
+      "notes": {
+        "top": 1100.359375,
+        "bottom": 1159.953125,
+        "left": 15,
+        "right": 375
+      },
+      "footer": {
+        "top": 794,
+        "bottom": 844,
+        "left": 0,
+        "right": 390
+      },
+      "sections": [
+        {
+          "top": 539.3125,
+          "bottom": 823.59375,
+          "left": 15,
+          "right": 375
+        },
+        {
+          "top": 841.59375,
+          "bottom": 1085.359375,
+          "left": 15,
+          "right": 375
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "page": 2,
+      "overflow": false,
+      "scrollOverflow": true,
+      "mainOverflow": false,
+      "main": {
+        "top": 568.0625,
+        "bottom": 999.90625,
+        "left": 15,
+        "right": 375
+      },
+      "rule": {
+        "top": 389.5625,
+        "bottom": 553.0625,
+        "left": 15,
+        "right": 375
+      },
+      "notes": {
+        "top": 1014.90625,
+        "bottom": 1157.25,
+        "left": 15,
+        "right": 375
+      },
+      "footer": {
+        "top": 794,
+        "bottom": 844,
+        "left": 0,
+        "right": 390
+      },
+      "sections": [
+        {
+          "top": 568.0625,
+          "bottom": 715.0625,
+          "left": 15,
+          "right": 375
+        },
+        {
+          "top": 769.4375,
+          "bottom": 971.109375,
+          "left": 15,
+          "right": 375
+        },
+        {
+          "top": 979.109375,
+          "bottom": 999.90625,
+          "left": 15,
+          "right": 375
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "page": 3,
+      "overflow": false,
+      "scrollOverflow": true,
+      "mainOverflow": false,
+      "main": {
+        "top": 541.921875,
+        "bottom": 905.453125,
+        "left": 15,
+        "right": 375
+      },
+      "rule": {
+        "top": 389.5625,
+        "bottom": 526.921875,
+        "left": 15,
+        "right": 375
+      },
+      "notes": {
+        "top": 920.453125,
+        "bottom": 1003.84375,
+        "left": 15,
+        "right": 375
+      },
+      "footer": {
+        "top": 794,
+        "bottom": 844,
+        "left": 0,
+        "right": 390
+      },
+      "sections": [
+        {
+          "top": 541.921875,
+          "bottom": 775.09375,
+          "left": 15,
+          "right": 375
+        },
+        {
+          "top": 818.28125,
+          "bottom": 905.453125,
+          "left": 15,
+          "right": 375
+        }
+      ]
+    }
+  ],
+  "browserErrors": [],
+  "prefill": 1,
+  "append": 0,
+  "manual": true,
+  "tokenLayerDimensionUpdates": true,
+  "backForward": true,
+  "ffnStageUnchanged": true
+}
