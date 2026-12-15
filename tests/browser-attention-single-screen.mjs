@@ -12,7 +12,7 @@ async function enter(){await page.locator('[data-stage="0"]').click();await page
 const geometry=()=>page.evaluate(()=>{
  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,height:b.height,width:b.width};};
  const v=document.querySelector('.visualization-scroll'),a=document.querySelector('.attention-native'),step=+document.querySelector('.attention-guide').dataset.guideStep;
- return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':step===2?'.score-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
+ return {pageOverflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,viewport:r('.visualization-scroll'),caption:r('.guide-caption'),formula:r('.guide-formula'),question:r(step===1?'.qkv-page-title':step===2?'.score-page-title':step===4?'.softmax-page-title':'.attention-guide h2'),result:r('.guide-result'),range:r([3,4].includes(step)?'.guide-comparison':step===6?'.guide-canvas':'.guide-diagram'),footer:r('.transport'),scroll:v.scrollTop,overflow:v.scrollHeight>v.clientHeight+2||a.scrollHeight>a.clientHeight+2,font:parseFloat(getComputedStyle(document.querySelector('.guide-caption')).fontSize)};
 });
 async function actualCells(){
  const cells=await page.evaluate(()=>{
@@ -33,6 +33,16 @@ async function actualCells(){
   });
  });
  for(const cell of cells)assert.equal(cell.displayed,cell.expected,`real Worker source ${JSON.stringify(cell)}`);
+ if(await page.locator('.softmax-lesson').count()){
+  const row=await page.evaluate(()=>{
+   const q=+document.querySelector('[data-attention-token-choice]').value,h=+document.querySelector('[data-attention-head]').value,l=+document.querySelector('#layer').value,layer=window.realRows[q].layers[l],d=layer.q.length/document.querySelector('[data-attention-head]').options.length,kv=Math.floor(h/(layer.q.length/layer.k.length));
+   const masked=window.realRows.map((r,j)=>{let s=0;for(let k=0;k<d;k++)s+=layer.q[h*d+k]*r.layers[l].k[kv*d+k];return j>q?-Infinity:Math.fround(s/Math.sqrt(d));});
+   const max=Math.max(...masked),denominator=masked.reduce((s,x)=>s+Math.exp(x-max),0),sum=Array.from(layer.weights[h]).reduce((s,x)=>s+x,0);
+   return {max,denominator,sum,shownMax:+document.querySelector('[data-softmax-max]').dataset.softmaxMax,shownDenominator:+document.querySelector('[data-softmax-denominator]').dataset.softmaxDenominator,shownSum:+document.querySelector('[data-softmax-sum]').dataset.softmaxSum,selected:[...document.querySelectorAll('[data-softmax-stage] button[aria-pressed=true]')].map(e=>+e.dataset.softmaxCell)};
+  });
+  assert.equal(row.shownMax,row.max);assert.equal(row.shownDenominator,row.denominator,'denominator uses all valid positions, not the visible window');assert.equal(row.shownSum,row.sum);assert.ok(Math.abs(row.sum-1)<1e-6);assert.equal(row.selected.length,4);assert.ok(row.selected.every(j=>j===row.selected[0]),'all four stages highlight the same Key');
+ }
+
 }
 try{
  await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>!document.querySelector('#generate').disabled,{},{timeout:240000});await enter();
@@ -46,17 +56,21 @@ try{
    if(n===1){assert.equal(await page.locator('.slide-role').count(),3);for(const role of ['Q','K','V'])assert.equal(await page.locator(`.slide-role [data-role="${role}"]`).count(),5);}
    if(n===2){assert.equal(await page.locator('.slide-operation [data-role="Q"]').count(),6);assert.equal(await page.locator('.score-row [data-role="Score"]').count(),T);assert.equal(await page.locator('.score-keys thead th').count(),7);}
    if(n===3){assert.equal(await page.locator('.mask-pair .matrix-view').count(),2);for(const shape of await page.locator('.mask-pair .matrix-header code').allTextContents())assert.equal(shape,`[${T}, ${T}]`);assert.equal(await page.locator('.mask-future-note').isVisible(),true);}
-   if(n===4){assert.equal(await page.locator('.softmax-comparison .vector-view').count(),2);assert.match(await page.locator('.softmax-invariant').innerText(),/权重和 = 1/);assert.equal(await page.locator('.softmax-process-steps>div').count(),3);}
+   if(n===4){
+    assert.equal(await page.locator('[data-softmax-stage]').count(),4);assert.equal(await page.locator('.softmax-key-steps>li').count(),4);
+    for(const role of ['Masked','Centered','Exp','A'])assert.deepEqual(await page.locator(`[data-softmax-stage="${role}"] [data-position]`).evaluateAll(es=>es.map(e=>+e.dataset.position)),Array.from({length:T},(_,j)=>j));
+    assert.ok(Math.abs(+(await page.locator('[data-softmax-sum]').getAttribute('data-softmax-sum'))-1)<1e-6);assert.match(await page.locator('.softmax-window-note').innerText(),/局部窗口不重新归一化/);
+   }
    if(n===5){assert.equal(await page.locator('.slide-value-matrix [data-role="V"]').count(),9);assert.ok(await page.locator('[data-slide-term][aria-pressed="true"]').count()>0,'representative product must highlight actual operands');}
    if(n===6)assert.match(await page.locator('.attention-flow').innerText(),/Q\/K\/V.*Score.*Mask.*Softmax.*Weight × V.*Output/s);
    await actualCells();
    const g=await geometry();assert.equal(g.pageOverflow,false,JSON.stringify({width,n,g}));assert.ok(g.font>=15);
-   if(width>760){assert.equal(g.overflow,false,`overflow ${JSON.stringify({width,n,g})}`);for(const name of ['question','formula','caption','result','range'])assert.ok(g[name].left>=g.viewport.left-1&&g[name].right<=g.viewport.right+1&&g[name].top>=g.viewport.top-1&&g[name].bottom<=g.viewport.bottom+1,`${name} invisible ${JSON.stringify({width,n,g})}`);assert.equal(g.scroll,0);for(const box of await page.locator('.softmax-process-steps>div,.mask-side,.slide-operand').all()){const b=await box.boundingBox();assert.ok(b.x>=g.viewport.left-1&&b.x+b.width<=g.viewport.right+1,'operands/process remain fully visible');}assert.ok(g.range.top>=Math.max(g.formula.bottom,g.caption.bottom)-1,`visual overlaps formula ${JSON.stringify({width,n,g})}`);assert.ok(g.result.top>=g.range.bottom-1,`result overlaps visual ${JSON.stringify({width,n,g})}`);}
-   if(width<=760){await page.locator('.attention-native').evaluate(el=>el.scrollTop=el.scrollHeight);const bounds=await page.locator('.guide-result').boundingBox();assert.ok(bounds.y+bounds.height<=g.footer.top+1,'mobile result reachable');if([3,4].includes(n))await shot(`mobile-result-${n}-${width}x${height}`);await page.locator('.attention-native').evaluate(el=>el.scrollTop=0);}
+   if(width>760&&!(n===4&&width<=1150)){assert.equal(g.overflow,false,`overflow ${JSON.stringify({width,n,g})}`);for(const name of ['question','formula','caption','result','range'])assert.ok(g[name].left>=g.viewport.left-1&&g[name].right<=g.viewport.right+1&&g[name].top>=g.viewport.top-1&&g[name].bottom<=g.viewport.bottom+1,`${name} invisible ${JSON.stringify({width,n,g})}`);assert.equal(g.scroll,0);for(const box of await page.locator('.softmax-process-steps>div,.mask-side,.slide-operand').all()){const b=await box.boundingBox();assert.ok(b.x>=g.viewport.left-1&&b.x+b.width<=g.viewport.right+1,'operands/process remain fully visible');}assert.ok(g.range.top>=Math.max(g.formula.bottom,g.caption.bottom)-1,`visual overlaps formula ${JSON.stringify({width,n,g})}`);assert.ok(g.result.top>=g.range.bottom-1,`result overlaps visual ${JSON.stringify({width,n,g})}`);}
+   if(width<=760||(n===4&&width<=1150)){await page.locator('.attention-native').evaluate(el=>el.scrollTop=el.scrollHeight);const bounds=await page.locator('.guide-result').boundingBox();assert.ok(bounds.y+bounds.height<=g.footer.top+1,'narrow-screen result reachable without shrinking text');if([3,4].includes(n))await shot(`mobile-result-${n}-${width}x${height}`);await page.locator('.attention-native').evaluate(el=>el.scrollTop=0);}
    assert.ok(g.footer.bottom<=height+1);assert.ok(await page.locator('.guide-formula math').count()>0);if(width===1440||width===1366)await shot(`section-${n}-${width}x${height}`);if([3,4].includes(n))await shot(`layout-${n}-${width}x${height}`);
   }
  }
- console.log('PASS: six manual lessons, full T×T Mask pair, two Softmax rows and three transformations, exact five-prefix QKV/Query, Value matrix, actual source cells, five viewport sizes.');
+ console.log('PASS: six manual lessons, full T×T Mask pair, four aligned Softmax stages and a linked Key calculation, exact five-prefix QKV/Query, Value matrix, actual source cells, five viewport sizes.');
  await page.setViewportSize({width:1440,height:900});await enter();
  const unchanged=await page.locator('.attention-guide').innerHTML();await page.waitForTimeout(3200);assert.equal(await page.locator('.attention-guide').innerHTML(),unchanged,'no opening animation or timed changes');
  await page.locator('[data-playback-toggle]').dispatchEvent('click');await page.locator('#replay-play').dispatchEvent('click');await page.waitForTimeout(1300);await settle(1);assert.equal(await page.locator('.attention-guide').innerHTML(),unchanged,'hidden/programmatic playback cannot advance Attention');
@@ -74,8 +88,18 @@ try{
  await page.locator('#next').click();await settle(3);
  const before=page.locator('[data-mask-view="before"] .matrix-overview'),rect=await before.boundingBox();await before.click({position:{x:30+(rect.width-40)*26.5/T,y:12+100*24.5/T}});assert.match(await page.locator('.guide-result').innerText(),/Query 24 \/ Key 26/);assert.match(await page.locator('.guide-result').innerText(),/−∞/);await actualCells();
  const after=page.locator('[data-mask-view="after"] .matrix-overview');await after.focus();await after.press('ArrowLeft');assert.match(await page.locator('.guide-result').innerText(),/Key 25/);await after.press('ArrowLeft');assert.match(await page.locator('.guide-result').innerText(),/可访问位置/);
- await page.locator('#next').click();await settle(4);await page.locator('[data-softmax-key]').selectOption('26');assert.match(await page.locator('.softmax-process-steps').innerText(),/−∞/);assert.equal(await page.locator('.softmax-process [data-role="A"]').innerText(),'0');await actualCells();await shot('softmax-future-zero');await page.locator('[data-attention-head]').selectOption('7');await settle(4);await actualCells();await page.locator('[data-attention-head]').selectOption('0');await settle(4);
- await page.locator('[data-softmax-key]').selectOption('24');await actualCells();const staticPhase=await page.locator('.softmax-process').innerHTML();await page.waitForTimeout(1400);assert.equal(await page.locator('.softmax-process').innerHTML(),staticPhase);
+ await page.locator('#next').click();await settle(4);await page.locator('[data-softmax-stage="Masked"] [data-softmax-cell="26"]').click();assert.match(await page.locator('.softmax-key-steps').innerText(),/−∞/);assert.equal(await page.locator('.softmax-key-example [data-role="A"]').textContent(),'0');await actualCells();await shot('softmax-future-zero');await page.locator('[data-attention-head]').selectOption('7');await settle(4);await actualCells();await page.locator('[data-attention-head]').selectOption('0');await settle(4);
+ await page.locator('[data-softmax-stage="A"] [data-softmax-cell="24"]').click();await actualCells();const staticPhase=await page.locator('.softmax-lesson').innerHTML();await page.waitForTimeout(1400);assert.equal(await page.locator('.softmax-lesson').innerHTML(),staticPhase);
+
+ const softmaxToken=await page.locator('[data-attention-token-choice]').inputValue();
+ for(let j=0;j<T;j++){const role=['Masked','Centered','Exp','A'][j%4];await page.locator(`[data-softmax-stage="${role}"] [data-softmax-cell="${j}"]`).click();await actualCells();}
+ const fullDenominator=await page.locator('[data-softmax-denominator]').getAttribute('data-softmax-denominator');await page.locator('.softmax-row-scroll').evaluate(e=>e.scrollLeft=0);await actualCells();assert.equal(await page.locator('[data-softmax-denominator]').getAttribute('data-softmax-denominator'),fullDenominator);
+ for(const token of bodyTokens){
+  await page.locator(`[data-attention-token="${token}"]`).click();await settle(4);
+  for(const head of ['0','7','13']){await page.locator('[data-attention-head]').selectOption(head);await settle(4);await actualCells();await page.locator(`[data-softmax-stage="A"] [data-softmax-cell="${T-1}"]`).click();await actualCells();}
+ }
+ await page.locator(`[data-attention-token="${softmaxToken}"]`).click();await settle(4);await page.locator('[data-attention-head]').selectOption('0');await settle(4);
+ await page.locator('[data-attention-mode]').click();await settle(4);assert.ok(await page.locator('.matrix-view').count()>0,'original free exploration remains available from page 4');await page.locator('[data-attention-mode]').click();await settle(4);assert.equal(await page.locator('.softmax-lesson').count(),1);await actualCells();
  await page.locator('#next').click();await settle(5);await page.locator('[data-guide-dim]').fill('9');await page.locator('[data-guide-dim]').press('Tab');await page.locator('[data-slide-term="24"]').first().click();assert.match(await page.locator('.guide-result').innerText(),/V\[24,9\]/);await actualCells();
  await page.locator('#next').click();await settle(6);assert.ok(await page.locator('#next').isDisabled());
  const outputLabel=await page.locator('.guide-canvas .matrix-detail').getAttribute('aria-label'),actual=await page.evaluate(()=>{const q=+document.querySelector('[data-attention-token-choice]').value;return window.realRows[q].layers[0].mixed[9];});assert.ok(Math.abs(Number(outputLabel.split(' = ')[1])-actual)<1e-5*Math.max(1,Math.abs(actual)));
