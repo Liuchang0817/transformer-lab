@@ -16,6 +16,7 @@ import { createAttentionLesson } from './attention-lesson.js';
 import { TOKENIZATION_COURSE, prepareTokenization, renderTokenization } from './tokenization-lesson.js';
 import { TEACHING_NAVIGATION, navigationStage, navigationMarkup } from './stage-navigation.js';
 import { embeddingIntroStep, embeddingPage, renderEmbeddingIntro } from './embedding-intro.js';
+import { EMBEDDING_TITLES, renderEmbeddingContinuation } from './embedding-continuation.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -28,6 +29,8 @@ const showToken = id => escape(label(id));
 let tokenizer;
 let questionLesson;
 let tokenizationData;
+let embeddingRope;
+let embeddingRopeRevision=0;
 let promptIds = [];
 let worker;
 let workerRequest = 0;
@@ -223,15 +226,16 @@ function renderConsole() {
 }
 
 function renderTransport() {
-  const intro=embeddingIntroStep(state.stage,state.lessonStep),manual=state.stage===0||state.stage===4||intro,names=stepNames(),mode=manual?'lesson':state.transportMode??'lesson';
+  const intro=embeddingIntroStep(state.stage,state.lessonStep),manual=state.stage===0||state.stage===4||state.stage===1,names=stepNames(),mode=manual?'lesson':state.transportMode??'lesson';
   byId('lab').dataset.attentionManual=String(state.stage===4);
   byId('lab').dataset.tokenizationManual=String(state.stage===0);
   byId('lab').dataset.embeddingIntro=String(intro);
+  byId('lab').dataset.embeddingContinuation=String(state.stage===1&&!intro);
   document.querySelectorAll('.transport-mode-label,.transport-caption,[data-playback-toggle],[data-step-restart],[data-stage-restart]').forEach(el=>el.hidden=manual);
   byId('execution-controls').innerHTML=mode==='history'?`<div class="execution-progress"><span>${state.history.length?'生成记录':'还没有生成记录'}</span><progress max="${Math.max(1,state.history.length)}" value="${Math.min(state.history.length,state.round+1)}" aria-label="历史回放进度"></progress><small>${Math.min(state.history.length,state.round+1)}/${state.history.length}</small></div>`:`<div class="execution-progress"><span>${state.lessonStep===0?'准备开始':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small><progress data-animation-progress max="1" value="${lessonMotion.state.progress}" aria-label="当前微步骤动画进度"></progress><small>${lessonMotion.state.status==='playing'?'演示中':lessonMotion.state.status==='paused'?'已暂停':'逐步教学'}</small></div>`;
   if(manual)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>点击下一步继续</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="Attention 教学进度"></progress><small>${state.lessonStep}/${names.length}</small></div>`;
   if(state.stage===0)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>逐页学习 · 手动推进</span><progress max="6" value="${state.lessonStep}" aria-label="Tokenization 教学进度"></progress><small>${state.lessonStep}/6</small></div>`;
-  if(state.stage===1)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>${intro?'点击下一步继续':names[state.lessonStep-1]}</span><progress max="4" value="${embeddingPage(state.lessonStep)}" aria-label="Embedding 教学进度"></progress><small>${embeddingPage(state.lessonStep)}/4</small></div>`;
+  if(state.stage===1)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>${intro?'点击下一步继续':EMBEDDING_TITLES[embeddingPage(state.lessonStep)-1]}</span><progress max="4" value="${embeddingPage(state.lessonStep)}" aria-label="Embedding 教学进度"></progress><small>${embeddingPage(state.lessonStep)}/4</small></div>`;
   byId('transport-mode').value=mode;
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
@@ -253,6 +257,7 @@ function stopPlayback({keepLesson=false}={}) {
   if(!keepLesson){currentLessonPlan=null;currentLessonData=null;}
 }
 function startPlayback(mode='lesson') {
+  if(state.stage===1)return;
   if(embeddingIntroStep(state.stage,state.lessonStep))return;
   if(state.stage===0)return; // Tokenization pages and BPE merges advance only on user clicks.
   if(state.stage===4)return; // Attention is a manual lesson, including when invoked programmatically.
@@ -271,6 +276,7 @@ function startPlayback(mode='lesson') {
   const epoch=playbackEpoch;renderTransport();renderConsole();playbackTimer=setTimeout(()=>playbackTick(mode,epoch),100);
 }
 async function playbackTick(mode,epoch){
+  if(state.stage===1){stopPlayback({keepLesson:true});renderTransport();return;}
   if(embeddingIntroStep(state.stage,state.lessonStep)){stopPlayback({keepLesson:true});renderTransport();return;}
   if(state.stage===0){stopPlayback({keepLesson:true});renderTransport();return;}
   if(state.stage===4){stopPlayback({keepLesson:true});renderTransport();return;}
@@ -296,6 +302,21 @@ function preserveDetails(root, html) {
 
 function decode(ids, streaming = false) {
   return tokenizer?.decode(ids, streaming) ?? '';
+}
+
+function readEmbeddingRope(){
+  const position=questionLesson?.tokens[state.lessonToken]?.position,pair=state.embeddingPair??0,key=`${position}:${pair}`;
+  if(!tensorConfig||!Number.isInteger(position)||embeddingRope?.key===key)return;
+  const revision=++embeddingRopeRevision;embeddingRope={key,pending:true};
+  askWorker('inspectRope',[position,pair]).then(result=>{
+    if(revision!==embeddingRopeRevision)return;
+    embeddingRope={key,...result.rope};
+    if(state.stage===1&&state.lessonStep===6)renderStage();
+  }).catch(error=>{
+    if(revision!==embeddingRopeRevision)return;
+    embeddingRope={key,error:`真实 RoPE 读取未完成：${error.message}`};
+    if(state.stage===1&&state.lessonStep===6)renderStage();
+  });
 }
 
 function renderStage() {
@@ -327,6 +348,11 @@ function renderStage() {
     matrixWorkbench.dispose();
     byId('stage-content').innerHTML=renderEmbeddingIntro({lesson:questionLesson,selected:state.lessonToken,rows:state.activations,config:tensorConfig,ids:opts.trace.ids,question:QUESTION});
   }
+  else if(state.stage===1){
+    matrixWorkbench.dispose();
+    if(state.lessonStep===6)readEmbeddingRope();
+    byId('stage-content').innerHTML=renderEmbeddingContinuation({lesson:questionLesson,selected:state.lessonToken,rows:state.activations,config:tensorConfig,ids:opts.trace.ids,question:QUESTION,page:embeddingPage(state.lessonStep),layer:state.layer,head:state.head,pair:state.embeddingPair??0,vector:state.embeddingRopeVector??'Q',rope:embeddingRope});
+  }
   else if(state.stage===4){matrixWorkbench.dispose();byId('stage-tools').innerHTML='';attentionLesson.update(opts,tensorConfig,state.lessonStep);}
   else if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
   else {
@@ -349,6 +375,10 @@ function renderStage() {
   }
   if(embeddingIntroStep(state.stage,state.lessonStep)){
     byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';byId('previous').disabled=true;
+  }
+  if(state.stage===1&&state.lessonStep>=4){
+    byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';
+    if(state.lessonStep===6){byId('next').textContent='进入 RMSNorm →';byId('next').disabled=busy||!embeddingRope||embeddingRope.pending||Boolean(embeddingRope.error);}
   }
   renderLearning();
 }
@@ -425,6 +455,11 @@ async function showLessonStep(step,{replay=false}={}) {
   if(busy&&state.stage>0||step<0||step>stepNames().length||!replay&&step>state.lessonStep+1)return false;
   if(embeddingIntroStep(state.stage,step)){
     stopPlayback({keepLesson:true});state.lessonStep=1;currentLessonPlan=lessonStep(1,1);renderNav();renderStage();return true;
+  }
+  if(state.stage===1){
+    stopPlayback({keepLesson:true});state.lessonStep=step;currentLessonPlan=null;
+    if(step===6)state.completedStages[1]=true;
+    renderNav();renderStage();return true;
   }
   if(state.stage===0){
     if(step<1)return false;
@@ -552,7 +587,8 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
-  if(embeddingIntroStep(state.stage,state.lessonStep)&&data.embeddingToken!==undefined){
+  if(state.stage===1&&data.embeddingVector!==undefined){state.embeddingRopeVector=data.embeddingVector;renderStage();return;}
+  if(state.stage===1&&data.embeddingToken!==undefined){
     selectPosition(questionLesson.tokens[+data.embeddingToken].position);renderStage();
     byId('stage-content').querySelector(`[data-embedding-token="${data.embeddingToken}"]`)?.focus({preventScroll:true});return;
   }
@@ -985,6 +1021,12 @@ byId('transport-mode').addEventListener('change',({target})=>{
   render();
 });
 document.addEventListener('change',({target})=>{
+  if(state.stage===1&&target.matches('[data-embedding-head],[data-embedding-pair],[data-embedding-layer]')){
+    if(target.hasAttribute('data-embedding-head'))state.head=Number(target.value);
+    if(target.hasAttribute('data-embedding-pair'))state.embeddingPair=Number(target.value);
+    if(target.hasAttribute('data-embedding-layer'))state.layer=Number(target.value);
+    renderStage();return;
+  }
   if(target.id==='layer'){stopPlayback();setLayer(Number(target.value));state.selection=null;render();byId('layer').focus({preventScroll:true});return;}
   if(target.id==='position'){stopPlayback();selectPosition(Number(target.value));state.lessonStep=0;state.selection={kind:'token'};render();byId('position').focus({preventScroll:true});return;}
   if(target.hasAttribute('data-head-select')){stopPlayback();state.head=Number(target.value);state.selection={kind:'head'};state.lessonStep=0;render();byId('stage-tools').querySelector('select')?.focus({preventScroll:true});return;}

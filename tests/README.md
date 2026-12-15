@@ -1,5 +1,17 @@
 # 验证方法
 
+## Embedding & Position 第 2～4 页
+
+```text
+node tests/embedding-continuation.mjs
+node tests/embedding-continuation-scope.mjs
+node tests/browser-embedding-continuation.mjs
+```
+
+真实数据检查覆盖完整 `33×896` 输入矩阵、全部 Query Heads 和二维维度对、两层与四个正文位置的 Q/K 旋转，直接核对运行时 Float32 结果及图中坐标。当前模型底数为 `1,000,000`，采用 `j` 与 `j + headDim/2` 的分半配对，不能套用相邻存储维度或底数 `10,000`。浏览器通过原 `inspectRope` 读取真实 cos/sin，并检查单屏布局、Token/Head/维度对/层切换、Q/K 坐标图、无自动播放、与第 1 页往返以及进入原 RMSNorm。
+
+`EMBEDDING_CONTINUATION_REPORT` 可输出真实数据核对 JSON，`EMBEDDING_CONTINUATION_SCREENSHOTS` 可指定截图目录。第 1 页源码、样式和数据读取保持不变；原浏览器回归保留其余九个计算阶段的 88 个微步骤，Embedding 四页分别由两个专用浏览器测试覆盖。交付见 `docs/embedding-continuation/README.md`。
+
 ## Embedding & Position 第 1 页
 
 ```text
@@ -10,7 +22,7 @@ node tests/browser-embedding-intro.mjs
 
 数据测试读取项目真实 INT8 Embedding 权重、真实 Tokenizer 和完整聊天前向记录，核对四个正文 Token 的 ID、实际位置、Embedding 行索引、全部 3584 个向量分量，以及页面 20 个原始分量值。`EMBEDDING_REPORT` 可输出核对 JSON；`EMBEDDING_SCREENSHOT_DIR` 可指定截图目录。
 
-旧的查表相关内部步骤 1–3 合并到新的第 1 页；后续三个视图仍执行原内部步骤 4/5/6，教学内容、MatrixWorkbench 与数学逻辑不变，显示进度映射为 1/4–4/4。浏览器测试验证首屏无自动播放、四个 Token 同步高亮/查表、三种桌面尺寸及移动端、进入原第 2 页和回退。范围测试确认 25 个其他模块、模型、矩阵与基础布局源文件不变。
+旧的查表相关内部步骤 1–3 合并到第 1 页。第 2～4 页仍保留内部标识 4/5/6，现在使用独立课件渲染，显示进度保持 1/4–4/4。首屏浏览器测试验证无自动播放、四个 Token 同步高亮/查表、三种桌面尺寸及移动端、进入新第 2 页和回退。首屏实现本身未改动，范围检查见续页测试。
 
 原浏览器回归入口保留尾部三个 Embedding 视图及其余原阶段检查；新的首屏由独立测试覆盖。实际截图、来源与结果见 `docs/embedding-intro/README.md`。
 

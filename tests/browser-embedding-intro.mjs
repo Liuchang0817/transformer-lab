@@ -26,14 +26,10 @@ try{
   if(width>=1024){assert.equal(geometry.scrollOverflow,false,JSON.stringify({width,geometry}));assert.equal(geometry.mainOverflow,false,JSON.stringify({width,geometry}));assert.equal(geometry.vectorOverflow,false,JSON.stringify({width,geometry}));for(const section of geometry.sections)assert.ok(section.top>=geometry.main.top-1&&section.bottom<=geometry.main.bottom+1,'lookup chain fits the main region');assert.ok(geometry.main.bottom<=geometry.notes.top);assert.equal(geometry.scroll,0);await page.screenshot({path:`${output}/embedding-intro-${width}x${height}.png`});}
   for(const selector of ['[data-playback-toggle]','.transport-caption','.generation-dock'])assert.equal(await page.locator(selector).isVisible(),false);
  }
- await page.setViewportSize({width:1440,height:900});await page.locator('.ei-token-strip [data-embedding-token="2"]').click();const source=await actual();await page.locator('#next').click();await settled(4);assert.equal(await page.locator('#transport-mode').inputValue(),'lesson','explicit teaching navigation leaves history mode');assert.equal(await page.locator('.embedding-intro').count(),0);assert.equal(await page.locator('.matrix-workbench').count(),1);assert.equal(await page.locator('[aria-label="Embedding 教学进度"]').getAttribute('value'),'2');assert.match(await page.locator('[data-output-coordinate]').innerText(),new RegExp(`E\\[${source.id},`));
- await page.locator('[data-output-row]').fill('0');await page.locator('[data-output-row]').press('Tab');
- assert.match(await page.locator('[data-output-coordinate]').innerText(),/E\[0,/);
- await page.locator('[data-stage="0"]').click();await page.locator('[data-stage="1"]').click();await settled(1);assert.equal((await actual()).id,source.id);
- await page.locator('#next').click();await settled(4);assert.match(await page.locator('[data-output-coordinate]').innerText(),new RegExp(`E\\[${source.id},`),'the continuation uses the tracked Token, not a stale arbitrary inspected row');
- await page.locator('#previous').click();await settled(1);assert.equal((await actual()).id,source.id);await page.locator('#next').click();await settled(4);
- for(const n of [5,6]){await page.locator('#next').click();await settled(n);assert.equal(await page.locator('[aria-label="Embedding 教学进度"]').getAttribute('value'),String(n-2));}
- await page.locator('#next').click();assert.equal(await page.locator('[data-stage="2"]').getAttribute('aria-current'),'step');
+ await page.setViewportSize({width:1440,height:900});await page.locator('.ei-token-strip [data-embedding-token="2"]').click();const source=await actual();
+ await page.locator('#next').click();await settled(4);assert.equal(await page.locator('.embedding-continuation').getAttribute('data-embedding-page'),'2');assert.equal(await page.locator('[aria-label="Embedding 教学进度"]').getAttribute('value'),'2');
+ await page.locator('#previous').click();await settled(1);assert.equal((await actual()).id,source.id);
+
  const actions=await page.evaluate(()=>window.audit);assert.equal(actions.filter(a=>a==='prefill').length,1);assert.equal(actions.filter(a=>a==='append').length,0);assert.deepEqual(errors,[]);
- console.log('PASS: genuine five-component embedding lookup for all four Tokens, ID/row/position link, no autoplay, stable 1/4 progress, three desktop screens + mobile, unchanged final three matrix views and back navigation, no repeated inference or browser errors.');
+ console.log('PASS: genuine five-component embedding lookup for all four Tokens, ID/row/position link, no autoplay, stable 1/4 progress, three desktop screens + mobile, first-page back navigation and continuation handoff, no repeated inference or browser errors.');
 }finally{await browser.close();}

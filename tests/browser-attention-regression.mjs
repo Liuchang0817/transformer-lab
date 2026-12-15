@@ -6,7 +6,7 @@ const original=await readFile(new URL('./browser-teaching.mjs',import.meta.url),
 const needle='for(let s=0;s<12;s++){';
 if(!original.includes(needle))throw new Error('Recheck the original browser suite before adapting its Attention range');
 const path=new URL(`./.attention-regression-${process.pid}.mjs`,import.meta.url);
-let scoped=original.replace(needle,needle+'\n  if(s===0||s===4)continue; // manual modules have their own browser coverage\n');
+let scoped=original.replace(needle,needle+'\n  if(s===0||s===1||s===4)continue; // manual modules have their own browser coverage\n');
 // Embedding lookup steps 1–3 are one new manual page; original tail steps 4–6 stay intact.
 scoped=scoped.replace('for(let n=1;n<=LESSONS[s].length;n++){','for(let n=1;n<=LESSONS[s].length;n++){ if(s===1&&n<4)continue;');
 // The original cancellation probe enters Attention: it now settles immediately without a timeline.

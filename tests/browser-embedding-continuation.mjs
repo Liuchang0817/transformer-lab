@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir} from 'node:fs/promises';
+const {chromium}=createRequire(process.execPath)('playwright-core');
+const browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'no-preference'}),errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+await page.addInitScript(()=>{window.audit=[];const Original=Worker;window.Worker=class extends Original{constructor(...args){super(...args);this.addEventListener('message',e=>{if(e.data.rows?.length>1)window.rows=e.data.rows;if(e.data.tensorConfig)window.config=e.data.tensorConfig;if(e.data.rope)window.lastRope=e.data.rope;});}postMessage(m,...args){window.audit.push(m.action);return super.postMessage(m,...args);}};});
+const output=process.env.EMBEDDING_CONTINUATION_SCREENSHOTS||'docs/embedding-continuation';await mkdir(output,{recursive:true});
+const settle=async p=>{await page.waitForSelector(`.embedding-continuation[data-embedding-page="${p}"]`);if(p===4)await page.waitForSelector('[data-rope-value]');};
+async function actual(){const checks=await page.evaluate(()=>{
+ const root=document.querySelector('.embedding-continuation'),p=+root.dataset.embeddingPosition,page=+root.dataset.embeddingPage,c=window.config;
+ if(page===2)return [...root.querySelectorAll('[data-matrix-value],[data-matrix-cell]')].map(e=>({shown:+(e.dataset.matrixValue??e.dataset.matrixCell),actual:window.rows[+e.dataset.position].token[+e.dataset.dim]}));
+ if(page!==4)return [];
+ const h=+root.querySelector('[data-embedding-head]').value,pair=+root.querySelector('[data-embedding-pair]').value,l=+root.querySelector('[data-embedding-layer]').value,kv=Math.floor(h/(c.heads/c.kvHeads)),r=window.rows[p].layers[l];
+ return [...root.querySelectorAll('[data-rope-value]')].map(e=>{const role=e.dataset.ropeRole,axis=+e.dataset.axis,d=pair+axis*c.headDim/2,expected=role==='cos'?window.lastRope.cos:role==='sin'?window.lastRope.sin:r[{Q0:'qRaw',Q:'q',K0:'kRaw',K:'k'}[role]][(['Q0','Q'].includes(role)?h:kv)*c.headDim+d];return {shown:+e.dataset.ropeValue,actual:expected};});
+ });for(const c of checks)assert.equal(c.shown,c.actual);}
+async function geometry(width,p){const g=await page.evaluate(()=>{const r=e=>{const b=e.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right};},root=document.querySelector('.embedding-continuation'),main=root.querySelector('.ec-main'),scroll=document.querySelector('.visualization-scroll');return {overflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1,scroll:scroll.scrollTop,scrollOverflow:scroll.scrollHeight>scroll.clientHeight+1,mainOverflow:main.scrollHeight>main.clientHeight+1||main.scrollWidth>main.clientWidth+1,main:r(main),rule:r(root.querySelector('.ec-rule')),notes:r(root.querySelector('.ec-notes')),footer:r(document.querySelector('.transport')),sections:[...main.querySelectorAll(':scope>div>section')].map(r)};});assert.equal(g.overflow,false,JSON.stringify({width,p,g}));assert.ok(g.footer.bottom<=await page.evaluate(()=>innerHeight)+1);if(width>=1024){assert.equal(g.scrollOverflow,false,JSON.stringify({width,p,g}));assert.equal(g.mainOverflow,false,JSON.stringify({width,p,g}));assert.equal(g.scroll,0);assert.ok(g.main.top>=g.rule.bottom);assert.ok(g.main.bottom<=g.notes.top);for(const s of g.sections)assert.ok(s.top>=g.main.top-1&&s.bottom<=g.main.bottom+1,`content clipped ${JSON.stringify({width,p,s,g})}`);}}
+try{
+ await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>!document.querySelector('#generate').disabled,{},{timeout:240000});
+ for(const [width,height]of [[1366,768],[1440,900],[1024,768],[390,844]]){
+  await page.setViewportSize({width,height});await page.locator('[data-stage="0"]').click();await page.locator('[data-stage="1"]').click();await page.waitForSelector('.embedding-intro[data-embedding-page="1"]');const firstToken=await page.locator('.ei-token-strip [aria-pressed=true]').getAttribute('data-embedding-token');
+  for(const p of [2,3,4]){await page.locator('#next').click();await settle(p);assert.equal(await page.locator('.ei-token-strip [aria-pressed=true]').getAttribute('data-embedding-token'),firstToken);assert.equal(await page.locator('[aria-label="Embedding 教学进度"]').getAttribute('value'),String(p));for(const s of ['[data-playback-toggle]','.transport-caption','.generation-dock','[data-step-restart]'])assert.equal(await page.locator(s).isVisible(),false);
+   await actual();await geometry(width,p);if(width>=1024)await page.screenshot({path:`${output}/embedding-${p}-${width}x${height}.png`});
+   const unchanged=await page.locator('.embedding-continuation').innerHTML();await page.waitForTimeout(400);assert.equal(await page.locator('.embedding-continuation').innerHTML(),unchanged);await page.locator('[data-playback-toggle]').dispatchEvent('click');assert.equal(await page.locator('.embedding-continuation').getAttribute('data-embedding-page'),String(p));
+  }
+  await page.locator('#previous').click();await settle(3);await page.locator('#previous').click();await settle(2);await page.locator('#previous').click();await page.waitForSelector('.embedding-intro[data-embedding-page="1"]');
+ }
+ await page.setViewportSize({width:1440,height:900});await page.locator('#next').click();await settle(2);for(let i=0;i<4;i++){await page.locator(`.ei-token-strip [data-embedding-token="${i}"]`).click();await actual();}
+ await page.locator('#next').click();await settle(3);await page.locator('#next').click();await settle(4);
+ for(const i of [0,1,2,3])for(const h of ['0','7','13'])for(const pair of ['0','5','31']){await page.locator(`.ei-token-strip [data-embedding-token="${i}"]`).click();await page.locator('[data-embedding-head]').selectOption(h);await page.locator('[data-embedding-pair]').selectOption(pair);await settle(4);await actual();assert.equal(await page.locator('[aria-label="Embedding 教学进度"]').getAttribute('value'),'4');}
+ await page.locator('[data-embedding-layer]').selectOption('23');await actual();
+ for(const vector of ['Q','K']){await page.locator(`[data-embedding-vector="${vector}"]`).click();await actual();assert.deepEqual(await page.locator('[data-rotation-vector]').evaluateAll(es=>es.map(e=>e.dataset.rotationVector)),vector==='Q'?['q0','q']:['k0','k']);}
+ await page.setViewportSize({width:1024,height:768});await geometry(1024,4);
+ await page.locator('.ei-token-strip [data-embedding-token="0"]').click();await page.locator('[data-embedding-head]').selectOption('0');await page.locator('[data-embedding-layer]').selectOption('0');await page.locator('[data-embedding-pair]').selectOption('0');await settle(4);await actual();await geometry(1024,4);await page.screenshot({path:`${output}/embedding-4-key-1024x768.png`});
+ await page.locator('#next').click();assert.equal(await page.locator('[data-stage="2"]').getAttribute('aria-current'),'step');assert.equal(await page.locator('.embedding-continuation').count(),0);assert.equal(await page.locator('[data-playback-toggle]').isVisible(),true);
+ const audit=await page.evaluate(()=>window.audit);assert.equal(audit.filter(x=>x==='prefill').length,1);assert.equal(audit.filter(x=>x==='append').length,0);assert.deepEqual(errors,[]);
+ console.log('PASS: three manual pages / three desktop sizes + mobile, complete-context X and actual cutouts, actual Worker Q/K/cos/sin for four Tokens, three GQA heads and three split-half pairs, layer switch, no autoplay or repeated inference, first-page back/forward and RMSNorm exit.');
+}finally{await browser.close();}

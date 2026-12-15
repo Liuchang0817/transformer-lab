@@ -1,0 +1,53 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct / shipped INT8 parameters",
+  "input": "你叫什么名字",
+  "bodyTokens": 4,
+  "inputShape": [
+    33,
+    896
+  ],
+  "fullEmbeddingComponents": 29568,
+  "queryHeads": 14,
+  "kvHeads": 2,
+  "headDimension": 64,
+  "ropeTheta": 1000000,
+  "pairing": "j and j + headDimension/2 (split halves)",
+  "testedLayers": [
+    0,
+    23
+  ],
+  "rotationComponents": 14336,
+  "maxRelativeNormError": 8.13129781883626e-8,
+  "example": {
+    "position": 24,
+    "pair": 0,
+    "dims": [
+      0,
+      32
+    ],
+    "queryHead": 0,
+    "kvHead": 0,
+    "omega": 1,
+    "angle": 24,
+    "wrapped": 5.1504440822510285,
+    "cos": 0.4241790175437927,
+    "sin": -0.9055783748626709,
+    "qBefore": [
+      -0.03043730929493904,
+      0.0582113191485405
+    ],
+    "qAfter": [
+      0.03980404511094093,
+      0.05225538834929466
+    ],
+    "kBefore": [
+      -8.437204360961914,
+      6.778669357299805
+    ],
+    "kAfter": [
+      2.5597312450408936,
+      10.515918731689453
+    ]
+  },
+  "readOnly": true
+}
