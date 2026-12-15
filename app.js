@@ -167,7 +167,7 @@ function renderNav() {
   });
   byId('step-count').textContent = `${pad(state.stage + 1)} / ${stages.length}`;
   byId('previous').disabled = state.lessonStep === 0 || state.stage===4&&state.lessonStep===1;
-  byId('next').disabled = busy && state.stage>0 || (state.stage===4||state.stage===11)&&state.lessonStep>=stepNames().length;
+  byId('next').disabled = busy && state.stage>0 || state.stage===11&&state.lessonStep>=stepNames().length;
 }
 
 function renderConsole() {
@@ -301,7 +301,7 @@ function renderStage() {
   const finished=state.lessonStep===stepNames().length;
   if(state.stage===4){byId('stage-title').textContent='Attention';byId('stage-intro').querySelector('.stage-description').textContent='用「你叫什么名字」完成六个环节，按需自由探索。';}
   byId('next').textContent=finished?(state.stage===11?'学习完成':'下一阶段 →'):'下一步 →';
-  if(state.stage===4&&finished){byId('next').textContent='引导完成';byId('next').disabled=true;}
+  if(state.stage===4&&finished){byId('next').textContent='进入 FFN →';byId('next').disabled=busy;}
   if(state.stage===4){byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';byId('previous').disabled=state.lessonStep<=1;}
   renderLearning();
 }
@@ -407,7 +407,11 @@ async function showLessonStep(step,{replay=false}={}) {
 function navigate(direction){
   if(busy&&state.stage>0)return;
   if(playbackMode){playbackEpoch++;clearTimeout(playbackTimer);playbackMode=null;}
-  if(state.stage===4&&direction>0&&state.lessonStep===stepNames().length)return;
+  if(state.stage===4&&direction>0&&state.lessonStep===stepNames().length){
+    // The final Attention page already includes aggregation, output projection and residual.
+    const context=attentionLesson.context({});state.row=context.row;state.head=context.head;
+    go(7);return; // Enter the existing FFN RMSNorm stage only on the user's click.
+  }
   if(direction>0&&state.lessonStep===stepNames().length&&state.stage<11){go(state.stage+1);return;}
   if(state.stage===4&&direction<0&&state.lessonStep<=1)return;
   return showLessonStep(state.lessonStep+direction);

@@ -6,7 +6,7 @@ export const ATTENTION_COURSE=[
  s(3,'为什么需要 Causal Mask？','对照完整 Score 矩阵与 Causal Mask 后的矩阵。','自回归不能提前读未来；右上角 j>i 加 −∞。','未来权重变为 0；行是 Query，列是 Key。','mask','mask'),
  s(4,'分数如何变成注意力权重？','对同一行分数稳定化、取指数并归一化。','Softmax 按行处理：把当前 Query 的全部分数归一化成权重。','权重和为 1，未来为 0；权重表示取多少，还不是内容。','softmax','probability'),
  s(5,'模型如何真正取出上下文信息？','把权重与对应 Value 特征相乘并累加。','Attention Weight 决定取多少，Value 提供取什么；所有可访问位置共同贡献输出。','选中一个输出维度 d，看 A[i,k] × V[k,d] 的局部贡献与完整和。','aggregate','accumulate'),
- s(6,'当前 Token 最终得到了什么？','展示当前追踪 Token 的 Attention Output。','它聚合了可访问上下文的内容，与原始输入表示作用不同；此处是单头输出，不是最终生成 Token。','之后进入多头拼接、输出投影、残差及 FFN；完整数值可在同一工作区自由探索。','output','result'),
+ s(6,'多个 Head 如何形成最终输出？','将多个 Query Head 输出拼接，经输出投影与残差形成 Attention 子层输出。','不同 Head 学习不同子空间的上下文关系；拼接连接各 Head 的特征，输出投影融合信息，残差保留原始输入。','Zᵢ = Xᵢ + Yᵢ 更新当前 Token 的隐藏表示；点击下一步进入 FFN，不直接生成 Token。','output','result'),
 ];
 export const ATTENTION_QUESTIONS=[
  ['Q、K、V 分别是什么？','Q 是查询表示，K 是匹配依据，V 是待汇总的内容；三者由不同投影产生。'],

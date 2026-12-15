@@ -1,0 +1,83 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct / shipped INT8 parameters",
+  "input": "你叫什么名字",
+  "contextLength": 33,
+  "queryHeads": 14,
+  "kvHeads": 2,
+  "headDimension": 64,
+  "hiddenDimension": 896,
+  "concatDimension": 896,
+  "projectionStoredShape": [
+    896,
+    896
+  ],
+  "projectionLogicalShape": [
+    896,
+    896
+  ],
+  "testedLayers": [
+    0,
+    23
+  ],
+  "testedTokens": [
+    {
+      "label": "你",
+      "position": 24
+    },
+    {
+      "label": "叫",
+      "position": 25
+    },
+    {
+      "label": "什么",
+      "position": 26
+    },
+    {
+      "label": "名字",
+      "position": 27
+    }
+  ],
+  "headComponentsChecked": 7168,
+  "concatComponentsChecked": 7168,
+  "projectionComponentsChecked": 7168,
+  "projectionExactAfterFloat32Rounding": 7168,
+  "maxProjectionErrorBeforeFloat32Rounding": 1.616897478129431e-7,
+  "residualComponentsChecked": 7168,
+  "maxResidualErrorAfterFloat32Rounding": 0,
+  "example": {
+    "layer": 0,
+    "query": 24,
+    "token": "你",
+    "concatWidth": 896,
+    "projectionInput": 896,
+    "projectionOutput": 896,
+    "inputFirstFive": [
+      0.013660340569913387,
+      -0.03630774840712547,
+      0.020490512251853943,
+      0.001078448025509715,
+      -0.006830170284956694
+    ],
+    "projectedFirstFive": [
+      0.008178921416401863,
+      0.003261223901063204,
+      0.003115682629868388,
+      -0.0023728536907583475,
+      0.0031737321987748146
+    ],
+    "outputFirstFive": [
+      0.021839261054992676,
+      -0.033046524971723557,
+      0.0236061941832304,
+      -0.0012944056652486324,
+      -0.003656438086181879
+    ],
+    "residualDimensionZero": {
+      "input": 0.013660340569913387,
+      "projected": 0.008178921416401863,
+      "unroundedSum": 0.02183926198631525,
+      "runtime": 0.021839261054992676
+    }
+  },
+  "readOnly": true
+}

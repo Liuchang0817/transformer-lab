@@ -46,7 +46,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
           if(selection.inspect!==false){if(native.scene.kind!=='transpose')query=native.ui.row;if(native.o.stage===5){dim=native.ui.col;key=native.ui.k;}else if(native.scene.kind!=='transpose')key=native.ui.col;}
           selectedDetail=null;if(selection.inspect!==false){adapter.contextBar();onSelect();}adapter.facts();
         }});
-        guided=createGuidedAttention({root:shell.querySelector('.attention-native'),onSelect,onInterrupt});
+        guided=createGuidedAttention({root:shell.querySelector('.attention-native'),onSelect,onInterrupt,onHead(value){head=integer(value,0,config.heads-1);selectedDetail=null;adapter.contextBar();onContext();}});
         const syncManualSelection=()=>{
           if(!native.active)return;
           if(native.scene.kind!=='transpose')query=native.ui.row;
@@ -83,6 +83,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
       if(!exploring&&current.lesson===2)box.insertAdjacentHTML('afterbegin',`<h2 class="score-page-title">Attention · 2/6 · ${esc(current.title)}</h2>`);
       if(!exploring&&current.lesson===4)box.insertAdjacentHTML('afterbegin',`<h2 class="softmax-page-title">Attention · 4/6 · ${esc(current.title)}</h2>`);
       if(!exploring&&current.lesson===5)box.insertAdjacentHTML('afterbegin',`<h2 class="value-page-title">Attention · 5/6 · ${esc(current.title)}</h2>`);
+      if(!exploring&&current.lesson===6)box.insertAdjacentHTML('afterbegin',`<h2 class="heads-page-title">Attention · 6/6 · ${esc(current.title)}</h2>`);
     },
     mount(plan){
       clearExtra();if(guided&&shell.dataset.mode==='guided'){key=guided.selectedKey;dim=guided.dimension;}guided?.dispose();selectedDetail=null;
@@ -91,7 +92,7 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
       if(!exploring){
         const layer=options.rows[query].layers[options.layerIndex],d=config.headDim,kv=Math.floor(head/(config.heads/config.kvHeads));
         const projection=plan.lesson===1?{input:layer.rms1.out,Q:layer.qRaw.subarray(head*d,(head+1)*d),K:layer.kRaw.subarray(kv*d,(kv+1)*d),V:layer.v.subarray(kv*d,(kv+1)*d)}:null;
-        native.dispose();guided.mount({plan,a:att(),projection,query,head,c:config,key,dim,lesson:options.lesson,ids:options.trace.ids,tokenById:options.tokenById});shell.dataset.attentionQuery=query;shell.dataset.attentionSelectedHead=head;shell.dataset.attentionLesson=plan.lesson;return;
+        native.dispose();guided.mount({plan,a:att(),projection,record:plan.lesson===6?layer:null,query,head,c:config,key,dim,lesson:options.lesson,ids:options.trace.ids,tokenById:options.tokenById});shell.dataset.attentionQuery=query;shell.dataset.attentionSelectedHead=head;shell.dataset.attentionLesson=plan.lesson;return;
       }
       const tab=freeTab,area=shell.querySelector('.attention-native'),a=att(),T=options.trace.ids.length;
       const meanings=plan.lesson===1?'先选择一个正文 Token。观察它在上下文中的位置：这个位置怎样从其他位置读取信息？本课会把“比较相关程度”和“按比例汇总内容”逐步拆开。':tab==='qkv'?`${attentionProjectionText(config,T,head)} 行 = 完整序列位置（包含聊天模板）；列 = 头内特征维度。一个元素是一个位置的一项实数特征。Query Head ${head+1} 对应共享 KV Head ${a.kv+1}。`:tab==='aggregate'?`A 的行 = Query，列 = Key；V 的行 = 同一个 Key 位置，列 = 内容特征。[${T},${T}] × [${T},${config.headDim}] → [${T},${config.headDim}]。输出每行仍属于一个 Query。`:tab==='transpose'?`K 的行是位置、列是特征；Kᵀ 的行是特征、列是位置。[${T},${config.headDim}] 转成 [${config.headDim},${T}]，让点积的特征轴对齐。`:`Score / Attention 的行 = Query 位置，列 = Key 位置。Q [${T},${config.headDim}] × Kᵀ [${config.headDim},${T}] → [${T},${T}]：${T} 个查询各比较 ${T} 个键，所以是 T×T，不是特征×特征。dₖ=${config.headDim}。`;
