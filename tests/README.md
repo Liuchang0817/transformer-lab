@@ -1,5 +1,17 @@
 # 验证方法
 
+## SwiGLU FFN 四页手动教学
+
+```text
+node tests/swiglu-lesson.mjs
+node tests/swiglu-scope.mjs
+node tests/browser-swiglu.mjs
+```
+
+真实数据测试覆盖四个 Token、24 层的 Gate/Up/Down 全维点积核对、466,944 个精确 SiLU/Float32 乘积、残差来源、真实转置权重切片及页面数值。另查异步旧回复、读取失败和跨矩阵分块时不展示伪造值。`SWIGLU_REPORT` 可输出数值报告，`SWIGLU_SCREENSHOTS` 可指定十六张截图的目录。
+
+浏览器验证四页、四种尺寸、完整内容/公式/SVG 边界、真实 Worker 权重与向量、同维配对、维度选择与手动进度、FFN RMSNorm 回退和 Final RMSNorm 衔接。旧 SwiGLU 十个微步骤的计算元数据保留，界面替换为四页；`browser-attention-regression.mjs` 当前保留其他六个计算阶段的 64 个原微步骤。其余教学模块与模型/矩阵引擎源码保持不变。交付见 `docs/swiglu/README.md`。
+
 ## FFN RMSNorm 三页手动教学
 
 ```text
