@@ -45,7 +45,7 @@ jobs:
         run: |
           node build.mjs
           mkdir -p _site/qwen2.5
-          cp index.html app.js embedding-continuation.js rmsnorm-lesson.js embedding-intro.js stage-navigation.js engine.js lesson.js tokenization-lesson.js computation-lesson.js learning-content.js learning-lab.js learning-math.js inference-explorer.js workbench-view.js teaching-animation.js matrix-workbench.js matrix-view.js matrix-lesson.js lesson-curriculum.js lesson-motion.js lesson-dom.js attention-course.js attention-lesson.js attention-guided.js attention-slides.js attention-qkv.js attention-score.js attention-softmax.js attention-value.js attention-heads.js attention-comparison.js tensor-data.js tensor-inspection.js model-cache.js qwen2-tokenizer.js qwen2-runtime.js qwen2-worker.js _site/
+          cp index.html app.js embedding-continuation.js rmsnorm-lesson.js ffn-rmsnorm-lesson.js embedding-intro.js stage-navigation.js engine.js lesson.js tokenization-lesson.js computation-lesson.js learning-content.js learning-lab.js learning-math.js inference-explorer.js workbench-view.js teaching-animation.js matrix-workbench.js matrix-view.js matrix-lesson.js lesson-curriculum.js lesson-motion.js lesson-dom.js attention-course.js attention-lesson.js attention-guided.js attention-slides.js attention-qkv.js attention-score.js attention-softmax.js attention-value.js attention-heads.js attention-comparison.js tensor-data.js tensor-inspection.js model-cache.js qwen2-tokenizer.js qwen2-runtime.js qwen2-worker.js _site/
           cp qwen2.5/tokenizer.json _site/qwen2.5/
           cp -r qwen2.5/q8-v1 _site/qwen2.5/
       - uses: actions/upload-pages-artifact@v4

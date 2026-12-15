@@ -18,6 +18,7 @@ import { TEACHING_NAVIGATION, navigationStage, navigationMarkup } from './stage-
 import { embeddingIntroStep, embeddingPage, renderEmbeddingIntro } from './embedding-intro.js';
 import { EMBEDDING_TITLES, renderEmbeddingContinuation } from './embedding-continuation.js';
 import { RMS_COURSE, renderRmsNorm } from './rmsnorm-lesson.js';
+import { FFN_RMS_COURSE, renderFfnRmsNorm } from './ffn-rmsnorm-lesson.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -70,7 +71,7 @@ const currentPlan=()=>state.stage===4?attentionPlan(state.lessonStep):lessonStep
 
 const usesIntroLesson = () => state.stage < 2 || (state.stage === 2 && state.layer === 0 &&
   (!questionLesson || questionLesson.tokens.some(token => token.position === state.row)));
-const stepNames = () => state.stage===0?TOKENIZATION_COURSE.map(s=>s.name):state.stage===2?RMS_COURSE.map(s=>s.action):state.stage===4?ATTENTION_COURSE.map(s=>s.action):TEACHING_STEPS[state.stage].map(s=>s[0]);
+const stepNames = () => state.stage===0?TOKENIZATION_COURSE.map(s=>s.name):state.stage===2?RMS_COURSE.map(s=>s.action):state.stage===7?FFN_RMS_COURSE.map(s=>s.action):state.stage===4?ATTENTION_COURSE.map(s=>s.action):TEACHING_STEPS[state.stage].map(s=>s[0]);
 
 const stages = [
   ['切分文本', 'Qwen BPE', '从用户正文出发，查看字节怎样合成 token。'],
@@ -187,7 +188,7 @@ function renderNav() {
   byId('previous').disabled = state.lessonStep === 0 || state.stage===4&&state.lessonStep===1;
   if(embeddingIntroStep(state.stage,state.lessonStep))byId('previous').disabled=true;
   if(state.stage===2&&state.lessonStep<=1)byId('previous').disabled=true;
-  if(state.stage===7&&state.lessonStep===0&&state.attentionPage)byId('previous').disabled=false;
+  if(state.stage===7&&state.lessonStep<=1)byId('previous').disabled=!state.attentionPage;
   byId('next').disabled = busy && state.stage>0 || state.stage===11&&state.lessonStep>=stepNames().length;
 }
 
@@ -228,18 +229,20 @@ function renderConsole() {
 }
 
 function renderTransport() {
-  const intro=embeddingIntroStep(state.stage,state.lessonStep),manual=[0,1,2,4].includes(state.stage),names=stepNames(),mode=manual?'lesson':state.transportMode??'lesson';
+  const intro=embeddingIntroStep(state.stage,state.lessonStep),manual=[0,1,2,4,7].includes(state.stage),names=stepNames(),mode=manual?'lesson':state.transportMode??'lesson';
   byId('lab').dataset.attentionManual=String(state.stage===4);
   byId('lab').dataset.tokenizationManual=String(state.stage===0);
   byId('lab').dataset.embeddingIntro=String(intro);
   byId('lab').dataset.embeddingContinuation=String(state.stage===1&&!intro);
   byId('lab').dataset.rmsLesson=String(state.stage===2);
+  byId('lab').dataset.ffnRmsLesson=String(state.stage===7);
   document.querySelectorAll('.transport-mode-label,.transport-caption,[data-playback-toggle],[data-step-restart],[data-stage-restart]').forEach(el=>el.hidden=manual);
   byId('execution-controls').innerHTML=mode==='history'?`<div class="execution-progress"><span>${state.history.length?'生成记录':'还没有生成记录'}</span><progress max="${Math.max(1,state.history.length)}" value="${Math.min(state.history.length,state.round+1)}" aria-label="历史回放进度"></progress><small>${Math.min(state.history.length,state.round+1)}/${state.history.length}</small></div>`:`<div class="execution-progress"><span>${state.lessonStep===0?'准备开始':names[state.lessonStep-1]??'输出'}</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="当前阶段计算进度"></progress><small>${state.lessonStep}/${names.length}</small><progress data-animation-progress max="1" value="${lessonMotion.state.progress}" aria-label="当前微步骤动画进度"></progress><small>${lessonMotion.state.status==='playing'?'演示中':lessonMotion.state.status==='paused'?'已暂停':'逐步教学'}</small></div>`;
   if(manual)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>点击下一步继续</span><progress max="${names.length}" value="${state.lessonStep}" aria-label="Attention 教学进度"></progress><small>${state.lessonStep}/${names.length}</small></div>`;
   if(state.stage===0)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>逐页学习 · 手动推进</span><progress max="6" value="${state.lessonStep}" aria-label="Tokenization 教学进度"></progress><small>${state.lessonStep}/6</small></div>`;
   if(state.stage===1)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>${intro?'点击下一步继续':EMBEDDING_TITLES[embeddingPage(state.lessonStep)-1]}</span><progress max="4" value="${embeddingPage(state.lessonStep)}" aria-label="Embedding 教学进度"></progress><small>${embeddingPage(state.lessonStep)}/4</small></div>`;
   if(state.stage===2)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>点击下一步继续</span><progress max="3" value="${state.lessonStep}" aria-label="RMSNorm 教学进度"></progress><small>${state.lessonStep}/3</small></div>`;
+  if(state.stage===7)byId('execution-controls').innerHTML=`<div class="execution-progress"><span>点击下一步继续</span><progress max="3" value="${state.lessonStep}" aria-label="FFN RMSNorm 教学进度"></progress><small>${state.lessonStep}/3</small></div>`;
   byId('transport-mode').value=mode;
   byId('lab').dataset.inspector=state.inspectorOpen?'open':'closed';
   byId('lab').dataset.nav=state.navCollapsed?'collapsed':'expanded';
@@ -261,6 +264,7 @@ function stopPlayback({keepLesson=false}={}) {
   if(!keepLesson){currentLessonPlan=null;currentLessonData=null;}
 }
 function startPlayback(mode='lesson') {
+  if(state.stage===7)return;
   if(state.stage===2)return; // Three independent RMSNorm pages advance only on explicit navigation.
   if(state.stage===1)return;
   if(embeddingIntroStep(state.stage,state.lessonStep))return;
@@ -281,6 +285,7 @@ function startPlayback(mode='lesson') {
   const epoch=playbackEpoch;renderTransport();renderConsole();playbackTimer=setTimeout(()=>playbackTick(mode,epoch),100);
 }
 async function playbackTick(mode,epoch){
+  if(state.stage===7){stopPlayback({keepLesson:true});renderTransport();return;}
   if(state.stage===2){stopPlayback({keepLesson:true});renderTransport();return;}
   if(state.stage===1){stopPlayback({keepLesson:true});renderTransport();return;}
   if(embeddingIntroStep(state.stage,state.lessonStep)){stopPlayback({keepLesson:true});renderTransport();return;}
@@ -337,6 +342,7 @@ function renderStage() {
     const index=questionLesson?.tokens.findIndex(t=>t.position===state.row)??-1;
     if(index>=0)state.lessonToken=index;
   }
+  if(state.stage===7){if(state.lessonStep===0)state.lessonStep=state.ffnRmsPage??1;const i=questionLesson?.tokens.findIndex(t=>t.position===state.row)??-1;if(i>=0)state.lessonToken=i;}
   byId('stage-content').dataset.lessonStage=String(state.stage);byId('stage-content').dataset.lessonStep=String(state.lessonStep);
   if(lessonMotion.state.status==='idle')byId('stage-content').dataset.animationProgress='0';
   const round=selectedRound(),positions=visiblePositions(round.length);
@@ -369,6 +375,10 @@ function renderStage() {
     byId('stage-content').innerHTML=renderRmsNorm({lesson:questionLesson,selected:state.lessonToken,trackedToken:{id:opts.trace.ids[state.row],position:state.row,label:label(opts.trace.ids[state.row])},rows:state.activations,norms,config:tensorConfig,ids:opts.trace.ids,question:QUESTION,page:state.lessonStep,layer:state.layer,dimension:state.rmsDimension??0});
   }
   else if(state.stage===4){matrixWorkbench.dispose();byId('stage-tools').innerHTML='';attentionLesson.update(opts,tensorConfig,state.lessonStep);}
+  else if(state.stage===7){
+    matrixWorkbench.dispose();
+    byId('stage-content').innerHTML=renderFfnRmsNorm({lesson:questionLesson,selected:state.lessonToken,trackedToken:{id:opts.trace.ids[state.row],position:state.row,label:label(opts.trace.ids[state.row])},rows:state.activations,norms,config:tensorConfig,ids:opts.trace.ids,question:QUESTION,page:state.lessonStep,layer:state.layer,dimension:state.ffnRmsDimension??0});
+  }
   else if(matrixWorkbench.enabled(opts,tensorConfig))matrixWorkbench.update(opts,tensorConfig);
   else {
     matrixWorkbench.dispose();
@@ -386,6 +396,7 @@ function renderStage() {
     byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';byId('previous').disabled=state.lessonStep<=1;
     if(finished)byId('next').textContent='进入 Attention →';
   }
+  if(state.stage===7){byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';byId('previous').disabled=state.lessonStep<=1&&!state.attentionPage;if(finished)byId('next').textContent='进入 SwiGLU FFN →';}
   if(state.stage===0){
     byId('stage-content').dataset.animationStatus='settled';byId('stage-content').dataset.animationProgress='1';
     byId('previous').disabled=state.lessonStep<=1;
@@ -451,6 +462,7 @@ function render() {
 
 
 function go(stage, scroll = false) {
+  if(state.stage===7)state.ffnRmsPage=state.lessonStep||1;
   if(state.stage===4){
     state.attentionPage=state.lessonStep||1;
     if(attentionLesson.active){const context=attentionLesson.context({});state.row=context.row;state.head=context.head;}
@@ -478,6 +490,7 @@ async function showLessonStep(step,{replay=false}={}) {
     if(step===3)state.completedStages[2]=true;
     renderNav();renderStage();return true;
   }
+  if(state.stage===7){if(step<1)return false;stopPlayback({keepLesson:true});state.lessonStep=step;state.ffnRmsPage=step;currentLessonPlan=null;if(step===3)state.completedStages[7]=true;renderNav();renderStage();return true;}
   if(embeddingIntroStep(state.stage,step)){
     stopPlayback({keepLesson:true});state.lessonStep=1;currentLessonPlan=lessonStep(1,1);renderNav();renderStage();return true;
   }
@@ -545,7 +558,7 @@ function navigate(direction){
     return;
   }
   if(playbackMode){playbackEpoch++;clearTimeout(playbackTimer);playbackMode=null;}
-  if(state.stage===7&&direction<0&&state.lessonStep===0&&state.attentionPage){go(4);return;}
+  if(state.stage===7&&direction<0&&state.lessonStep<=1&&state.attentionPage){go(4);return;}
   if(state.stage===4&&direction>0&&state.lessonStep===stepNames().length){
     // The final Attention page already includes aggregation, output projection and residual.
     const context=attentionLesson.context({});state.row=context.row;state.head=context.head;
@@ -555,6 +568,7 @@ function navigate(direction){
   if(direction>0&&state.lessonStep===stepNames().length&&state.stage<11){go(state.stage+1);return;}
   if(state.stage===4&&direction<0&&state.lessonStep<=1)return;
   if(state.stage===2&&direction<0&&state.lessonStep<=1)return;
+  if(state.stage===7&&direction<0&&state.lessonStep<=1)return;
   return showLessonStep(state.lessonStep+direction);
 }
 
@@ -610,6 +624,7 @@ function openInspector(tab='details',selection=state.selection){
 }
 
 document.addEventListener('click', event => {
+  const ffnDim=state.stage===7&&event.target.closest('[data-rms-dimension]');if(ffnDim){state.ffnRmsDimension=Number(ffnDim.dataset.rmsDimension);renderStage();return;}
   const rmsDimension=state.stage===2&&event.target.closest('[data-rms-dimension]');
   if(rmsDimension){state.rmsDimension=Number(rmsDimension.dataset.rmsDimension);renderStage();return;}
   const button = event.target.closest('button');
@@ -624,6 +639,7 @@ document.addEventListener('click', event => {
     selectPosition(questionLesson.tokens[+data.rmsToken].position);renderStage();
     byId('stage-content').querySelector(`[data-rms-token="${data.rmsToken}"]`)?.focus({preventScroll:true});return;
   }
+  if(state.stage===7&&data.rmsToken!==undefined){selectPosition(questionLesson.tokens[+data.rmsToken].position);renderStage();byId('stage-content').querySelector(`[data-rms-token="${data.rmsToken}"]`)?.focus({preventScroll:true});return;}
   if(data.attentionPage!==undefined){
     const page=+data.attentionPage;
     if(page<1||page>(state.attentionReached??1)||busy)return;
@@ -1053,6 +1069,7 @@ byId('transport-mode').addEventListener('change',({target})=>{
   render();
 });
 document.addEventListener('change',({target})=>{
+  if(state.stage===7&&target.matches('[data-rms-layer],[data-rms-dimension-input]')){if(target.hasAttribute('data-rms-layer'))state.layer=Math.max(0,Math.min(tensorConfig.layers-1,Math.trunc(Number(target.value)||0)));else state.ffnRmsDimension=Math.max(0,Math.min(tensorConfig.width-1,Math.trunc(Number(target.value)||0)));renderStage();return;}
   if(state.stage===2&&target.matches('[data-rms-layer],[data-rms-dimension-input]')){
     if(target.hasAttribute('data-rms-layer'))state.layer=Math.max(0,Math.min(tensorConfig.layers-1,Math.trunc(Number(target.value)||0)));
     else state.rmsDimension=Math.max(0,Math.min(tensorConfig.width-1,Math.trunc(Number(target.value)||0)));

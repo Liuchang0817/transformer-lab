@@ -1,5 +1,17 @@
 # 验证方法
 
+## FFN RMSNorm 三页手动教学
+
+```text
+node tests/ffn-rmsnorm-lesson.mjs
+node tests/browser-ffn-rmsnorm.mjs
+node tests/rmsnorm-scope.mjs
+```
+
+数据测试逐维核对真实 `residual = Float32(input + projected)`，而非单独 Attention 输出；使用本层独立 `rms2` 和 `post_attention_layernorm.weight`，检查四个 Token、24 层的完整 RMS/epsilon/γ/输出，并独立核对后续 gate/up 投影的 48 个分量。`FFN_RMS_REPORT` 可输出数值记录，`FFN_RMS_SCREENSHOTS` 可指定十二张截图的目录。
+
+浏览器覆盖三页、四种尺寸、逐行文字/公式/SVG 的裁切边界、移动端整页滚动、手动进度、Token/层/维度选择、Attention 回退及 SwiGLU 衔接。原 `browser-attention-regression.mjs` 当前保留其余七个计算阶段的 74 个微步骤；FFN 的原七个可视化微步骤由本模块三页取代，计算元数据和引擎仍不变。Attention 前 RMSNorm 的源文件与其他教学模块保持不变。交付见 `docs/ffn-rmsnorm/README.md`。
+
 ## Attention 前 RMSNorm 三页手动教学
 
 ```text

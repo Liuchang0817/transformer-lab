@@ -8,7 +8,7 @@ await page.addInitScript(()=>{window.actions=[];const Original=Worker;window.Wor
 const output=process.env.NAVIGATION_SCREENSHOT_DIR||'docs/bpe-navigation';await mkdir(output,{recursive:true});
 const settled=async n=>page.waitForFunction(n=>document.querySelector('#stage-content').dataset.lessonStep===String(n)&&document.querySelector('#stage-content').dataset.animationStatus==='settled',n);
 const shot=async name=>page.screenshot({path:`${output}/${name}.png`});
-async function geometry(){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight+1),false);}
+async function geometry(){const g=await page.evaluate(()=>({wide:document.documentElement.scrollWidth>innerWidth,tall:document.documentElement.scrollHeight>innerHeight+1,ffnMobile:innerWidth<=760&&Boolean(document.querySelector('.ffn-rmsnorm-lesson'))}));assert.equal(g.wide,false);if(!g.ffnMobile)assert.equal(g.tall,false);}
 try{
  await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>!document.querySelector('#generate').disabled,{},{timeout:240000});
  assert.deepEqual(await page.locator('[data-nav-main]').evaluateAll(es=>es.map(e=>+e.dataset.stage)),[0,1,2,4,7,8,9,10,11]);
