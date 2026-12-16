@@ -25,10 +25,11 @@ import { PROBABILITY_COURSE, renderProbabilityLesson, probabilityRecord } from '
 import { AUTOREGRESSIVE_COURSE, createAutoregressiveLesson } from './autoregressive-lesson.js';
 import {INFERENCE_PHASES,journeyBreadcrumb,journeyProgress,renderJourneyPage,INFERENCE_CSS} from './inference-journey.js';
 import {getPrefillLayerContext,renderPrefillLayer,LAYER_MODULES,PREFILL_LAYER_CSS} from './prefill-layer.js';
-import { prefillContextMarkup, prefillAttentionRecord, renderPrefillAttention, PREFILL_STEP_FLOW } from './prefill-attention.js';
+import { prefillAttentionRecord, renderPrefillAttention, PREFILL_STEP_FLOW } from './prefill-attention.js';
+import {PREFILL_FLOW,prefillStep,renderPrefillFlowContext,renderPrefillFlowPage,renderPromptStrip,PREFILL_FLOW_CSS} from './prefill-flow.js';
 
 const byId = id => document.getElementById(id);
-document.head.insertAdjacentHTML('beforeend',`<style data-inference-style>${INFERENCE_CSS}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style data-inference-style>${INFERENCE_CSS}</style><style data-prefill-flow-style>${PREFILL_FLOW_CSS}</style>`);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 const pad = n => String(n).padStart(2, '0');
 const num = (n, digits = 3) => Number.isFinite(n) ? (Math.abs(n) < 0.5 * 10 ** -digits ? 0 : n).toFixed(digits) : '−∞';
@@ -202,6 +203,7 @@ function renderNav() {
     button.dataset.completed=String(Boolean(state.completedStages[4])||page<reached);
     button.querySelector('small').textContent=button.dataset.completed==='true'?'✓':'';
   });
+  renderPrefillModuleNavigation();
   if(inferenceActive()){byId('step-count').textContent=`${INFERENCE_PHASES.findIndex(p=>p.id===state.inferencePhase)+1} / ${INFERENCE_PHASES.length} 主线`;return;}
   byId('step-count').textContent = `${pad(current.number)} / ${TEACHING_NAVIGATION.length}`;
   byId('previous').disabled = state.lessonStep === 0 || state.stage===4&&state.lessonStep===1;
@@ -325,7 +327,9 @@ function renderInferenceTransport(){
  byId('previous').textContent=course?'← '+(page===1?'返回 Prefill':'上一步'):'← '+(INFERENCE_PHASES[index-1]?.label??'输入准备');
  byId('next').textContent=course?(page===course.pages?'查看结束 · 返回 Prefill':'下一步 →'):'下一步：'+(INFERENCE_PHASES[index+1]?.label??'停止与完整回答')+' →';
  if(pilotActive()&&v.module==='attention-summary'){byId('previous').disabled=false;byId('previous').textContent='← 返回 Prefill';byId('next').textContent='展开 Attention 六步 →';}
+ if(pilotActive()&&!v.module){const i=PREFILL_FLOW.indexOf(prefillStep(v));byId('previous').textContent=i?'← '+PREFILL_FLOW[i-1].label:'← 输入准备';byId('next').textContent=i<PREFILL_FLOW.length-1?'下一步：'+PREFILL_FLOW[i+1].label+' →':'下一步：第一个回答 Token →';}
  byId('execution-controls').innerHTML=journeyProgress(phase);
+ renderPrefillModuleNavigation();
 }
 function renderInferenceStage(){
  renderTransport();
@@ -341,7 +345,25 @@ function prefillModuleState(){
 }
 function prefillPage(){const v=state.prefillPilot;return v.module&&LAYER_MODULES[v.module]&&v.module!=='attention'?prefillModuleState().page:v.page;}
 function openPrefillModule(name){
- savePrefillSelection();const v=state.prefillPilot;v.module=name;v.summary=name==='attention-summary'?'attention':name;v.open=name!=='attention-summary';renderStage();
+ if(!LAYER_MODULES[name]&&name!=='attention-summary')return;
+ savePrefillSelection();const v=state.prefillPilot;if(!v.module)v.returnStep=prefillStep(v).id;v.step='layers';v.module=name;v.summary=name==='attention-summary'?'attention':name;v.open=name!=='attention-summary';renderStage();
+}
+function selectPrefillStep(id){
+ if(!PREFILL_FLOW.some(s=>s.id===id))return;
+ savePrefillSelection();attentionLesson.dispose();swigluLesson.dispose();
+ const v=state.prefillPilot;v.step=id;v.open=false;v.module=null;v.returnStep=null;renderStage();
+}
+function renderPrefillModuleNavigation(){
+ const current=pilotActive()?state.prefillPilot:null,order=['rms','attention','ffnRms','swiglu'],selected=current?.summary??'attention',index=order.indexOf(selected),inLayer=current&&prefillStep(current).id==='layers';
+ const names={2:'rms',4:'attention',7:'ffnRms',8:'swiglu'};
+ byId('stage-nav').querySelectorAll('[data-nav-main]').forEach(button=>{
+  const stage=+button.dataset.stage,name=names[stage];
+  let tag=button.querySelector('.pflow-module-tag');if(!tag){tag=document.createElement('small');tag.className='pflow-module-tag';button.querySelector('.stage-name').append(tag);}
+  const status=name?(inLayer?(name===selected?'正在查看 · Prefill':order.indexOf(name)<index?'本层前序 · Prefill':'本层后续 · Prefill'):'Prefill / Decode 复用'):stage<2?'输入准备':stage<11?'下一阶段 · 第一个回答 Token':'Decode 阶段复用';
+  tag.textContent=status;button.dataset.flowModuleCurrent=String(Boolean(inLayer&&name===selected));
+  if(inferenceActive()){button.title=`${navigationStage(stage).label} · ${status}${current&&name?' · 展开当前 Token / Layer 的计算':' · 独立学习'}`;button.setAttribute('aria-label',button.title);}
+ });
+ const title=byId('stage-nav').querySelector('.independent-navigation h2');if(title)title.innerHTML=inferenceActive()?'计算模块 <small>本流程中复用 · 可独立学习</small>':'独立计算学习 <small>自由探索</small>';
 }
 function renderPrefillPilotStage(){
  if(renderingPrefill)return;
@@ -354,7 +376,7 @@ function renderPrefillPilotStage(){
  if(!context)throw new Error('当前 Layer 的真实记录尚未就绪');
  if(v.key===undefined){const m=prefillAttentionRecord(o);if(m)v.key=m.k;}
  const flow=v.open?(v.module==='attention'?PREFILL_STEP_FLOW[v.page-1]:course.flow):null;
- byId('stage-input-context').innerHTML=prefillContextMarkup(o)+`<style>${PREFILL_LAYER_CSS}</style>`+(flow?`<div class="pf-step-flow"><span>来自：${escape(flow[0])}</span><b>→ ${escape(flow[1])} →</b><span>交给：${escape(flow[2])}</span><small>${course.title} ${page}/${course.pages}</small></div>`:'');
+ byId('stage-input-context').innerHTML=renderPrefillFlowContext(o)+`<style>${PREFILL_LAYER_CSS}${PREFILL_FLOW_CSS}</style>`+(flow?`<div class="pf-step-flow"><span>来自：${escape(flow[0])}</span><b>→ ${escape(flow[1])} →</b><span>交给：${escape(flow[2])}</span><small>${course.title} ${page}/${course.pages}</small></div>`:'');
  const root=byId('stage-content');
  if(v.module==='attention'){
   const opts=learningOptions(),plan=attentionPlan(v.page);
@@ -362,7 +384,7 @@ function renderPrefillPilotStage(){
   attentionLesson.prepare(plan).catch(error=>{root.innerHTML=`<p role="alert">真实记录读取未完成：${escape(error.message)}</p>`;});
  }else{
   attentionLesson.dispose();
-  if(!v.module)root.innerHTML=renderPrefillLayer(o);
+  if(!v.module)root.innerHTML=prefillStep(v).id==='layers'?renderPromptStrip(o)+renderPrefillLayer(o):renderPrefillFlowPage(o);
   else if(v.module==='attention-summary')root.innerHTML=renderPrefillAttention(o);
   else{
    const local=prefillModuleState(),args={...context.options,lesson:questionLesson,question:QUESTION,page:local.page,dimension:local.dimension,feature:local.feature,output:local.output};
@@ -372,12 +394,13 @@ function renderPrefillPilotStage(){
   }
  }
  root.dataset.lessonStage='inference-prefill';root.dataset.lessonStep=String(page);root.dataset.animationStatus='settled';root.dataset.animationProgress='1';
- byId('lab').dataset.prefillView=v.module??'layer';byId('lab').dataset.prefillLayer=String(v.layer);
+ byId('lab').dataset.prefillView=v.module??(prefillStep(v).id==='layers'?'layer':prefillStep(v).id);byId('lab').dataset.prefillLayer=String(v.layer);byId('lab').dataset.prefillStep=prefillStep(v).id;
+ renderPrefillModuleNavigation();
  renderLearning();
- const row=root.querySelector('.pf-weight-row'),selected=row?.querySelector('[aria-pressed=true]');if(row&&selected)row.scrollLeft=Math.max(0,selected.offsetLeft-row.offsetLeft-row.clientWidth/2+selected.offsetWidth/2);
+ for(const row of root.querySelectorAll('.pf-weight-row,.pflow-token-strip')){const selected=row.querySelector('[aria-pressed=true]');if(selected)row.scrollLeft=Math.max(0,selected.offsetLeft-row.offsetLeft-row.clientWidth/2+selected.offsetWidth/2);}
  }finally{renderingPrefill=false;}
 }
-function collapsePrefill(){savePrefillSelection();state.prefillPilot.open=false;state.prefillPilot.module=null;renderStage();}
+function collapsePrefill(){savePrefillSelection();const v=state.prefillPilot;v.open=false;v.module=null;v.step=v.returnStep??'layers';v.returnStep=null;renderStage();}
 
 function stopPlayback({keepLesson=false}={}) {
   playbackEpoch++;lessonRevision++;
@@ -728,6 +751,7 @@ function navigate(direction){
     const v=state.prefillPilot,course=LAYER_MODULES[v.module],page=prefillPage();
     if(v.module==='attention-summary'){if(direction<0)collapsePrefill();else openPrefillModule('attention');return;}
     if(course){if(direction<0&&page===1||direction>0&&page===course.pages){collapsePrefill();return;}savePrefillSelection();if(v.module==='attention')v.page=page+direction;else prefillModuleState().page=page+direction;renderStage();return;}
+    const step=PREFILL_FLOW[PREFILL_FLOW.indexOf(prefillStep(v))+direction];if(step){selectPrefillStep(step.id);return;}
    }
    const index=INFERENCE_PHASES.findIndex(p=>p.id===state.inferencePhase),next=INFERENCE_PHASES[index+direction];if(next)enterInference(next.id);return;
   }
@@ -831,6 +855,10 @@ function openInspector(tab='details',selection=state.selection){
 }
 
 document.addEventListener('click', event => {
+  const pfStepButton=event.target.closest('button[data-pf-step],button[data-pf-layer-start],button[data-pf-summary]');
+  if(pfStepButton&&pilotActive()){const d=pfStepButton.dataset,v=state.prefillPilot;if(d.pfStep!==undefined)selectPrefillStep(d.pfStep);else if(d.pfLayerStart!==undefined){v.layer=0;selectPrefillStep('layers');}else if(LAYER_MODULES[d.pfSummary]){v.summary=d.pfSummary;renderStage();}return;}
+  const flowModule=event.target.closest('.independent-navigation button[data-nav-main]');
+  if(flowModule&&pilotActive()){const name=({2:'rms',4:'attention',7:'ffnRms',8:'swiglu'})[flowModule.dataset.stage];if(name){openPrefillModule(name);return;}}
   const courseLink=event.target.closest('button[data-open-course]');if(courseLink){go(Number(courseLink.dataset.openCourse));return;}
   const phaseButton=event.target.closest('button[data-inference-phase]');if(phaseButton){enterInference(phaseButton.dataset.inferencePhase);return;}
   const residual=event.target.closest('button[data-pl-residual]');if(residual&&pilotActive()){const v=state.prefillPilot;savePrefillSelection();const name=residual.dataset.plResidual;if(name==='attention')v.page=Number(residual.dataset.plPage);else(v.modules.swiglu??={page:1,dimension:0,feature:0,output:0}).page=Number(residual.dataset.plPage);openPrefillModule(name);return;}

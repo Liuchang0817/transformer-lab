@@ -14,10 +14,10 @@ export const ATTENTION_NAV_PAGES=['认识 Q/K/V','计算匹配分数','Causal Ma
 export const navigationStage = stage => TEACHING_NAVIGATION.find(item=>(item.members??[item.stage]).includes(stage));
 export const INFERENCE_PHASES=[
  {id:'input',label:'输入准备',detail:'Tokenization · Embedding · Position'},
- {id:'prefill',label:'Prefill',detail:'完整 Prompt · Transformer Layer'},
- {id:'first',label:'第一个回答 Token',detail:'主线教学待接入'},
- {id:'decode',label:'Decode',detail:'主线教学待接入'},
- {id:'stop',label:'停止与完整回答',detail:'主线教学待接入'},
+ {id:'prefill',label:'Prefill',detail:'完整 Prompt · 逐层计算 · KV Cache'},
+ {id:'first',label:'第一个回答 Token',detail:'Final RMSNorm · Logits · 采样'},
+ {id:'decode',label:'Decode',detail:'复用 Layer · KV Cache · 逐 Token 生成'},
+ {id:'stop',label:'停止与完整回答',detail:'EOS · 长度限制 · 输出回答'},
 ];
 export function navigationMarkup(){
  const button=(stage,number,label)=>`<button type="button" class="stage-nav-button" data-stage="${stage}" data-nav-main><span class="stage-number">${String(number).padStart(2,'0')}</span><span class="stage-name">${label}</span><span class="stage-state" aria-hidden="true"></span></button>`;
