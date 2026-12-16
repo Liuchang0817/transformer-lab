@@ -9,10 +9,10 @@ const token=(o,p)=>String(o.tokenById(o.record.ids[p])).replace(/\s+/g,' ').trim
 
 export function prefillAttentionRecord({record,config,view}){
  if(!record||record.cache?.phase!=='Prefill'||!config||record.rows.length!==record.ids.length||!record.rows.length)return null;
- const T=record.ids.length,q=integer(view.row,0,T-1),h=integer(view.head,0,config.heads-1),d=integer(view.dim??0,0,config.headDim-1),a=attentionMatrices(record.rows,0,h,config,T),layer=record.rows[q].layers[0];
+ const layerIndex=integer(view.layer??0,0,config.layers-1),T=record.ids.length,q=integer(view.row,0,T-1),h=integer(view.head,0,config.heads-1),d=integer(view.dim??0,0,config.headDim-1),a=attentionMatrices(record.rows,layerIndex,h,config,T),layer=record.rows[q].layers[layerIndex];
  if(layer.rms1.out.length!==config.width||layer.mixed.length!==config.heads*config.headDim)return null;
  const weights=a.row(q).actual,k=integer(view.key??Array.from(weights).indexOf(Math.max(...weights)),0,T-1),trace=dotTrace(a.actual,a.V,q,d,{actual:a.H.get(q,d)});
- return {T,q,h,d,k,a,weights,trace,input:layer.rms1.out,output:layer.mixed.subarray(h*config.headDim,(h+1)*config.headDim),layer};
+ return {T,q,h,d,k,layerIndex,a,weights,trace,input:layer.rms1.out,output:layer.mixed.subarray(h*config.headDim,(h+1)*config.headDim),layer};
 }
 
 export const PREFILL_STEP_FLOW=[
@@ -25,9 +25,9 @@ export const PREFILL_STEP_FLOW=[
 ];
 
 export function prefillContextMarkup(o){
- const {record,config:c,view:v,lesson,question}=o,T=record?.ids.length??0;
+ const {record,config:c,view:v,lesson,question}=o,T=record?.ids.length??0,layer=v.layer??0;
  const q=integer(v.row??lesson?.tokens[0]?.position??0,0,Math.max(0,T-1));
- return `<style>${PREFILL_CSS}</style><div class="pf-context" data-pf-record="${record?.id??''}"><div class="pf-context-title"><div><span class="pf-eyebrow">推理可视化试点 · 同一次输入</span><h1>Prefill <span>第一层 Attention${v.open?' · 计算回放':''}</span></h1></div>${v.open?'<button type="button" data-pf-collapse>收起计算 · 返回主画面</button>':''}</div><div class="pf-context-line"><strong>输入「${esc(question)}」</strong><span>输入记录 #${record?.id??'—'}</span><span>Prefill · 第 1 / ${c?.layers??'—'} 层</span><span>完整输入 ${T||'—'} Tokens（含聊天模板）</span><span>已完成记录 · 只读回放</span></div><div class="pf-tracking"><span>追踪 Token</span>${(lesson?.tokens??[]).map(t=>`<button type="button" data-pf-token="${t.position}" aria-pressed="${q===t.position}" title="真实 ID ${t.id} · 完整序列位置 ${t.position}">${esc(t.label)}<small>位置 ${t.position}</small></button>`).join('')}<label>完整序列位置 <select data-pf-position aria-label="追踪完整输入位置">${(record?.ids??[]).map((id,p)=>`<option value="${p}" ${p===q?'selected':''}>${p} · ${esc(token(o,p))}</option>`).join('')}</select></label><label>Query Head <select data-pf-head aria-label="Prefill Query Head">${Array.from({length:c?.heads??0},(_,h)=>`<option value="${h}" ${h===v.head?'selected':''}>Q${h+1} → KV${Math.floor(h/(c.heads/c.kvHeads))+1}</option>`).join('')}</select></label></div></div>`;
+ return `<style>${PREFILL_CSS}</style><div class="pf-context" data-pf-record="${record?.id??''}"><div class="pf-context-title"><div><span class="pf-eyebrow">推理可视化试点 · 同一次输入</span><h1>Prefill <span>${v.layerMode?'· Transformer Layer':'第'+(layer+1)+'层 Attention'}${v.open?' · 计算回放':''}</span></h1></div>${v.layerMode&&v.module?'<button type="button" data-pf-home data-pf-collapse>返回 Layer 总览</button>':v.open?'<button type="button" data-pf-collapse>收起计算 · 返回主画面</button>':''}</div><div class="pf-context-line"><strong>输入「${esc(question)}」</strong><span>输入记录 #${record?.id??'—'}</span><span>Prefill · 第 ${layer+1} / ${c?.layers??'—'} 层</span><span>完整输入 ${T||'—'} Tokens（含聊天模板）</span><span>已完成记录 · 只读回放</span>${v.layerMode?`<span>模型：${esc(o.modelName)} · 当前 Token ID ${record.ids[q]} · Position ${q}</span>`:''}</div><div class="pf-tracking"><span>追踪 Token</span>${(lesson?.tokens??[]).map(t=>`<button type="button" data-pf-token="${t.position}" aria-pressed="${q===t.position}" title="真实 ID ${t.id} · 完整序列位置 ${t.position}">${esc(t.label)}<small>位置 ${t.position}</small></button>`).join('')}<label>完整序列位置 <select data-pf-position aria-label="追踪完整输入位置">${(record?.ids??[]).map((id,p)=>`<option value="${p}" ${p===q?'selected':''}>${p} · ${esc(token(o,p))}</option>`).join('')}</select></label>${v.layerMode?`<label>Layer <select data-pf-layer-select aria-label="当前 Transformer Layer">${Array.from({length:c.layers},(_,i)=>`<option value="${i}" ${i===layer?'selected':''}>${i+1} / ${c.layers}</option>`).join('')}</select></label>`:''}<label>Query Head <select data-pf-head aria-label="Prefill Query Head">${Array.from({length:c?.heads??0},(_,h)=>`<option value="${h}" ${h===v.head?'selected':''}>Q${h+1} → KV${Math.floor(h/(c.heads/c.kvHeads))+1}</option>`).join('')}</select></label></div></div>`;
 }
 
 export function renderPrefillAttention(o){
@@ -35,8 +35,8 @@ export function renderPrefillAttention(o){
  if(!m)return '<section class="pf-overview"><p role="status">等待本次输入的第一层真实 Attention 记录。</p></section>';
  const {config:c,record,view:v}=o,{T,q,h,d,k,a,weights,trace,input,output}=m;
  const rows=[...new Set([k,q,0,Math.min(T-1,q+1)])].sort((a,b)=>a-b),dims=[...new Set([0,1,d])],prefix=Array.from({length:Math.min(5,input.length)},(_,i)=>i);
- return `<article class="pf-overview" data-pf-ready="true" data-pf-row="${q}" data-pf-head="${h}" data-pf-key="${k}" data-pf-dim="${d}" data-pf-record="${record.id}">
- <div class="pf-location"><span>第一层输入 → RMSNorm</span><b>Attention · 当前</b><span>→ 残差 → FFN → …</span><small>层内位置提示</small></div>
+ return `<article class="pf-overview" data-pf-ready="true" data-pf-layer="${v.layer??0}" data-pf-row="${q}" data-pf-head="${h}" data-pf-key="${k}" data-pf-dim="${d}" data-pf-record="${record.id}">
+ <div class="pf-location"><span>第 ${(v.layer??0)+1} 层输入 → RMSNorm</span><b>Attention · 当前</b><span>→ 残差 → FFN → …</span><small>层内位置提示</small></div>
  <div class="pf-main-title"><div><h2>从允许访问的位置，汇总当前 Token 所需的信息</h2><p>Query「${esc(token(o,q))}」· 完整序列位置 ${q} · 可访问 Key 0–${q} · Q${h+1} 共享 KV${a.kv+1}</p></div><button type="button" class="pf-expand" data-pf-expand>展开这一步的计算 <span>↗</span></button></div>
  <div class="pf-canvas" aria-label="Attention 输入、权重与 Value 乘积、上下文输出">
   <section class="pf-input"><h3>① Attention 输入 <i>x̂ᵢ</i></h3><p>RMSNorm 后 · ${c.width} 维</p><div class="pf-vector">${prefix.map(i=>`<div><small>d${i}${i===prefix.length-1?' …':''}</small>${cell(input[i],'Input',q,i)}</div>`).join('')}</div><p class="pf-subnote">仅展示前 ${prefix.length}/${c.width} 个分量。接下来用于 Q/K/V 投影。</p></section>

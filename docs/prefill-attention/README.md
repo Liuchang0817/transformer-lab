@@ -1,5 +1,7 @@
 # Prefill 第一层 Attention 融合试点
 
+此处记录首轮试点及浅色恢复。当前入口已扩展为一套支持自由选择 24 层的完整 Layer 教学，见 [通用 Transformer Layer](../prefill-layer/README.md)；原 Attention 汇总与六页继续保留。
+
 入口：在现有左侧 Attention 导航下点击 **Prefill · 第一层 Attention 试点**。主画面、六步查看和返回均使用同一个工作台、同一个中央区域，不打开新页面。
 
 ## 改动范围

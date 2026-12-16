@@ -1,0 +1,172 @@
+{
+  "source": "Commands actually executed in this development session; concise stdout summaries, not third-party supplied records",
+  "executed": [
+    {
+      "command": "node build.mjs",
+      "status": "passed",
+      "summary": "page build"
+    },
+    {
+      "command": "node tests/prefill-layer.mjs",
+      "status": "passed",
+      "summary": "24 layers / 144 contexts / 522288 scalar checks / 138 exact full-vector links / real Decode record reusable adapter / original sources unchanged"
+    },
+    {
+      "command": "node tests/prefill-attention.mjs",
+      "status": "passed",
+      "summary": "252 cases / 16282 source values / 8316 full AV terms"
+    },
+    {
+      "command": "node tests/rmsnorm-lesson.mjs",
+      "status": "passed",
+      "summary": "96 full-vector RMS / 86016 normalized and output components / 1320 displayed source values"
+    },
+    {
+      "command": "node tests/attention-heads.mjs",
+      "status": "passed",
+      "summary": "7168 head, concat, real projection and exact Float32 residual components"
+    },
+    {
+      "command": "node tests/ffn-rmsnorm-lesson.mjs",
+      "status": "passed",
+      "summary": "96 full-vector FFN RMS / independent gamma / exact residual provenance"
+    },
+    {
+      "command": "node tests/swiglu-lesson.mjs",
+      "status": "passed",
+      "summary": "864 full real-weight Gate/Up/Down dots / 466944 SiLU products / 86016 residual components / 4832 displayed values"
+    },
+    {
+      "command": "node tests/computation-lessons.mjs",
+      "status": "passed",
+      "summary": "116 matrix proofs / 124 teaching frames / 832 real-weight scenes / original learning and workbench views"
+    },
+    {
+      "command": "node tests/browser-prefill-attention.mjs",
+      "status": "passed",
+      "summary": "21 layouts / 4095 native values / state return / external Decode isolation / real reset / legacy exploration restore"
+    },
+    {
+      "command": "node tests/browser-attention-single-screen.mjs",
+      "status": "passed",
+      "summary": "six original lessons / five viewport sizes / manual controls and actual generation"
+    },
+    {
+      "command": "node tests/browser-rmsnorm.mjs",
+      "status": "passed",
+      "summary": "three original pages / 12 layouts / native Worker input, gamma and output / Token, layer, dimension, saved progress and FFN independence"
+    },
+    {
+      "command": "node tests/browser-ffn-rmsnorm.mjs",
+      "status": "passed",
+      "summary": "24 deep layout audits / 12 screenshots / original pages / real residual input and independent gamma / original SwiGLU handoff"
+    },
+    {
+      "command": "node tests/browser-swiglu.mjs",
+      "status": "passed",
+      "summary": "four original pages / four viewport sizes / native Worker parameters / element pairing / Down output / no inference or browser errors"
+    },
+    {
+      "command": "node tests/workbench-shell.mjs",
+      "status": "passed",
+      "summary": "unique workspace / DOM dependencies / 36 cold and 180 inspector views / 44 deployment modules"
+    },
+    {
+      "command": "node tests/stage-navigation.mjs",
+      "status": "passed",
+      "summary": "nine teaching labels / original twelve stage IDs / six Attention pages and optional routes"
+    },
+    {
+      "command": "node tests/worker-protocol.mjs",
+      "status": "passed",
+      "summary": "request correlation / load, Prefill, Decode, read-only inspection and reset"
+    },
+    {
+      "command": "node tests/browser-prefill-layer.mjs",
+      "status": "passed",
+      "summary": "78 desktop layouts / 2672 overview, RMS and SwiGLU values / 10779 Attention values / all 24 indices / four representative layers and all module pages / in-place return, direct prediction without learning prerequisites / one Prefill and no Append"
+    }
+  ],
+  "staticChecks": [
+    {
+      "path": "qwen2-runtime.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "e4aa16a789d183e306e3e243188188406fb50f2767004905c5ceba8e13b38071"
+    },
+    {
+      "path": "qwen2-worker.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "5105987a5030b8d4c9077a0ac773f97a3055dc6cd89746f7d250c1edd628b627"
+    },
+    {
+      "path": "qwen2-tokenizer.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "ef1b5b16278de432436362b8aa3eaf93cf7fb9cb03b0efcd5a9e69126d82d9d9"
+    },
+    {
+      "path": "engine.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "b14ec296d1168a04b79964df9a3b897a44bb694903668c37cbbdef34565e0f0d"
+    },
+    {
+      "path": "tensor-data.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "090f71868a75aebc2608d13e240f6e43ab0226db10fcf04423a7d4f6e2380402"
+    },
+    {
+      "path": "tensor-inspection.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "8dcab950e11b39c2a747cbc43816a1f6035f1573576658b53aaa1cb960a439cd"
+    },
+    {
+      "path": "matrix-view.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "2fc723eff33bb64c55ea6057deb43429868c07390ab1c85b532a6c549006a872"
+    },
+    {
+      "path": "matrix-workbench.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "49a93cc1dfa4009e310653221c20a513c8ef571b2c3466be355d4e7099bdec06"
+    },
+    {
+      "path": "rmsnorm-lesson.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "eec9cf1d1de4b07339992a265a70a2626095382d48a16990c9fa6eb7400178ae"
+    },
+    {
+      "path": "ffn-rmsnorm-lesson.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "679eee55179a2ee71b216157931820550722c8c58f0b3c293a7656966c14d186"
+    },
+    {
+      "path": "swiglu-lesson.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "00e9a59c4896299982db2c005c021114015bae14a4353c2d05f8e7083b0ab255"
+    },
+    {
+      "path": "attention-lesson.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "db3e889b6e03c14fae579792b8bb6b84fa94b153a250caeeb871b7f0a8e297ae"
+    },
+    {
+      "path": "attention-heads.js",
+      "unchangedFrom": "b031be9",
+      "sha256": "8a13d90afd14797525835831546c6debc2763b7cebd29189081cbb11813e0797"
+    },
+    {
+      "path": "style.css",
+      "unchangedFrom": "b031be9",
+      "sha256": "7b1e3bdc414aa5aaca1ea3d2ee4f8712b471049e6d4f66eabde0a0c3fd4ed75b"
+    },
+    {
+      "path": "page.html",
+      "unchangedFrom": "b031be9",
+      "sha256": "a20b9657712ea5334a9a0fee2cc09376cff1a19d79ad0b1f7007ccc2ad26e056"
+    }
+  ],
+  "notImplemented": [
+    "Decode UI",
+    "new first-answer-token page",
+    "multi-layer comparison experiments"
+  ]
+}

@@ -190,3 +190,12 @@ node build.mjs
 - `computation-lessons.mjs`：832 个真实权重计算场景与 36 种学习视图；完整 FFN 权重行、缓存副本、真实注意力概率复算、局部来源、跨深度选择、矩阵延迟渲染、张量比较、教学采样隔离、计时播放/暂停/重置、从末轮重新播放历史、实际回答保存、生成期间暂停与极端分数 Softmax 溢出回归。20 次缓存注意力检视设有 5 秒的粗粒度性能回归上限，输出实际耗时；这不是长上下文性能基准。
 
 浏览器人工验收应覆盖：首次模型读取与再次缓存恢复；Q8→KV2 的投影读取；未来遮罩单元格；播放与暂停；真实单 token 生成；连续生成暂停；Prefill 33→Decode 34 的长度变化；读取 Worker K/V 并与激活核对；重复教学采样不追加回答；390px 与桌面布局。系统减少动态效果设置与静态演示开关均应保留可用的数字和操作。
+
+
+## Prefill 通用 Transformer Layer
+
+需要真实 `qwen2.5/q8-v1/` 权重。数值测试：`node tests/prefill-layer.mjs`；浏览器测试先启动 `python serve.py --port 8880`，再运行 `node tests/browser-prefill-layer.mjs`。
+
+覆盖全部 24 层、同一次记录的独立参数和张量、两次残差、层间完整向量对应、代表层全部四个教学模块、原位展开与续看、详细页切层和不受学习进度限制的首 Token 预测入口。总览／详细页截图及本轮实测记录见 [Prefill Layer](../docs/prefill-layer/README.md)。
+
+原 `browser-prefill-attention.mjs` 继续覆盖保留的 Attention 汇总画布及六页，从 Layer 总览进入该画布；`PREFILL_SCREENSHOTS` 可指定独立回归输出目录。
