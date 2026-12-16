@@ -1,0 +1,174 @@
+{
+  "recordId": 1,
+  "input": "你叫什么名字",
+  "promptTokens": 33,
+  "body": [
+    {
+      "id": 56568,
+      "label": "你",
+      "bytes": {
+        "0": 228,
+        "1": 189,
+        "2": 160
+      },
+      "start": 0,
+      "position": 24
+    },
+    {
+      "id": 99882,
+      "label": "叫",
+      "bytes": {
+        "0": 229,
+        "1": 143,
+        "2": 171
+      },
+      "start": 3,
+      "position": 25
+    },
+    {
+      "id": 99245,
+      "label": "什么",
+      "bytes": {
+        "0": 228,
+        "1": 187,
+        "2": 128,
+        "3": 228,
+        "4": 185,
+        "5": 136
+      },
+      "start": 6,
+      "position": 26
+    },
+    {
+      "id": 101419,
+      "label": "名字",
+      "bytes": {
+        "0": 229,
+        "1": 144,
+        "2": 141,
+        "3": 229,
+        "4": 173,
+        "5": 151
+      },
+      "start": 12,
+      "position": 27
+    }
+  ],
+  "config": {
+    "width": 896,
+    "vocab": 151936,
+    "layers": 24,
+    "heads": 14,
+    "kvHeads": 2,
+    "headDim": 64,
+    "intermediate": 4864,
+    "tensors": {
+      "q_proj": [
+        896,
+        896
+      ],
+      "k_proj": [
+        128,
+        896
+      ],
+      "v_proj": [
+        128,
+        896
+      ],
+      "o_proj": [
+        896,
+        896
+      ],
+      "gate_proj": [
+        4864,
+        896
+      ],
+      "up_proj": [
+        4864,
+        896
+      ],
+      "down_proj": [
+        896,
+        4864
+      ]
+    }
+  },
+  "example": {
+    "position": 24,
+    "tokenId": 56568,
+    "queryHead": 0,
+    "kvHead": 0,
+    "dimension": 0,
+    "inputPrefix": [
+      -0.04605218395590782,
+      -0.11602675914764404,
+      -0.03741740435361862,
+      0.006551832426339388,
+      0.02146703377366066
+    ],
+    "outputPrefix": [
+      -0.009208380244672298,
+      0.00317895389162004,
+      -0.005333715584129095,
+      0.002696332987397909,
+      0.005742261651903391
+    ],
+    "storedWeightLength": 25,
+    "displayWeightLength": 33,
+    "selectedKey": 23,
+    "selectedWeight": 0.16064034402370453,
+    "selectedValue": -0.04758536070585251,
+    "product": -0.007644128714280218,
+    "readOnlyFullSum": -0.009208380369234763,
+    "runtimeOutput": -0.009208380244672298
+  },
+  "cases": 252,
+  "sourceValues": 16282,
+  "fullAvTerms": 8316,
+  "allOutputsMatchFloat32Runtime": true,
+  "prefixUnaffectedByAppend": true,
+  "readOnlyHashBefore": "8e64d29ddfe3e6b435fcf1e17bbefcce065a3b7a95ba69dbed75ef3b7161486e",
+  "readOnlyHashAfter": "8e64d29ddfe3e6b435fcf1e17bbefcce065a3b7a95ba69dbed75ef3b7161486e",
+  "protectedSources": 39,
+  "protectedPaths": [
+    "attention-comparison.js",
+    "attention-course.js",
+    "attention-qkv.js",
+    "attention-score.js",
+    "attention-slides.js",
+    "autoregressive-lesson.js",
+    "computation-lesson.js",
+    "embedding-continuation.js",
+    "embedding-intro.js",
+    "engine.js",
+    "ffn-rmsnorm-lesson.js",
+    "final-logits-lesson.js",
+    "flow.js",
+    "inference-explorer.js",
+    "learning-content.js",
+    "learning-lab.js",
+    "learning-math.js",
+    "lesson-curriculum.js",
+    "lesson-dom.js",
+    "lesson-motion.js",
+    "lesson.js",
+    "matrix-lesson.js",
+    "matrix-workbench.js",
+    "model-cache.js",
+    "page.html",
+    "probability-lesson.js",
+    "qwen2-runtime.js",
+    "qwen2-tokenizer.js",
+    "qwen2-worker.js",
+    "qwen2.5/tokenizer.json",
+    "rmsnorm-lesson.js",
+    "stage-navigation.js",
+    "style.css",
+    "swiglu-lesson.js",
+    "teaching-animation.js",
+    "tensor-data.js",
+    "tensor-inspection.js",
+    "tokenization-lesson.js",
+    "workbench-view.js"
+  ]
+}

@@ -45,7 +45,7 @@ export function createGuidedAttention({root,onSelect,onInterrupt,onHead}){
   else if(![3,4,5].includes(step))root.querySelector('.guide-diagram').innerHTML=slideDiagram(model,{selectedKey,term,dimension,kind,scaled});
   if(step===2){const row=root.querySelector('.score-row'),item=row.querySelector('[aria-pressed=true]');row.scrollLeft=item.offsetLeft-row.offsetLeft-(row.clientWidth-item.offsetWidth)/2;}
   comparison?.update(selectedKey,step===3?maskRow:step===5?dimension:model.query);
-  root.querySelector('.guide-result').innerHTML=step===6?headsNotes():step===5?valueNotes(model):step===4?softmaxNotes():slideExample(step===3?{...model,query:maskRow}:model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
+  root.querySelector('.guide-result').innerHTML=step===6?headsNotes(model):step===5?valueNotes(model):step===4?softmaxNotes(model):slideExample(step===3?{...model,query:maskRow}:model,{trace,selectedKey,term,dimension,scaled,feature:view?.state.col??0});
  }
  function pick(row,col){
   onInterrupt();selectedKey=col;maskRow=row;detail=selectionDetail(row,col);info();
@@ -63,8 +63,8 @@ export function createGuidedAttention({root,onSelect,onInterrupt,onHead}){
   mount(args){
    disposeViews();model=args;const T=args.a.K.shape[0],{plan,c}=args;
    selectedKey=integer(args.key??args.query,0,T-1);dimension=integer(args.dim??dimension,0,c.headDim-1);term=0;scaled=true;detail=null;lastInfoKey=null;maskRow=args.query;
-   if(plan.lesson===3)selectedKey=Math.min(T-1,args.query+1);
-   if(plan.lesson===4)selectedKey=args.query;
+   if(plan.lesson===3&&!args.embeddedAttention)selectedKey=Math.min(T-1,args.query+1);
+   if(plan.lesson===4&&!args.embeddedAttention)selectedKey=args.query;
    if(plan.lesson===5)term=selectedKey;
    root.innerHTML=`<div class="attention-guide" data-guide-step="${plan.lesson}"><h2>Attention · ${plan.lesson}/6 · ${esc(plan.title)}</h2><div class="guide-rule"><div class="guide-formula"></div><p class="guide-caption">${plan.lesson===6?HEADS_CAPTION:plan.lesson===5?VALUE_CAPTION+valueShape(args):plan.lesson===4?SOFTMAX_CAPTION:plan.lesson===2?SCORE_CAPTION:esc(plan.why)}${[1,2,4,5,6].includes(plan.lesson)?'':`<span class="slide-summary">${esc(plan.result)}</span>`}</p></div><div class="guide-visual"><div class="guide-diagram"></div><div class="guide-comparison"></div><div class="guide-canvas"></div></div><output class="guide-result" aria-live="polite"></output></div>`;
    root.onclick=event=>{

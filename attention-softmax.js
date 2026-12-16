@@ -28,7 +28,8 @@ export function softmaxKeyMarkup(model,key){
  return `<h3>以当前选中的 Key 为例</h3><p class="softmax-key-context">Key ${key}${token(model,key)?' ·「'+esc(token(model,key))+'」':''}${key>q?' · 未来位置':''}</p><ol class="softmax-key-steps"><li><strong>原始分数 <small>（Mask 后）</small></strong>${math(`<mrow>${score('i,j')}<mo>${Number.isFinite(s)?'≈':'='}</mo>${value(s,'Masked',key,'mn')}</mrow>`)}</li><li><strong>减去最大值</strong><small class="softmax-row-maximum">mᵢ = maxⱼ s̃ᵢⱼ ≈ <span data-softmax-max="${r.max}">${fmt(r.max)}</span></small>${math(`<mrow>${scalar(s)}<mo>−</mo>${scalar(r.max)}<mo>${Number.isFinite(s)?'≈':'='}</mo>${value(center,'Centered',key,'mn')}</mrow>`)}</li><li><strong>指数运算</strong>${math(`<mrow><mi mathvariant="normal">exp</mi><mo>(</mo>${scalar(center)}<mo>)</mo><mo>${Number.isFinite(center)?'≈':'='}</mo>${value(r.exp[key],'Exp',key,'mn')}</mrow>`)}</li><li class="softmax-key-final"><strong>归一化 · 最终权重</strong>${math(`<mrow>${sub('a','i,j')}<mo>≈</mo><mfrac>${scalar(r.exp[key])}<mn data-softmax-denominator="${r.denominator}">${fmt(r.denominator)}</mn></mfrac><mo>≈</mo><mstyle mathbackground="#ede4fb">${value(weight,'A',key,'mn')}</mstyle></mrow>`)}</li></ol>`;
 }
 
-export function softmaxNotes(){
+export function softmaxNotes(model){
+ if(model?.embeddedAttention)return '<p class="pf-compact-note">减去最大值不改变分布，并避免指数溢出；归一化使用全部有效位置的指数和。Score 可为负、无须和为 1；Weight 非负且完整行和为 1，表示信息贡献比例。</p>';
  return `<div class="softmax-notes"><section><h3>为什么减去最大值？</h3><p>减去本行最大值不改变 Softmax 结果，但能避免指数运算时数值溢出。</p></section><section><h3>为什么要归一化？</h3><p>将所有有效位置的指数结果除以总和，使最终权重之和为 1。</p></section><section><h3>Score 与 Weight 有何不同？</h3><p><b>Score</b> 表示匹配分数，可为负，不要求和为 1。<br><b>Weight</b> 非负，表示信息贡献比例，有效位置之和为 1。</p></section></div><p class="softmax-meaning-note">Attention Weight 是信息贡献比例，不代表模型对某个词语语义重要性的绝对判断。</p>`;
 }
 

@@ -68,7 +68,8 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
         });
         shell.addEventListener('change',event=>{if(event.target.hasAttribute('data-attention-token-choice')){query=+event.target.value;adapter.contextBar();onContext();}if(event.target.hasAttribute('data-attention-head')){head=+event.target.value;selectedDetail=null;adapter.contextBar();onContext();}});
       }
-      if(externalPosition!==o.row){query=o.lesson.tokens.some(t=>t.position===o.row)?o.row:o.lesson.tokens[0].position;externalPosition=o.row;}
+      if(externalPosition!==o.row||o.embeddedAttention){query=o.embeddedAttention?o.row:o.lesson.tokens.some(t=>t.position===o.row)?o.row:o.lesson.tokens[0].position;externalPosition=o.row;}
+      if(o.embeddedAttention){exploring=false;head=o.head;key=o.attentionSelection?.key??key;dim=o.attentionSelection?.dim??dim;}
       head=integer(head??o.head,0,c.heads-1);query=integer(query,0,o.trace.ids.length-1);
       adapter.contextBar();
       // A render caused by depth/inspector changes must preserve the same Canvas.
@@ -92,7 +93,9 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
       if(!exploring){
         const layer=options.rows[query].layers[options.layerIndex],d=config.headDim,kv=Math.floor(head/(config.heads/config.kvHeads));
         const projection=plan.lesson===1?{input:layer.rms1.out,Q:layer.qRaw.subarray(head*d,(head+1)*d),K:layer.kRaw.subarray(kv*d,(kv+1)*d),V:layer.v.subarray(kv*d,(kv+1)*d)}:null;
-        native.dispose();guided.mount({plan,a:att(),projection,record:plan.lesson===6?layer:null,query,head,c:config,key,dim,lesson:options.lesson,ids:options.trace.ids,tokenById:options.tokenById});shell.dataset.attentionQuery=query;shell.dataset.attentionSelectedHead=head;shell.dataset.attentionLesson=plan.lesson;return;
+        native.dispose();guided.mount({plan,a:att(),projection,record:plan.lesson===6?layer:null,query,head,c:config,key,dim,lesson:options.lesson,ids:options.trace.ids,tokenById:options.tokenById,embeddedAttention:options.embeddedAttention});
+        if(options.embeddedAttention&&plan.lesson===6)shell.querySelector('.mh-parallel h3').textContent=`① ${config.heads} 个 Query Heads 的已记录输出`;
+        shell.dataset.attentionQuery=query;shell.dataset.attentionSelectedHead=head;shell.dataset.attentionLesson=plan.lesson;return;
       }
       const tab=freeTab,area=shell.querySelector('.attention-native'),a=att(),T=options.trace.ids.length;
       const meanings=plan.lesson===1?'先选择一个正文 Token。观察它在上下文中的位置：这个位置怎样从其他位置读取信息？本课会把“比较相关程度”和“按比例汇总内容”逐步拆开。':tab==='qkv'?`${attentionProjectionText(config,T,head)} 行 = 完整序列位置（包含聊天模板）；列 = 头内特征维度。一个元素是一个位置的一项实数特征。Query Head ${head+1} 对应共享 KV Head ${a.kv+1}。`:tab==='aggregate'?`A 的行 = Query，列 = Key；V 的行 = 同一个 Key 位置，列 = 内容特征。[${T},${T}] × [${T},${config.headDim}] → [${T},${config.headDim}]。输出每行仍属于一个 Query。`:tab==='transpose'?`K 的行是位置、列是特征；Kᵀ 的行是特征、列是位置。[${T},${config.headDim}] 转成 [${config.headDim},${T}]，让点积的特征轴对齐。`:`Score / Attention 的行 = Query 位置，列 = Key 位置。Q [${T},${config.headDim}] × Kᵀ [${config.headDim},${T}] → [${T},${T}]：${T} 个查询各比较 ${T} 个键，所以是 T×T，不是特征×特征。dₖ=${config.headDim}。`;
@@ -156,6 +159,8 @@ export function createAttentionLesson({root,request,onContext,onInterrupt,onSele
     },
     clear(){version++;guided?.clear();if(native?.active)native.clearTeaching(false);for(const v of extraViews){v.teaching=null;v.draw();}adapter.localPlan=null;},
     context(o){return active?{...o,row:query,head,explorer:{...o.explorer,keyPosition:key}}:o;},
+    snapshot(){return {row:query,head,key:!exploring&&guided?guided.selectedKey:key,dim:!exploring&&guided?guided.dimension:dim,exploring};},
+    restore(s){query=s.row;head=s.head;key=s.key;dim=s.dim;externalPosition=s.row;exploring=Boolean(s.exploring);},
     inspector(tab='details'){
       if(!exploring){if(tab==='math')return {title:'当前环节的计算关系',body:`<p class="element-equation">${esc(guided.formula)}</p><p>${esc(current.why)}</p><p>${esc(current.result)}</p><details><summary>完整投影与单头维度</summary><p>${esc(attentionProjectionText(config,options.trace.ids.length,head))}</p></details>`};if(guided?.detail)return guided.detail;return {title:'当前 Attention 环节',body:`<p>${esc(current.action)}</p><p>${esc(current.why)}</p><p>${esc(current.result)}</p><p>${esc(attentionProjectionText(config,options.trace.ids.length,head))}</p>`};}
       if(tab==='math'){

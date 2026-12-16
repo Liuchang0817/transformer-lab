@@ -1,5 +1,16 @@
 # 验证方法
 
+## Prefill 第一层 Attention 融合试点
+
+```text
+node tests/prefill-attention.mjs
+node tests/browser-prefill-attention.mjs
+```
+
+数值测试使用真实权重、Tokenizer 和完整聊天模板，覆盖 252 组 Token/Head/输出维度，核对 16,282 个页面数值及 8,316 项完整 A×V 乘积。验证输入来自第一层 RMSNorm、GQA 头映射、未来权重为 0、Float32 输出精确一致，以及追加后原 Prefill 记录不变。`PREFILL_REPORT` 可指定数值报告。
+
+浏览器检查主画面和复用的六步、Token/Head/维度联动、原位返回与进度恢复、手动推进、隐藏播放入口、外部 Decode 与新 Prefill 的隔离。检查 1366×768、1440×900 的单屏边界、公式、文字和矩阵；1024×768 允许同一外层阅读区域滚动。`PREFILL_SCREENSHOTS` 可指定截图目录。交付和数据来源说明见 `docs/prefill-attention/README.md`。
+
 ## Autoregressive Generation 四页手动教学
 
 ```text

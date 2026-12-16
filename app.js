@@ -23,6 +23,7 @@ import { SWIGLU_COURSE, createSwiGLULesson } from './swiglu-lesson.js';
 import { FINAL_COURSE, createFinalLogitsLesson } from './final-logits-lesson.js';
 import { PROBABILITY_COURSE, renderProbabilityLesson, probabilityRecord } from './probability-lesson.js';
 import { AUTOREGRESSIVE_COURSE, createAutoregressiveLesson } from './autoregressive-lesson.js';
+import { prefillContextMarkup, prefillAttentionRecord, renderPrefillAttention, PREFILL_STEP_FLOW } from './prefill-attention.js';
 
 const byId = id => document.getElementById(id);
 const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -44,6 +45,8 @@ let workerPending;
 let workerJobs = [];
 let norms;
 let tensorConfig;
+let prefillRecord, prefillSerial=0;
+let renderingPrefill=false;
 let busy = false;
 let generationRunning = false, generationContinue = false;
 let playbackTimer, playbackEpoch = 0, playbackMode = null;
@@ -53,6 +56,7 @@ const savedRuns = [];
 const initialConfig = () => ({ temperature: 0.7, method: 'top-p', k: 20, p: 0.8, seed: 42 });
 const startState = () => ({ learningDepth: 'intuition', inspectorOpen: false, inspectorTab: 'details', inspectorTool: 'tensor', selection: null, navCollapsed: false, transportMode: 'lesson', completedStages: {}, derivations: {}, symbols: {}, experiments: {}, quizAnswers: {}, tensorScope: 'component', tensorComponent: 0, tensorRowStart: null, tensorBaseline: null, projectionComponent: 0, projectionName: 'Q', projectionInspection: null, linearInspection: null, explorer: {}, cacheReport: null, cacheInspection: null, playbackDelay: 1000, reducedMotion: false, embeddingId: null, embeddingInspection: null, viewMode: 'guided', stage: 0, layer: 0, head: 0, row: questionLesson?.tokens[0].position ?? 0, lessonStep: 0, lessonToken: 0, round: 0, tabs: {}, pages: {}, history: [], ids: [...promptIds], config: initialConfig(), done: false, activations: [], logits: null });
 let state = startState();
+const pilotActive=()=>state.stage===4&&Boolean(state.prefillPilot?.active);
 const lessonMotion=createLessonMotion({onState(snapshot){state.animation=snapshot;byId('stage-content').dataset.animationStatus=snapshot.status;renderTransport();}});
 const domLesson=createDOMLesson({root:byId('stage-content'),onSelect(selection){state.selection=selection;state.inspectorOpen=true;state.inspectorTab='details';renderLearning();}});
 const matrixWorkbench = createMatrixWorkbench({requestRope:async(position,pair)=>(await askWorker('inspectRope',[position,pair])).rope,onTeachingInterrupt(){stopPlayback();state.lessonStep=0;currentLessonPlan=null;renderNav();renderTransport();},root:byId('stage-content'),request:async query=>(await askWorker('inspectTensor',[query])).tensor,onSelection(selection){
@@ -67,7 +71,7 @@ const matrixWorkbench = createMatrixWorkbench({requestRope:async(position,pair)=
 }});
 
 const attentionLesson = createAttentionLesson({root:byId('stage-content'),request:async query=>(await askWorker('inspectTensor',[query])).tensor,
-  onContext(){stopPlayback({keepLesson:true});showLessonStep(state.lessonStep,{replay:true});},
+  onContext(){if(pilotActive()){savePrefillSelection();renderStage();return;}stopPlayback({keepLesson:true});showLessonStep(state.lessonStep,{replay:true});},
   onInterrupt(){if(state.stage===4)stopPlayback({keepLesson:true});},
   onSelect(){state.inspectorOpen=true;state.inspectorTab='details';renderLearning();}
 });
@@ -151,10 +155,10 @@ function templateDetails(round) {
   return `<details class="lesson-details context-details"><summary>查看本轮完整模型输入</summary><pre>${escape(decode(state.ids.slice(0, round.length), true))}</pre></details>`;
 }
 
-function composeTrace(round) {
-  const ids = state.ids.slice(0, round.length);
+function composeTrace(round,record) {
+  const ids = (record?.ids??state.ids).slice(0, round.length);
   if (!round.logits) return { ids };
-  const rows = state.activations.slice(0, round.length);
+  const rows = (record?.rows??state.activations).slice(0, round.length);
   const gather = (records, keys) => Object.fromEntries(keys.map(key => [key, records.map(item => item[key])]));
   const rms = items => gather(items, ['rms', 'normalized', 'out']);
   const layers = Array.from({ length: LAYERS }, (_, index) => {
@@ -172,9 +176,10 @@ function composeTrace(round) {
 
 function renderNav() {
   if (!byId('stage-nav').children.length) {
-    byId('stage-nav').innerHTML = navigationMarkup();
+    byId('stage-nav').innerHTML = navigationMarkup().replace('<div class="attention-nav-pages"','<button type="button" class="text-button" data-prefill-entry>Prefill · 第一层 Attention 试点</button><div class="attention-nav-pages"');
   }
   const current=navigationStage(state.stage),attentionActive=current.stage===4;
+  byId('stage-nav').querySelectorAll('[data-prefill-entry]').forEach(button=>{button.disabled=busy||!prefillRecord;button.setAttribute('aria-pressed',String(pilotActive()));});
   byId('stage-nav').querySelectorAll('[data-stage]').forEach(button => {
     const route=+button.dataset.stage,item=navigationStage(route),main=button.hasAttribute('data-nav-main');
     if(main?item.stage===current.stage:route===state.stage)button.setAttribute('aria-current',main?'step':'page');
@@ -239,6 +244,7 @@ function renderConsole() {
 }
 
 function renderTransport() {
+  byId('lab').dataset.prefillPilot=String(pilotActive());
   const intro=embeddingIntroStep(state.stage,state.lessonStep),manual=[0,1,2,4,7,8,9,10,11].includes(state.stage),names=stepNames(),mode=manual?'lesson':state.transportMode??'lesson';
   byId('lab').dataset.attentionManual=String(state.stage===4);
   byId('lab').dataset.tokenizationManual=String(state.stage===0);
@@ -272,7 +278,57 @@ function renderTransport() {
   document.querySelectorAll('[data-playback-toggle]').forEach(el=>{el.textContent=playbackMode==='lesson'||lessonMotion.state.status==='playing'?'暂停':lessonPaused||lessonMotion.state.status==='paused'?'继续':'播放';el.disabled=(busy&&state.stage>0&&playbackMode!=='lesson')||!tokenizer;});
   document.querySelectorAll('[data-inspector-toggle]').forEach(el=>el.setAttribute('aria-expanded',String(state.inspectorOpen)));
   document.querySelectorAll('[data-nav-toggle]').forEach(el=>{el.setAttribute('aria-expanded',String(!state.navCollapsed));el.setAttribute('aria-label',state.navCollapsed?'展开阶段导航':'收起阶段导航');});
+  byId('stage-nav').querySelectorAll('[data-prefill-entry]').forEach(el=>el.hidden=state.navCollapsed);
+  if(pilotActive())renderPrefillTransport();
 }
+
+function savePrefillSelection(){
+  const v=state.prefillPilot;
+  if(v?.active&&v.open&&attentionLesson.active){Object.assign(v,attentionLesson.snapshot());v.page=state.lessonStep;}
+}
+function enterPrefillPilot(){
+  if(busy||!prefillRecord)return;
+  if(pilotActive())return;
+  const returnAttention=attentionLesson.snapshot();
+  if(state.stage===4&&attentionLesson.active){state.row=returnAttention.row;state.head=returnAttention.head;}
+  const returnContext={stage:state.stage,layer:state.layer,row:state.row,head:state.head,round:state.round,lessonStep:state.lessonStep};
+  go(4);stopPlayback();generationContinue=false;
+  const previous=state.prefillPilot;
+  state.prefillPilot=previous?.recordId===prefillRecord.id?{...previous,active:true,open:false,returnContext,returnAttention}:{active:true,open:false,recordId:prefillRecord.id,row:questionLesson.tokens[0].position,head:0,page:1,dim:0,returnContext,returnAttention};
+  attentionLesson.dispose();render();
+}
+function renderPrefillTransport(){
+  const v=state.prefillPilot;
+  byId('previous').disabled=false;byId('previous').textContent=v.open?'← 上一步':'← 返回课程';
+  byId('next').disabled=busy||!prefillRecord;
+  byId('next').textContent=!v.open?'展开这一步的计算 →':v.page===ATTENTION_COURSE.length?'查看结束 · 返回主画面':'下一步 →';
+  byId('execution-controls').innerHTML=`<div class="execution-progress"><span>同一次 Prefill · 只读查看</span><progress max="${ATTENTION_COURSE.length}" value="${v.page}" aria-label="Prefill Attention 查看进度"></progress><small>${v.page}/${ATTENTION_COURSE.length}</small></div>`;
+}
+function renderPrefillPilotStage(){
+  if(renderingPrefill)return;
+  renderingPrefill=true;
+  try{
+  const v=state.prefillPilot;
+  state.lessonStep=v.page;
+  renderTransport();matrixWorkbench.dispose();swigluLesson.dispose();finalLogitsLesson.dispose();autoregressiveLesson.dispose();
+  const o={record:prefillRecord,config:tensorConfig,view:v,lesson:questionLesson,question:QUESTION,tokenById:label};
+  if(!v.open&&v.key===undefined){const m=prefillAttentionRecord(o);if(m)v.key=m.k;}
+  const flow=PREFILL_STEP_FLOW[v.page-1];
+  byId('stage-input-context').innerHTML=prefillContextMarkup(o)+(v.open?`<div class="pf-step-flow"><span>来自：${escape(flow[0])}</span><b>→ ${escape(flow[1])} →</b><span>交给：${escape(flow[2])}</span></div>`:'');
+  if(v.open){
+    const opts=learningOptions(),plan=attentionPlan(v.page);
+    attentionLesson.update(opts,tensorConfig,v.page);
+    attentionLesson.prepare(plan).catch(error=>{byId('stage-content').innerHTML=`<p role="alert">真实记录读取未完成：${escape(error.message)}</p>`;});
+  }else{
+    savePrefillSelection();attentionLesson.dispose();byId('stage-content').innerHTML=renderPrefillAttention(o);
+  }
+  const root=byId('stage-content');root.dataset.lessonStage='4';root.dataset.lessonStep=String(v.page);root.dataset.animationStatus='settled';root.dataset.animationProgress='1';
+  byId('lab').dataset.prefillView=v.open?'detail':'overview';
+  renderLearning();
+  const row=root.querySelector('.pf-weight-row'),selected=row?.querySelector('[aria-pressed=true]');if(row&&selected)row.scrollLeft=Math.max(0,selected.offsetLeft-row.offsetLeft-row.clientWidth/2+selected.offsetWidth/2);
+  }finally{renderingPrefill=false;}
+}
+function collapsePrefill(){savePrefillSelection();state.prefillPilot.open=false;renderStage();}
 
 function stopPlayback({keepLesson=false}={}) {
   playbackEpoch++;lessonRevision++;
@@ -357,6 +413,8 @@ function readEmbeddingRope(){
 }
 
 function renderStage() {
+  if(pilotActive())return renderPrefillPilotStage();
+  byId('previous').textContent='← 上一步';
   if(embeddingIntroStep(state.stage,state.lessonStep)){
     state.lessonStep=1;
     if(questionLesson){const index=questionLesson.tokens.findIndex(t=>t.position===state.row);state.lessonToken=index<0?state.lessonToken:index;state.row=questionLesson.tokens[state.lessonToken].position;}
@@ -472,6 +530,10 @@ function renderStage() {
 }
 
 function learningOptions() {
+  if(pilotActive()&&prefillRecord){
+    const v=state.prefillPilot,round={length:prefillRecord.ids.length,logits:prefillRecord.logits,cache:prefillRecord.cache,config:state.config};
+    return {workbench:true,stage:4,depth:state.learningDepth,inspectorOpen:state.inspectorOpen,inspectorTab:state.inspectorTab,inspectorTool:state.inspectorTool,selection:state.selection,layerIndex:0,row:v.row,head:v.head,rows:prefillRecord.rows,norms,round,roundIndex:0,lesson:questionLesson,tokenById:showToken,modelConfig:tensorConfig,trace:composeTrace(round,prefillRecord),explorer:{keyPosition:v.key},embeddedAttention:true,attentionSelection:{key:v.key,dim:v.dim}};
+  }
   const round = selectedRound();
   return { workbench: true, inspectorOpen: state.inspectorOpen, inspectorTab: state.inspectorTab, inspectorTool: state.inspectorTool, selection: state.selection, inputHTML: templateDetails(round), stage: state.stage, depth: state.learningDepth, derivationStep: state.derivations[state.stage] ?? 0,
     symbol: state.symbols[state.stage], tensorScope: state.tensorScope, tensorComponent: state.tensorComponent,
@@ -520,6 +582,9 @@ function render() {
 
 
 function go(stage, scroll = false) {
+  if(pilotActive()){
+    savePrefillSelection();const restore=state.prefillPilot.returnContext;attentionLesson.dispose();attentionLesson.restore(state.prefillPilot.returnAttention);state.prefillPilot.active=false;Object.assign(state,restore);
+  }
   if(state.stage===11)state.autoregressivePage=state.lessonStep||1;
   if(stage===11)generationContinue=false;
   if(state.stage===10)state.probabilityPage=state.lessonStep||1;
@@ -547,6 +612,7 @@ function setLayer(layer) {
 
 async function showLessonStep(step,{replay=false}={}) {
   if(busy&&state.stage>0||step<0||step>stepNames().length||!replay&&step>state.lessonStep+1)return false;
+  if(pilotActive()){if(step<1)return false;savePrefillSelection();state.prefillPilot.page=step;state.lessonStep=step;renderNav();renderStage();return true;}
   if(state.stage===2){
     if(step<1)return false;
     stopPlayback({keepLesson:true});state.lessonStep=step;currentLessonPlan=null;
@@ -608,6 +674,12 @@ async function showLessonStep(step,{replay=false}={}) {
   }
 }
 function navigate(direction){
+  if(pilotActive()){
+    const v=state.prefillPilot;if(busy)return;
+    if(!v.open){if(direction<0)go(v.returnContext.stage);else{v.open=true;renderStage();}return;}
+    if(direction<0&&v.page===1||direction>0&&v.page===ATTENTION_COURSE.length){collapsePrefill();return;}
+    return showLessonStep(v.page+direction,{replay:true});
+  }
   if(busy&&state.stage>0)return;
   if(embeddingIntroStep(state.stage,state.lessonStep)){
     if(direction>0){
@@ -708,6 +780,19 @@ function openInspector(tab='details',selection=state.selection){
 }
 
 document.addEventListener('click', event => {
+  const pfButton=event.target.closest('button[data-prefill-entry],button[data-pf-token],button[data-pf-key],button[data-pf-dimension-pick],button[data-pf-expand],button[data-pf-collapse]');
+  if(pfButton){
+    const d=pfButton.dataset;if(d.prefillEntry!==undefined){enterPrefillPilot();return;}
+    if(pilotActive()){
+      const v=state.prefillPilot;
+      if(d.pfCollapse!==undefined){collapsePrefill();return;}
+      if(d.pfExpand!==undefined)v.open=true;
+      if(d.pfToken!==undefined){savePrefillSelection();v.row=Number(d.pfToken);v.key=undefined;}
+      if(d.pfKey!==undefined)v.key=Number(d.pfKey);
+      if(d.pfDimensionPick!==undefined)v.dim=Number(d.pfDimensionPick);
+      renderStage();return;
+    }
+  }
   if(state.stage===11){const target=event.target.closest('button[data-ar-advance],button[data-ar-back],button[data-ar-checkpoint]');if(target){if(target.hasAttribute('data-ar-advance'))advanceAutoregressive();else reviewAutoregressive(target.hasAttribute('data-ar-back')?(state.autoregressiveCursor??state.history.length)-1:Number(target.dataset.arCheckpoint));return;}}
   if(state.stage===10){const target=event.target.closest('button[data-ps-candidate],button[data-ps-reset],button[data-ps-draw]');if(target){if(target.hasAttribute('data-ps-reset')){delete state.probabilityDemo;state.probabilityDraw=0;}else if(target.hasAttribute('data-ps-draw'))state.probabilityDraw=(state.probabilityDraw??0)+1;else state.probabilityCandidate=Number(target.dataset.psCandidate);renderStage();return;}}
   if(state.stage===9){const target=event.target.closest('button[data-fl-candidate],button[data-fl-token]');if(target){if(target.dataset.flToken!==undefined){selectPosition(questionLesson.tokens[+target.dataset.flToken].position);state.finalScope='tracking';}else state.finalCandidate=Number(target.dataset.flCandidate);renderStage();return;}}
@@ -1041,6 +1126,7 @@ function pumpWorker(){
 }
 
 function modelError(error) {
+  prefillRecord=undefined;
   worker?.terminate();
   worker = undefined;
   for(const job of workerJobs)job.reject(new Error('模型会话已结束'));
@@ -1056,6 +1142,7 @@ function modelError(error) {
 
 async function prefill() {
   const result = await askWorker('prefill', promptIds);
+  prefillRecord={id:++prefillSerial,ids:[...promptIds],rows:result.rows.slice(),logits:result.logits,cache:result.cache};
   state.activations = result.rows;
   state.logits = result.logits;
   state.cacheReport = result.cache ?? null;
@@ -1135,8 +1222,8 @@ byId('previous').addEventListener('click', () => navigate(-1));
 byId('next').addEventListener('click', () => navigate(1));
 byId('reset').addEventListener('click', resetModel);
 byId('load-model').addEventListener('click', loadModel);
-byId('generate').addEventListener('click', () => generate(false));
-byId('run').addEventListener('click', () => {if(state.stage!==11)generate(true);});
+byId('generate').addEventListener('click', () => {if(!pilotActive())generate(false);});
+byId('run').addEventListener('click', () => {if(state.stage!==11&&!pilotActive())generate(true);});
 byId('round').addEventListener('change', event => selectRound(+event.target.value));
 byId('method').addEventListener('change', event => applySetting('method', event.target.value));
 byId('temperature').addEventListener('input', event => applySetting('temperature', +event.target.value));
@@ -1157,6 +1244,14 @@ byId('transport-mode').addEventListener('change',({target})=>{
   render();
 });
 document.addEventListener('change',({target})=>{
+  if(pilotActive()&&target.matches('[data-pf-position],[data-pf-head],[data-pf-dimension]')){
+    if(renderingPrefill)return;
+    savePrefillSelection();const v=state.prefillPilot;
+    if(target.hasAttribute('data-pf-position')){v.row=Math.max(0,Math.min(prefillRecord.ids.length-1,Number(target.value)||0));v.key=undefined;}
+    if(target.hasAttribute('data-pf-head'))v.head=Math.max(0,Math.min(tensorConfig.heads-1,Number(target.value)||0));
+    if(target.hasAttribute('data-pf-dimension'))v.dim=Math.max(0,Math.min(tensorConfig.headDim-1,Math.trunc(Number(target.value)||0)));
+    renderStage();return;
+  }
   if(state.stage===11&&target.matches('[data-ar-layer],[data-ar-kv-head],[data-ar-position]')){const value=Math.max(0,Math.min(Number(target.max)||Infinity,Math.trunc(Number(target.value)||0)));if(target.hasAttribute('data-ar-layer'))state.layer=Math.min(tensorConfig.layers-1,value);else if(target.hasAttribute('data-ar-kv-head'))state.autoregressiveKvHead=Math.min(tensorConfig.kvHeads-1,value);else state.autoregressivePosition=value;renderStage();return;}
   if(state.stage===10&&target.matches('[data-ps-param]')){const key=target.dataset.psParam;let value=key==='method'?target.value:Math.max(Number(target.min),Math.min(Number(target.max),Number(target.value)||Number(target.min)));if(key==='k')value=Math.trunc(value);(state.probabilityDemo??={})[key]=value;state.probabilityDraw=0;renderStage();return;}
   if(state.stage===9&&target.matches('[data-fl-view],[data-fl-candidate-input]')){if(target.hasAttribute('data-fl-view'))state.finalScope=target.value;else state.finalCandidate=Math.max(0,Math.min(tokenizer.labels.length-1,Math.trunc(Number(target.value)||0)));renderStage();return;}

@@ -40,6 +40,7 @@ export function valueCalculation(model,key,dimension){
 
 export function valueNotes(model){
  const D=model.c.headDim;
+ if(model.embeddedAttention)return `<p class="pf-compact-note">每个输出维度都计算 A 的完整一行与 V 的一列；本头得到 ${D} 维上下文表示，交给多头拼接，不直接生成新 Token。</p>`;
  return `<div class="av-notes"><p><strong>为什么乘 Value？</strong>权重决定取多少，Value 提供实际内容。</p><p><strong>为什么得到向量？</strong>每个输出维度都做一次完整加权和，共 ${D} 维。</p><p><strong>这个输出是什么？</strong>它是当前 Token 融合上下文后的单头表示，之后进入多头拼接、Output Projection、Residual 和 FFN，并非生成的 Token。</p></div>`;
 }
 
