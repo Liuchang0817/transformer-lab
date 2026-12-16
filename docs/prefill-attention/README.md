@@ -7,7 +7,7 @@
 - 主画面用连续画布展示第一层 RMSNorm 后输入、当前 Query 的完整权重行、所选 Value 列、逐项乘积和真实单头输出。可选择 Token、完整序列位置、Query Head、Key 和输出维度。
 - 点击“展开这一步的计算”复用现有 Attention 六页。共同上下文栏持续显示输入记录、Prefill、第 1 层、完整输入长度、追踪位置与 GQA 映射。没有第二套教程导航。
 - “上一步”“下一步”和“收起计算”均由用户主动点击；最后一步返回主画面。再次展开保留 Token、Head、输出维度、选中来源与页码。
-- 黑紫主题只在试点及必要的页头、左侧导航、底栏、矩阵画布和检查器生效。其他课程保持原样。嵌入模式精简重复的总结与过渡说明，原独立课程的说明保留。
+- 当前试点已恢复原工作台浅色主题；保留单屏排列、手动翻页和原位返回。嵌入模式精简重复的总结与过渡说明，原独立课程的说明保留。视觉恢复的范围、对照与最新检查见 [浅色恢复记录](light-theme/README.md)。
 
 ## 数据接入与计算含义
 
@@ -49,7 +49,9 @@ node tests/worker-protocol.mjs
 
 未扩展 Decode、其他层的推理界面或 FFN 教学。网站发布流程仅增加新模块文件；本轮按要求本地提交，未自动推送。
 
-## 实际截图
+## 首轮黑底版本截图（保留作对照）
+
+当前浅色版本截图见 [浅色恢复记录](light-theme/README.md)。
 
 | 画面 | 1366×768 | 1440×900 |
 | --- | --- | --- |
@@ -63,11 +65,11 @@ node tests/worker-protocol.mjs
 
 ## 修改文件
 
-- `prefill-attention.js`：主画面、上下文、同一次计算的数据适配及限定范围的深色样式。
+- `prefill-attention.js`：主画面、上下文、同一次计算的数据适配及保留布局的浅色样式。
 - `app.js`：记录快照、现有导航入口、原位展开/返回、状态恢复和手动控制接线。
 - `attention-lesson.js`、`attention-guided.js`：复用六步，支持嵌入上下文和选择快照恢复。
 - `attention-softmax.js`、`attention-value.js`、`attention-heads.js`：嵌入时的简洁说明；保留原课程说明。
-- `matrix-view.js`：限定在试点中的画布配色和可读性，未更改取值、计算或索引。
+- `matrix-view.js`：恢复原有浅色画布配色，未更改取值、计算或索引。
 - `.github/workflows/pages.yml`：静态部署包含新模块。
 - `tests/prefill-attention.mjs`、`tests/browser-prefill-attention.mjs`、`tests/README.md`：真实数值、状态、布局和回归说明。
 - `docs/prefill-attention/`：本说明、两份检查记录和 14 张实际截图。

@@ -3,12 +3,55 @@ import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 const {chromium}=createRequire(process.execPath)('playwright-core');
 const browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[],layouts=[];
-const output=process.env.PREFILL_SCREENSHOTS||'docs/prefill-attention';await mkdir(output,{recursive:true});
+const output=process.env.PREFILL_SCREENSHOTS||'docs/prefill-attention/light-theme';await mkdir(output,{recursive:true});
 page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message);});
 await page.addInitScript(()=>{window.pfAudit={actions:[],caches:[],config:null};const W=Worker;window.Worker=class extends W{constructor(...a){super(...a);this.addEventListener('message',({data:d})=>{if(d.rows?.length>1)window.pfAudit.rows=d.rows;if(d.tensorConfig)window.pfAudit.config=d.tensorConfig;if(d.cache)window.pfAudit.caches.push(d.cache);});}postMessage(m,...a){window.pfAudit.actions.push(m.action);return super.postMessage(m,...a);}};});
 const overview=()=>page.waitForSelector('[data-pf-ready="true"]');
 const detail=n=>page.waitForSelector(`.attention-guide[data-guide-step="${n}"]`);
 let detailSourceChecks=0;
+const themeChecks=[];let shellBefore,matrixChecks;
+async function lightTheme(name){
+ const result=await page.evaluate(()=>{
+  const css=getComputedStyle(document.documentElement),variables=Object.fromEntries(['ink','muted','line','paper','violet','violet-dark','violet-soft','success'].map(k=>[k,css.getPropertyValue('--'+k).trim()]));
+  const shell=Object.fromEntries(['body','.app-header','.model-status','.stage-sidebar','.transport'].map(s=>{const c=getComputedStyle(document.querySelector(s));return [s,{background:c.backgroundColor,color:c.color,border:c.borderColor}];}));
+  const rgb=s=>[...(s.match(/[\d.]+/g)||[])].map(Number),luma=c=>c.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+  const blend=(a,b)=>{const alpha=a[3]??1;return a.slice(0,3).map((v,i)=>v*alpha+b[i]*(1-alpha));};
+  const backdrop=e=>{const stack=[];for(let p=e;p;p=p.parentElement)stack.push(rgb(getComputedStyle(p).backgroundColor));return stack.reverse().reduce((base,c)=>blend(c,base),[255,255,255]);};
+  const contrast=[];
+  for(const e of document.querySelectorAll('#stage-input-context *,#stage-content *,#next,#previous')){
+   if(!e.getClientRects().length||!e.textContent.trim()||e.closest('style,select,svg,math')||!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+   const c=getComputedStyle(e);if(c.visibility==='hidden'||Number(c.opacity)<1||e.disabled)continue;
+   const bg=backdrop(e),fg=blend(rgb(c.color),bg),ratio=(Math.max(luma(fg),luma(bg))+.05)/(Math.min(luma(fg),luma(bg))+.05);
+   const threshold=parseFloat(c.fontSize)>=24||(parseFloat(c.fontSize)>=18.66&&+c.fontWeight>=700)?3:4.5;
+   if(ratio+.01<threshold)contrast.push({text:e.textContent.trim().slice(0,50),selector:e.className,fg:c.color,bg,ratio,threshold});
+  }
+  return {variables,shell,contrast,pilot:document.querySelector('#lab').dataset.prefillPilot==='true'};
+ });
+ assert.deepEqual(result.variables,{ink:'#252c3c',muted:'#637083',line:'#e5e8ef',paper:'#f7f8fa',violet:'#5a52bd','violet-dark':'#413b92','violet-soft':'#eeedf9',success:'#267867'});
+ if(shellBefore)assert.deepEqual(result.shell,shellBefore,`original shell palette / ${name}`);else shellBefore=result.shell;
+ themeChecks.push({name,...result});
+}
+async function matrixPalette(){
+ const results=await page.evaluate(async()=>{
+  const {MatrixView,matrixMarkup}=await import('./matrix-view.js'),{attentionMatrices}=await import('./tensor-data.js'),a=attentionMatrices(window.pfAudit.rows,0,0,window.pfAudit.config,window.pfAudit.rows.length),checks=[];
+  for(const source of [a.Q,a.masked,a.actual]){
+   const pair=[];
+   for(const pilot of [false,true]){
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:460px;background:white';if(pilot)host.dataset.prefillPilot='true';host.innerHTML=matrixMarkup('palette-check',source);document.body.append(host);
+    const root=host.firstElementChild,state={row:1,col:1,zoom:1,mode:'cell'},view=new MatrixView(root,source,state,()=>{});
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const pixels=()=>[view.full,view.detail].map(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data));
+    const initial=pixels();await view.select(2,3,true);view.detail.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));await Promise.resolve();
+    const selected={row:state.row,col:state.col};root.querySelector('[data-zoom-selection]').click();const region={...state.region};root.querySelector('[data-matrix-zoom]').value='2';root.querySelector('[data-matrix-zoom]').dispatchEvent(new Event('change',{bubbles:true}));const cellWidth=view.cellWidth;
+    const enlarged=pixels();view.scroll.scrollTo(30,10);root.querySelector('[data-reset-region]').click();const restored={...state.region};
+    pair.push({initial,enlarged,selected,region,cellWidth,restored,corner:Array.from(view.detail.getContext('2d').getImageData(0,0,1,1).data)});view.dispose();host.remove();
+   }
+   checks.push({name:source.name,samePixels:JSON.stringify(pair[0])===JSON.stringify(pair[1]),selected:pair[1].selected,region:pair[1].region,cellWidth:pair[1].cellWidth,restored:pair[1].restored,shape:source.shape,corner:pair[1].corner});
+  }return checks;
+ });
+ for(const c of results){assert.equal(c.samePixels,true,c.name);assert.deepEqual(c.corner,[255,255,255,255]);assert.deepEqual(c.selected,{row:2,col:4});assert.equal(c.cellWidth,144);assert.deepEqual(c.restored,{row:0,col:0,rows:c.shape[0],cols:c.shape[1]});assert.ok(c.region.rows<c.shape[0]||c.region.cols<c.shape[1]);}
+ matrixChecks=results;
+}
 async function detailValues(){
  const cells=await page.evaluate(()=>{
   const q=+document.querySelector('[data-pf-position]').value,h=+document.querySelector('select[data-pf-head]').value,rows=window.pfAudit.rows,c=window.pfAudit.config,l=rows[q].layers[0],D=c.headDim,kv=Math.floor(h/(c.heads/c.kvHeads)),first=!!document.querySelector('.qkv-flow');
@@ -42,6 +85,7 @@ async function actual(){
  });for(const x of result)assert.equal(x.shown,x.expected===0?0:x.expected,JSON.stringify(x));return result.length;
 }
 async function layout(name){
+ await lightTheme(name+'-'+page.viewportSize().width);
  const g=await page.evaluate(()=>{
   const rect=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height};},visible=e=>e.getClientRects().length&&getComputedStyle(e).display!=='none';
   const root=document.querySelector('#stage-content'),scroll=document.querySelector('.visualization-scroll'),footer=document.querySelector('.transport'),clips=[],text=[],bars=[];
@@ -58,6 +102,7 @@ async function layout(name){
 }
 try{
  await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>document.querySelector('[data-nav-main]')&&!document.querySelector('#generate').disabled,{},{timeout:240000});
+ await lightTheme('ordinary-before');await page.screenshot({path:`${output}/ordinary-before-1366x768.png`});await matrixPalette();
  await page.locator('[data-prefill-entry]').click();await overview();await actual();await layout('overview');
  const second=await page.locator('[data-pf-token]').nth(1).getAttribute('data-pf-token');await page.locator(`[data-pf-token="${second}"]`).click();await overview();await actual();assert.equal(await page.locator('.pf-tracking button[aria-pressed="true"]').getAttribute('data-pf-token'),second);
  await page.locator('select[data-pf-head]').selectOption({value:'7'});await page.locator('[data-pf-dimension]').fill('9');await page.locator('[data-pf-dimension]').dispatchEvent('change');await actual();
@@ -68,7 +113,7 @@ try{
  await page.locator('[data-pf-collapse]').click();await overview();
  for(const [width,height] of [[1440,900],[1024,768]]){await page.setViewportSize({width,height});await layout('overview');const saved=+(await page.locator('#stage-content').getAttribute('data-lesson-step'));await page.locator('[data-pf-expand]').click();await detail(saved);for(let n=saved-1;n>=1;n--){await page.locator('#previous').click();await detail(n);}for(const n of [1,2,3,4,5,6]){if(n>1){await page.locator('#next').click();await detail(n);}await layout('step-'+n);}await page.locator('[data-pf-collapse]').click();await overview();}
  const audit=await page.evaluate(()=>({actions:window.pfAudit.actions,config:window.pfAudit.config,cache:window.pfAudit.caches.at(-1)}));assert.equal(audit.actions.filter(a=>a==='prefill').length,1);assert.equal(audit.actions.filter(a=>a==='append').length,0);assert.deepEqual(errors,[]);
- await page.locator('[data-nav-main][data-stage="0"]').click();assert.equal(await page.locator('#lab').getAttribute('data-prefill-pilot'),'false');await page.locator('[data-prefill-entry]').click();await overview();await page.locator('[data-pf-expand]').click();await detail(6);await page.locator('[data-pf-collapse]').click();await overview();
+ await page.locator('[data-nav-main][data-stage="0"]').click();assert.equal(await page.locator('#lab').getAttribute('data-prefill-pilot'),'false');await lightTheme('ordinary-after');await page.screenshot({path:`${output}/ordinary-after-1024x768.png`});await page.locator('[data-prefill-entry]').click();await overview();await page.locator('[data-pf-expand]').click();await detail(6);await page.locator('[data-pf-collapse]').click();await overview();await lightTheme('return-to-overview');
  await page.setViewportSize({width:1366,height:768});
  await page.locator('select[data-pf-position]').selectOption({value:'0'});await actual();await page.locator('select[data-pf-head]').selectOption({value:String(audit.config.heads-1)});await actual();await page.locator('[data-pf-dimension]').fill(String(audit.config.headDim-1));await page.locator('[data-pf-dimension]').dispatchEvent('change');await actual();await page.locator('[data-pf-expand]').click();await detail(6);await detailValues();await page.locator('[data-pf-collapse]').click();await overview();
  for(const sel of ['[data-playback-toggle]','#replay-play','#generate','#run'])await page.locator(sel).dispatchEvent('click');await page.waitForTimeout(500);assert.equal(await page.evaluate(()=>window.pfAudit.actions.filter(a=>a==='append').length),0);
@@ -78,6 +123,7 @@ try{
  await page.locator('[data-nav-main][data-stage="4"]').click();await page.waitForSelector('.attention-guide');for(let n=2;n<=5;n++){await page.locator('#next').click();await detail(n);}await page.locator(`[data-attention-token="${+second+1}"]`).click();await page.locator('[data-attention-head]').selectOption({value:'7'});await page.locator('#layer').selectOption({value:'3'});await page.locator('[data-attention-mode]').click();await page.waitForSelector('.attention-lesson[data-mode="explore"]');
  const legacy=await page.locator('.attention-lesson').evaluate(e=>({row:e.dataset.attentionQuery,head:e.dataset.attentionSelectedHead}));await page.locator('[data-prefill-entry]').click();await overview();await actual();await page.locator('[data-pf-expand]').click();await detail(1);assert.equal(await page.locator('.attention-lesson').getAttribute('data-mode'),'guided');await detailValues();await page.locator('[data-pf-collapse]').click();await overview();await page.locator('#previous').click();await page.waitForSelector('.attention-lesson[data-mode="explore"]');assert.equal(await page.locator('#layer').inputValue(),'3');assert.deepEqual(await page.locator('.attention-lesson').evaluate(e=>({row:e.dataset.attentionQuery,head:e.dataset.attentionSelectedHead})),legacy);
  assert.deepEqual(errors,[]);
- await writeFile(`${output}/layout-checks.json`,JSON.stringify({layouts,errors,audit,detailSourceChecks,restoredToken:second,restoredHead:7,manual:true,courseReused:true,decodeDoesNotReplacePrefill:true,actualResetStartsNewRecord:true,noHiddenPlayback:true,legacyLayerTokenHeadAndExplorationRestored:true},null,2)+'\n');
+ await writeFile(`${output}/layout-checks.json`,JSON.stringify({layouts,errors,audit,detailSourceChecks,themeChecks,matrixChecks,restoredToken:second,restoredHead:7,manual:true,courseReused:true,decodeDoesNotReplacePrefill:true,actualResetStartsNewRecord:true,noHiddenPlayback:true,legacyLayerTokenHeadAndExplorationRestored:true},null,2)+'\n');
+ assert.deepEqual(themeChecks.filter(c=>c.pilot&&c.contrast.length).map(c=>({name:c.name,contrast:c.contrast})),[],'pilot text contrast');
  console.log(`PASS: ${layouts.length} layouts, ${detailSourceChecks} native detail values, same Token/head/page on return; viewing performs no inference, explicit external Decode preserves Prefill, explicit reset starts new record.`);
 }catch(e){await page.screenshot({path:`${output}/failure.png`,fullPage:true});console.log('STATE',await page.locator('#model-message').textContent(),errors);throw e;}finally{await browser.close();}

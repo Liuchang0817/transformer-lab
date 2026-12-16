@@ -1,0 +1,22 @@
+{
+  "baseline": "2e64c25",
+  "unchangedLayoutDeclarations": 317,
+  "prefillDataAndMarkupUnchanged": true,
+  "matrixRendererRestoredTo": "748ac18",
+  "protectedFiles": {
+    "style.css": "7b1e3bdc414aa5aaca1ea3d2ee4f8712b471049e6d4f66eabde0a0c3fd4ed75b",
+    "app.js": "8f5f9da7a95ce60cdfbfa918068134b3a6480f6a5da8053a340f51148cd8632f",
+    "attention-lesson.js": "db3e889b6e03c14fae579792b8bb6b84fa94b153a250caeeb871b7f0a8e297ae",
+    "attention-guided.js": "74ff7f83f800c6fd2f4f085c4441b2457e5c0e8f27a2fb8c008cf10a3eb7a745",
+    "attention-qkv.js": "c6a3d910c84c819d49c80aa34aadf91d0e73ab4dc837abe4b9d8468769c4138e",
+    "attention-score.js": "4fb034b181495798f5616cf565a3903bca04b0dd398acd25f5fefa04465ff0e0",
+    "attention-comparison.js": "911106ce368ae70848ae9f58cc157082334911012134aaf161c8ed00d3d9798f",
+    "attention-softmax.js": "a9e50946ba4e1be2c1b49c4dd5a3824f1ac0f80dd34cb6f7f2ae342ff54f058f",
+    "attention-value.js": "857570cfcd4995edd26cdd5f02bb1c64dc631306e92f5bab3d303a8fe1d0344b",
+    "attention-heads.js": "8a13d90afd14797525835831546c6debc2763b7cebd29189081cbb11813e0797",
+    "qwen2-runtime.js": "e4aa16a789d183e306e3e243188188406fb50f2767004905c5ceba8e13b38071",
+    "qwen2-worker.js": "5105987a5030b8d4c9077a0ac773f97a3055dc6cd89746f7d250c1edd628b627",
+    "qwen2-tokenizer.js": "ef1b5b16278de432436362b8aa3eaf93cf7fb9cb03b0efcd5a9e69126d82d9d9",
+    "tensor-data.js": "090f71868a75aebc2608d13e240f6e43ab0226db10fcf04423a7d4f6e2380402"
+  }
+}
