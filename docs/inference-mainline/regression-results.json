@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-16",
+  "baseline": "ddb67d8",
+  "environment": {"realLocalQwenWeights": true, "browser": "Chrome headless / playwright-core", "server": "http://127.0.0.1:8880/"},
+  "actualPassed": [
+    {"command":"node tests/prefill-layer.mjs","layers":24,"contexts":144,"scalarChecks":518688,"exactLayerLinks":138,"report":"verification.json"},
+    {"command":"node tests/prefill-attention.mjs","cases":252,"displayedSources":16282,"completeAVTerms":8316,"report":"attention-verification.json"},
+    {"command":"node tests/browser-prefill-layer.mjs","layouts":78,"nativeSourceCheckGroups":108,"attentionDetailValues":10779,"report":"browser-checks.json"},
+    {"command":"node tests/browser-inference-journey.mjs","layouts":33,"report":"journey-checks.json"},
+    {"command":"node tests/browser-prefill-attention.mjs","layouts":21,"nativeDetailValues":4095,"report":"attention-browser-regression.json"},
+    {"command":"node tests/browser-rmsnorm.mjs","screenshots":12,"report":"rmsnorm-browser-regression.json"},
+    {"command":"node tests/browser-ffn-rmsnorm.mjs","layoutAudits":24,"screenshots":12,"report":"ffn-rmsnorm-browser-regression.json"},
+    {"command":"node tests/browser-swiglu.mjs","pages":4,"viewportSizes":4,"report":"swiglu-browser-regression.json"},
+    {"command":"node tests/browser-attention-single-screen.mjs","pages":6,"viewportSizes":5,"manualNavigation":true,"freeExploration":true,"realGeneration":true},
+    {"command":"node tests/computation-lessons.mjs","realMatrixProofs":116,"teachingFrames":124,"calculationScenes":832,"learningViews":36,"workbenchViews":36,"inspectorViews":180},
+    {"command":"node tests/worker-protocol.mjs","status":"passed"},
+    {"command":"node build.mjs","status":"passed; generated index.html content unchanged"},
+    {"command":"git diff --check","status":"passed"}
+  ],
+  "staticChecksPassed": ["node tests/inference-journey.mjs", "node tests/stage-navigation.mjs", "node tests/workbench-shell.mjs"],
+  "newMainlineActions": {"prefill":1,"append":0},
+  "scopeLimits": ["First-answer Token, Decode and stop mainline pages are explicitly labelled placeholders", "Original corresponding independent courses remain available", "New mainline desktop verification covers 1366x768 and 1440x900; full mobile mainline verification is not claimed", "No remote push or deployment"]
+}

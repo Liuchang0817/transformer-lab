@@ -2,7 +2,7 @@
 
 此处记录首轮试点及浅色恢复。当前入口已扩展为一套支持自由选择 24 层的完整 Layer 教学，见 [通用 Transformer Layer](../prefill-layer/README.md)；原 Attention 汇总与六页继续保留。
 
-入口：在现有左侧 Attention 导航下点击 **Prefill · 第一层 Attention 试点**。主画面、六步查看和返回均使用同一个工作台、同一个中央区域，不打开新页面。
+当前入口已迁移至左侧“一次完整的 LLM 推理”下的独立 **Prefill** 阶段，不再挂在 Attention 课程下。最新导航与截图见 [推理主线](../inference-mainline/README.md)。主画面、六步查看和返回仍使用同一个工作台、同一个中央区域；以下保留首轮试点记录。
 
 ## 改动范围
 

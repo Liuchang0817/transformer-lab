@@ -12,16 +12,33 @@ export const TEACHING_NAVIGATION = [
 ].map((item,i)=>({...item,number:i+1}));
 export const ATTENTION_NAV_PAGES=['认识 Q/K/V','计算匹配分数','Causal Mask','Softmax','Attention × Value','多头拼接与残差'];
 export const navigationStage = stage => TEACHING_NAVIGATION.find(item=>(item.members??[item.stage]).includes(stage));
+export const INFERENCE_PHASES=[
+ {id:'input',label:'输入准备',detail:'Tokenization · Embedding · Position'},
+ {id:'prefill',label:'Prefill',detail:'完整 Prompt · Transformer Layer'},
+ {id:'first',label:'第一个回答 Token',detail:'主线教学待接入'},
+ {id:'decode',label:'Decode',detail:'主线教学待接入'},
+ {id:'stop',label:'停止与完整回答',detail:'主线教学待接入'},
+];
 export function navigationMarkup(){
  const button=(stage,number,label)=>`<button type="button" class="stage-nav-button" data-stage="${stage}" data-nav-main><span class="stage-number">${String(number).padStart(2,'0')}</span><span class="stage-name">${label}</span><span class="stage-state" aria-hidden="true"></span></button>`;
- return `<style>${NAVIGATION_CSS}</style>`+TEACHING_NAVIGATION.map(item=>{
+ const courses=TEACHING_NAVIGATION.map(item=>{
   const heading=item.group?`<div class="stage-group">${item.group}</div>`:'';
   const main=button(item.stage,item.number,item.label);
   if(item.stage!==4)return heading+main;
   return `${heading}<div class="attention-navigation">${main}<div class="attention-nav-pages" aria-label="Attention 六页课程">${ATTENTION_NAV_PAGES.map((label,i)=>`<button type="button" data-attention-page="${i+1}" disabled><span>${i+1}</span>${label}<small aria-hidden="true"></small></button>`).join('')}<details class="attention-compute-routes"><summary>可选计算视图</summary><small>这些计算已包含在上方课程中，可单独查看。</small>${[[3,'Q/K/V 投影'],[5,'Attention × Value'],[6,'输出投影与残差']].map(([stage,label])=>`<button type="button" data-stage="${stage}" data-nav-compute>${label}</button>`).join('')}</details></div></div>`;
  }).join('');
+ return `<style>${NAVIGATION_CSS}</style><section class="inference-navigation" aria-label="一次完整的 LLM 推理"><h2>一次完整的 LLM 推理</h2>${INFERENCE_PHASES.map((p,i)=>`<button type="button" class="stage-nav-button inference-nav-button" data-inference-phase="${p.id}" ${p.id==='prefill'?'data-prefill-entry':''}><span class="stage-number">${i+1}</span><span class="stage-name"><b>${p.label}</b><small>${p.detail}</small></span></button>`).join('')}</section><section class="independent-navigation" aria-label="独立计算学习"><h2>独立计算学习 <small>自由探索</small></h2>${courses}</section>`;
 }
 const NAVIGATION_CSS=`
+#stage-nav .inference-navigation,#stage-nav .independent-navigation{display:flex;flex-direction:column;flex:none}
+#stage-nav :is(.inference-navigation,.independent-navigation)>h2{font:600 12px/1.5 var(--sans);margin:0 5px 8px;color:var(--ink)}
+#stage-nav .independent-navigation{margin-top:17px;padding-top:13px;border-top:1px solid var(--line)}
+#stage-nav .independent-navigation>h2 small{color:var(--muted);font-size:10px;font-weight:400;margin-left:6px}
+#stage-nav .inference-nav-button{min-height:46px;align-items:center}
+#stage-nav .inference-nav-button b{display:block;font-size:13px;font-weight:600}#stage-nav .inference-nav-button small{display:block;color:var(--muted);font-size:10px;margin-top:2px;font-weight:400}
+#stage-nav .independent-navigation .stage-group{display:none}
+#lab[data-nav=collapsed] #stage-nav h2{display:none}#lab[data-nav=collapsed] #stage-nav .independent-navigation{padding-top:8px;margin-top:8px}
+@media(max-width:760px){#stage-nav .inference-navigation,#stage-nav .independent-navigation{flex-direction:row;gap:4px}#stage-nav .independent-navigation{margin:0;padding:0 0 0 5px;border-top:0;border-left:1px solid var(--line)}#stage-nav h2{display:none}}
 #stage-nav .stage-nav-button{min-height:35px;padding-block:6px}
 #stage-nav .attention-nav-pages{margin:0 2px 5px 26px;border-left:1px solid #dfd5ed;padding:3px 0 3px 8px}
 #stage-nav .attention-nav-pages>button{display:flex;align-items:center;gap:7px;width:100%;border:0;background:transparent;text-align:left;padding:5px 5px;min-height:28px;border-radius:4px;color:#7b7288;font-size:12px;line-height:1.4;cursor:pointer}

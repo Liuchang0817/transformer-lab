@@ -32,6 +32,9 @@ import * as swigluLessonModule from '../swiglu-lesson.js';
 import * as finalLogitsModule from '../final-logits-lesson.js';
 import * as probabilityModule from '../probability-lesson.js';
 import * as autoregressiveModule from '../autoregressive-lesson.js';
+import * as inferenceJourney from '../inference-journey.js';
+import * as prefillLayer from '../prefill-layer.js';
+import * as prefillAttention from '../prefill-attention.js';
 
 const base = new URL('../', import.meta.url);
 const json = async name => JSON.parse(await readFile(new URL(name, base), 'utf8'));
@@ -205,14 +208,14 @@ const element = id => {
 let source = await readFile(new URL('app.js', base), 'utf8');
 source = source.replace(/^import .*;\r?\n/gm, '').replaceAll('import.meta.url', JSON.stringify(base.href))
   .replace(/^ensureTokenizer\(\)\.then.*$/m, '');
-source += '\nglobalThis.acceptance = { get state() { return state; }, go, navigate, showLessonStep, selectRound, selectPosition, setLayer, renderStage, renderLearning, readProjection, async ready(fixture) { tokenizer = fixture.tokenizer; questionLesson = fixture.questionLesson; promptIds = fixture.ids; norms = fixture.norms; state = { ...startState(), activations: fixture.rows, logits: fixture.logits }; worker = { postMessage(message) { const pending = workerPending; workerPending = undefined; pending.resolve(message.action === "inspectProjection" ? {inspection:fixture.inspect(...message.ids)} : fixture.append); } }; render(); } };';
+source += '\nglobalThis.acceptance = { get state() { return state; }, go, navigate, showLessonStep, selectRound, selectPosition, setLayer, renderStage, renderLearning, readProjection, async ready(fixture) { tokenizer = fixture.tokenizer; questionLesson = fixture.questionLesson; promptIds = fixture.ids; norms = fixture.norms; state = { ...startState(), surface: "course", activations: fixture.rows, logits: fixture.logits }; worker = { postMessage(message) { const pending = workerPending; workerPending = undefined; pending.resolve(message.action === "inspectProjection" ? {inspection:fixture.inspect(...message.ids)} : fixture.append); } }; render(); } };';
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...probabilityModule, ...autoregressiveModule, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...probabilityModule, ...autoregressiveModule, ...inferenceJourney, ...prefillLayer, ...prefillAttention, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
-  document: { documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
+  document: { head:{insertAdjacentHTML(){}}, documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
   location: { hostname: 'localhost' }, matchMedia: () => ({ matches: false }), console,
 });
 vm.runInContext(source, context);
@@ -223,7 +226,7 @@ const ranked = computation.rankedFor(logits, config);
 const chosen = engine.choose(ranked, engine.randomAt(config.seed, 0));
 const nextRow = model.forward(chosen), nextLogits = model.logits(nextRow);
 await api.ready({ tokenizer, questionLesson, ids, norms: model.norms, rows, logits, inspect:(...args)=>model.inspectProjection(...args), append: { rows: [nextRow], logits: nextLogits } });
-const click=data=>{const button={dataset:data,closest(){return {querySelector:()=>({textContent:''})};}};clicks.forEach(callback=>callback({target:{closest:selector=>selector.includes('button[data-ps-')||selector.includes('button[data-ar-')?null:button}}));};
+const click=data=>{const button={dataset:data,closest(){return {querySelector:()=>({textContent:''})};}};clicks.forEach(callback=>callback({target:{closest:selector=>selector.includes('button[data-open-course]')||selector.includes('button[data-inference-phase]')||selector.includes('button[data-pl-residual]')||selector.includes('button[data-ps-')||selector.includes('button[data-ar-')?null:button}}));};
 api.go(3); click({learningDepth:'derivation'});
 assert.equal(api.state.learningDepth,'derivation');
 api.state.projectionComponent=17;

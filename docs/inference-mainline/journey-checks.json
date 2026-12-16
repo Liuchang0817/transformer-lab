@@ -1,0 +1,351 @@
+{
+  "checks": [
+    {
+      "name": "input-preparation",
+      "scroll": 0,
+      "footerTop": 714,
+      "footerBottom": 768,
+      "rootBottom": 704,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "prefill-overview",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-rms-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-rms-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-attention-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-attention-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-ffnRms-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-ffnRms-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-swiglu-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-1-swiglu-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-overview",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-rms-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-rms-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-attention-expanded",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-attention-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-ffnRms-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-ffnRms-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-swiglu-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-swiglu-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-12-overview",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-rms-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-rms-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-attention-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-attention-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-ffnRms-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-ffnRms-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-swiglu-expanded",
+      "scroll": 0,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 708,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "layer-24-swiglu-returned",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "first-pending",
+      "scroll": 0,
+      "footerTop": 714,
+      "footerBottom": 768,
+      "rootBottom": 704,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "decode-pending",
+      "scroll": 0,
+      "footerTop": 714,
+      "footerBottom": 768,
+      "rootBottom": 704,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "stop-pending",
+      "scroll": 0,
+      "footerTop": 714,
+      "footerBottom": 768,
+      "rootBottom": 704,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "returned-prefill-overview",
+      "scroll": 1,
+      "footerTop": 712,
+      "footerBottom": 768,
+      "rootBottom": 702,
+      "width": 1366,
+      "height": 768,
+      "background": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "prefill-overview",
+      "scroll": 0,
+      "footerTop": 844,
+      "footerBottom": 900,
+      "rootBottom": 834,
+      "width": 1440,
+      "height": 900,
+      "background": "rgb(255, 255, 255)"
+    }
+  ],
+  "errors": [],
+  "actions": [
+    "load",
+    "prefill",
+    "inspectTensor",
+    "inspectTensor",
+    "inspectTensor",
+    "inspectTensor",
+    "inspectTensor",
+    "inspectTensor",
+    "inspectTensor"
+  ],
+  "fiveIndependentMainlineRoutes": true,
+  "prefillOutsideAttention": true,
+  "legacyCourseContextRestored": true,
+  "pendingPhasesExplicit": true,
+  "mainlineNeverRoutesToLegacyFinal": true
+}

@@ -1,5 +1,16 @@
 # 验证方法
 
+## 推理主线与 Prefill 独立页面
+
+```text
+node tests/inference-journey.mjs
+node tests/browser-inference-journey.mjs
+node tests/prefill-layer.mjs
+node tests/browser-prefill-layer.mjs
+```
+
+主线使用五个独立字符串阶段，原数字计算阶段仍用于独立课程。检查两个导航区域、Prefill 归属与面包屑、主线底栏、真实 24 层、四模块原位展开及继续、两次残差、独立课程书签与第 3–5 阶段明确占位。数据/浏览器报告见 `docs/inference-mainline/README.md`。`LAYER_REPORT` 与 `LAYER_SCREENSHOTS` 可指定输出路径；独立课程浏览器回归可使用各自的截图目录环境变量。
+
 ## Prefill 第一层 Attention 融合试点
 
 ```text

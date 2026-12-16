@@ -8,7 +8,7 @@ import {escapeHTML as esc} from './matrix-view.js';
 export const LAYER_MODULES={
  rms:{title:'Attention 前 RMSNorm',pages:3,flow:['本层原始输入 X','完整隐藏维 RMSNorm，乘本层 γ₁','Q/K/V 投影的输入']},
  attention:{title:'Self-Attention',pages:6},
- ffnRms:{title:'FFN RMSNorm',pages:3,flow:['Attention 残差结果 R = X + Y','完整隐藏维 RMSNorm，乘本层 γ₂','SwiGLU 的输入']},
+ ffnRms:{title:'FFN RMSNorm',pages:3,flow:['Attention 残差结果 R = X + O','完整隐藏维 RMSNorm，乘本层 γ₂','SwiGLU 的输入']},
  swiglu:{title:'SwiGLU FFN',pages:4,flow:['FFN RMSNorm 输出','Gate / Up、SiLU、逐维乘积、Down','加回 R，得到本层输出']},
 };
 
@@ -36,41 +36,50 @@ const vector=(x,role,count=3)=>`<span class="pl-vector">[${Array.from(x.subarray
 export function renderPrefillLayer(o){
  const {config:c,view:v}=o,m=getPrefillLayerContext({...o,position:v.row,layerIndex:v.layer??0});
  if(!m)return '<p role="status">等待同一次 Prefill 的完整 Layer 记录，不使用示例数据补齐。</p>';
- const l=m.layerIndex,r=m.record,shape=`${m.T} × ${c.width}`;
- const module=(id,title,body)=>`<section class="pl-module" data-pl-summary="${id}"><header><h3>${title}</h3><button type="button" data-pf-module="${id}">展开教学 ↗</button></header>${body}</section>`;
+ const l=m.layerIndex,r=m.record,shape=`1 × ${c.width}`,selected=LAYER_MODULES[v.summary]?v.summary:'attention';
+ const summaries={
+ rms:{title:'RMSNorm（注意力前）',purpose:'逐 Token 调整尺度，输出交给 Q/K/V 投影。',input:m.input,ir:'input',output:m.rms.output,or:'rms1Out',formula:'x / RMS(x) ⊙ γ₁',detail:`RMS(X) = ${scalar(m.rms.divisor,'rmsDivisor')}<br>ε = ${scalar(m.rms.epsilon,'epsilon')}<br>本层 γ₁ ${vector(m.rms.gamma,'gamma1')}`},
+ attention:{title:'Self-Attention（多头注意力）',purpose:'按因果注意力权重汇总 Value，再拼接、输出投影。',input:m.rms.output,ir:'rms1Out',output:m.projection,or:'projected',formula:'oᵢ = Aᵢ V',detail:`${c.heads} Query / ${c.kvHeads} KV · 每头 ${c.headDim} 维<br>Q${v.head+1} 对当前位置的权重 ${scalar(r.weights[v.head][v.row],'weight',v.row)}<br>R = X + O ${vector(m.residual,'residual')}`},
+ ffnRms:{title:'RMSNorm（FFN 前）',purpose:'先接收 Attention 残差 R，再调整尺度，交给 FFN。',input:m.residual,ir:'residual',output:m.ffnRms.output,or:'rms2Out',formula:'R / RMS(R) ⊙ γ₂',detail:`RMS(R) = ${scalar(m.ffnRms.divisor,'ffnDivisor')}<br>本层独立 γ₂ ${vector(m.ffnRms.gamma,'gamma2')}<br>输入是 X + O，不是单独的 O`},
+ swiglu:{title:'SwiGLU FFN',purpose:'Gate / Up 扩展特征，经 SiLU 门控与逐维乘积，再 Down 投影。',input:m.ffnRms.output,ir:'rms2Out',output:r.compressed,or:'compressed',formula:'F = [SiLU(g) ⊙ u] Wᵀdown',detail:`Gate ${vector(r.gate,'gate')}<br>Up ${vector(r.up,'up')}<br>Y = R + F ${vector(m.output,'output')}`},
+ },d=summaries[selected];
+ const node=(id,title,out,role,to)=>`<button type="button" class="pl-path-node ${selected===id?'pl-active':''}" data-pf-module="${id}" aria-label="展开完整计算：${id}"><strong>${title}</strong><small>[${c.width}] → [${to}]</small><span>d0 ${scalar(out[0],role)}</span><em>展开计算 ↗</em></button>`;
+ const arrow='<span class="pl-arrow" aria-hidden="true">→</span>';
+ const endpoint=(title,out,role)=>`<div class="pl-path-node pl-endpoint"><strong>${title}</strong><small>[${shape}]</small><span>d0 ${scalar(out[0],role)}</span></div>`;
+ const sum=(text,out,role,module,page)=>`<button type="button" class="pl-path-node pl-sum-node" data-pl-residual="${module}" data-pl-page="${page}"><strong>＋</strong><small>${text}</small><span>${scalar(out[0],role)}</span><em>[${shape}]</em></button>`;
  return `<style>${PREFILL_LAYER_CSS}</style><article class="pl-overview" data-pl-ready="true" data-pl-layer="${l}" data-pl-position="${v.row}" data-pl-record="${m.recordId}">
- <div class="pl-intro">查看完整 Prompt 的已完成记录；各层结构相同，参数与数值独立。选择任意层，无需逐层学完。</div>
- <nav class="pl-layers" aria-label="自由选择 Transformer Layer">${Array.from({length:c.layers},(_,i)=>`<button type="button" data-pf-layer="${i}" aria-pressed="${i===l}" aria-label="Layer ${i+1}">Layer ${i+1}</button>`).join('')}</nav>
- <p class="pl-flow">X → ① RMSNorm → ② Attention → ＋X = R → ③ FFN RMSNorm → ④ SwiGLU → ＋R = Layer Output</p>
- <div class="pl-boundary"><div><strong>Layer ${l+1} Input</strong><small>完整 X [${shape}] · 当前 Token 行</small>${vector(m.input,'input')}</div><span>↓ 完整的 Pre-Norm Layer ↓</span><div><strong>Layer ${l+1} Output</strong><small>完整输出 [${shape}] · 当前 Token 行</small>${vector(m.output,'output')}</div></div>
- <div class="pl-modules">
- ${module('rms','① Attention 前 RMSNorm',`<p>输入 X [${shape}] → Q/K/V 输入 [${shape}]</p><div>RMS(X) = ${scalar(m.rms.divisor,'rmsDivisor')} · ε = ${scalar(m.rms.epsilon,'epsilon')}</div><div>本层 γ₁ ${vector(m.rms.gamma,'gamma1')}</div><div>归一化输出 ${vector(m.rms.output,'rms1Out')}</div><small>每个 Token 独立调整尺度，使用本层参数。</small>`)}
- ${module('attention','② Self-Attention → 第一次残差',`<p>[${shape}] → [${shape}] · ${c.heads} Q / ${c.kvHeads} KV · 每头 ${c.headDim} 维</p><div>Q/K/V 投影（仅 Q/K 用 RoPE）→ Score → Mask → Softmax → A×V</div><div>Q${v.head+1} 当前位置权重 ${scalar(r.weights[v.head][v.row],'weight',v.row)} · <button class="pl-summary-link" type="button" data-pf-module="attention-summary">查看完整权重与汇总</button></div><div>Concat → 输出投影 Y ${vector(m.projection,'projected')}</div><div>R = X + Y ${vector(m.residual,'residual')}</div>`)}
- ${module('ffnRms','③ FFN RMSNorm',`<p>Attention 残差 R [${shape}] → FFN 输入 [${shape}]</p><div>RMS(R) = ${scalar(m.ffnRms.divisor,'ffnDivisor')}</div><div>本层独立 γ₂ ${vector(m.ffnRms.gamma,'gamma2')}</div><div>SwiGLU 输入 ${vector(m.ffnRms.output,'rms2Out')}</div><small>先做 X + Y，再归一化；不是直接归一化 Attention 投影。</small>`)}
- ${module('swiglu','④ SwiGLU FFN → 第二次残差',`<p>[${m.T} × ${c.width}] → [${m.T} × ${c.intermediate}] → [${shape}]</p><div>Gate ${vector(r.gate,'gate')} · Up ${vector(r.up,'up')}</div><div>SiLU(Gate) ⊙ Up ${vector(r.activated,'activated')}</div><div>Down 输出 F ${vector(r.compressed,'compressed')}</div><div>Layer Output = R + F ${vector(r.output,'output')}</div>`)}
- </div>
- <div class="pl-links">${l>0?`<button type="button" data-pf-layer="${l-1}">← Layer ${l} Output</button><span>= 本层 Input</span>`:'<span>Layer 1 Input 来自 Token Embedding</span>'}<b>当前 Layer ${l+1} / ${c.layers}</b>${l<c.layers-1?`<span>本层 Output =</span><button type="button" data-pf-layer="${l+1}">Layer ${l+2} Input →</button>`:'<span>末层 Output → Final RMSNorm → Logits</span>'}</div>
- <p class="pl-note">向量仅列前 3 个真实分量，完整隐藏维 ${c.width}、FFN 中间维 ${c.intermediate}。层选择只读取记录；真实执行为逐 Token 的完整前向，不按点击顺序重新推理。</p>
- </article>`;
+ <div class="pl-layer-label"><strong>选择查看的 Layer</strong><span>当前查看：Layer ${l+1} / ${c.layers}</span><small>自由查看，无需逐层完成</small></div><nav class="pl-layers" aria-label="自由选择 Transformer Layer">${Array.from({length:c.layers},(_,i)=>`<button type="button" data-pf-layer="${i}" aria-pressed="${i===l}" aria-label="Layer ${i+1}">${String(i+1).padStart(2,'0')}</button>`).join('')}</nav>
+ <div class="pl-lesson-layout"><div class="pl-primary"><section class="pl-path-section" aria-label="当前 Layer 完整计算路径"><h2>一层 Transformer，怎样更新当前 Token 的表示？</h2><div class="pl-path">
+ ${endpoint('Layer 输入 X',m.input,'input')}${arrow}${node('rms','RMSNorm<br>注意力前',m.rms.output,'rms1Out',c.width)}${arrow}${node('attention','Self-Attention',m.projection,'projected',c.width)}${arrow}${sum('X + O = R',m.residual,'residual','attention',6)}${arrow}${node('ffnRms','RMSNorm<br>FFN 前',m.ffnRms.output,'rms2Out',c.width)}${arrow}${node('swiglu','SwiGLU FFN',r.compressed,'compressed',`${c.intermediate} → ${c.width}`)}${arrow}${sum('R + F = Y',m.output,'output','swiglu',4)}${arrow}${endpoint('Layer 输出 Y',m.output,'output')}
+ <div class="pl-bypass pl-bypass-attn">原始 X 沿直接路径保留 ──→ X + O</div><div class="pl-bypass pl-bypass-ffn">R 沿直接路径保留 ──→ R + F</div></div></section>
+ <section class="pl-selected"><header><div><small>当前模块摘要</small><h2>${d.title}</h2></div><button type="button" class="button primary" data-pf-module="${selected}">展开完整计算 →</button></header><div class="pl-summary-body"><div><h3>输入 / 输出</h3><p>当前 Token 行 · [${shape}]</p><div>输入 ${vector(d.input,d.ir)}</div><div>输出 ${vector(d.output,d.or)}</div>${selected==='swiglu'?`<p>中间特征 ${c.intermediate} 维</p>`:''}</div><div><h3>这一步做什么？</h3><div class="pl-summary-formula">${d.formula}</div><p>${d.purpose}</p>${selected==='attention'?'<button type="button" class="text-button" data-pf-module="attention-summary">查看完整权重行与 Value 汇总 ↗</button>':''}</div><div><h3>对应的真实计算</h3><div>${d.detail}</div></div></div></section></div>
+ <aside class="pl-aside"><section class="pl-relations"><h2>层间关系</h2>${l>0?`<button type="button" data-pf-layer="${l-1}">Layer ${l} 输出<br><small>d0 ${fmt(m.previousOutput[0])}</small></button>`:'<div>Token Embedding<br><small>第一层的真实输入</small></div>'}<span>↓ 与本层输入一致</span><strong>Layer ${l+1} · 当前</strong><span>↓ 输出交给下一层</span>${l<c.layers-1?`<button type="button" data-pf-layer="${l+1}">Layer ${l+2} 输入<br><small>d0 ${fmt(m.nextInput[0])}</small></button>`:'<div>Final RMSNorm<br><small>末层输出的后续计算</small></div>'}</section><section><h2>本层要点</h2><ul><li>RMSNorm 先调整尺度。</li><li>Attention 汇总可见信息。</li><li>残差保留原始输入。</li><li>SwiGLU 逐位置变换特征。</li><li>层输出成为下一层输入。</li></ul></section></aside></div>
+ <p class="pl-note">向量仅列前 3 项，路径节点仅列 d0；完整隐藏维 ${c.width}、FFN 中间维 ${c.intermediate}。记录 #${m.recordId} 只读查看，切层与展开不重跑推理。</p></article>`;
 }
 
 export const PREFILL_LAYER_CSS=`
-#lab[data-prefill-pilot=true] .pl-overview{height:100%;display:flex;flex-direction:column;gap:4px;color:var(--ink)}
-.pl-flow{font-size:13px;line-height:1.5;margin:0;color:var(--violet-dark)}
-.pf-layer-progress{display:flex;align-items:center;gap:12px}.pf-layer-progress small{white-space:nowrap}
-.pl-intro,.pl-note{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
-.pl-layers{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
-.pl-layers button,.pl-module button,.pl-links button{background:white;border:1px solid var(--line);color:var(--violet-dark);border-radius:4px;padding:4px;font:12px/1.4 var(--sans);cursor:pointer}
-.pl-layers button:hover,.pl-module button:hover,.pl-links button:hover{background:var(--violet-soft);border-color:var(--violet)}
-.pl-layers button[aria-pressed=true]{background:var(--violet-soft);border-color:var(--violet);font-weight:650}
-.pl-boundary{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;border-block:1px solid var(--line);padding:3px 0}
-.pl-boundary>div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}.pl-boundary strong{font-size:14px}.pl-boundary small{font-size:11px;color:var(--muted)}.pl-boundary .pl-vector{grid-column:1/-1}.pl-boundary>span{font-size:11px;color:var(--muted)}
-.pl-modules{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;flex:1;align-content:space-evenly}
-.pl-module{min-width:0;padding:2px 0 5px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.45}
-.pl-module header{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:3px}.pl-module h3{font-size:15px;margin:0;color:var(--ink)}.pl-module header button{padding:3px 7px;flex:none}
-.pl-module p{margin:0 0 4px;color:var(--muted);font-size:12px}.pl-module small{font-size:11px;color:var(--muted)}.pl-module .pl-summary-link{border:0;padding:0;background:transparent;text-decoration:underline;font-size:11px}
-.pl-vector{white-space:nowrap;font:12px/1.5 var(--mono)}.pl-vector code,.pl-module code{font:12px/1.5 var(--mono);color:var(--violet-dark)}
-.pl-links{display:flex;justify-content:center;align-items:center;gap:10px;font-size:12px;color:var(--muted)}.pl-links b{font-size:12px;color:var(--ink)}
+#lab[data-inference=true][data-prefill-pilot=true]:not([data-prefill-view=layer]) .visualization-scroll{padding-top:4px;padding-bottom:4px}
+#lab[data-prefill-pilot=true] .pl-overview{height:100%;display:flex;flex-direction:column;gap:7px;color:var(--ink)}
+.pf-main-context{position:relative;display:grid;grid-template-columns:minmax(315px,.9fr) minmax(0,1.1fr);gap:4px 18px}
+.pf-main-context .journey-breadcrumb{grid-column:1/-1;margin-bottom:0}.pf-main-context .pf-context-title{grid-column:1;grid-row:2}.pf-main-context .pf-subtitle{grid-column:1;grid-row:3}.pf-main-context .pf-status{grid-column:2;grid-row:2/4}.pf-main-context .pf-tracking{grid-column:1/-1;grid-row:4}
+.pf-main-context .pf-context-title>button{position:absolute;right:0;top:0;min-height:0;padding:3px 8px;font-size:12px;line-height:1.4}
+.pf-main-context:has([data-pf-home]) .pf-subtitle{display:none}.pf-main-context:has([data-pf-home]) .pf-status{padding-block:2px}
+.pf-main-context .pf-context-title h1{font-size:23px;margin:0}.pf-subtitle{font-size:13px;color:var(--muted);margin:2px 0 7px;line-height:1.5}
+.pf-status{display:grid;grid-template-columns:1.4fr 1fr 1fr .8fr .9fr;background:var(--paper);border:1px solid var(--line);border-radius:5px;margin:0;padding:7px 12px;gap:10px}.pf-status>div{min-width:0}.pf-status dt{font-size:11px;color:var(--muted)}.pf-status dd{font-size:14px;color:var(--ink);margin:2px 0 0;font-weight:600;display:flex;gap:8px;align-items:baseline}.pf-status small{font-size:10px;color:var(--muted);font-weight:400}
+.pf-main-context .pf-tracking{margin-top:6px}.pf-main-context .pf-tracking>small{font-size:10px;color:var(--muted);margin-left:auto}
+.pl-layer-label{display:flex;align-items:baseline;gap:18px;font-size:13px}.pl-layer-label span{color:var(--violet-dark)}.pl-layer-label small{margin-left:auto;color:var(--muted);font-size:11px}
+.pl-layers{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px}.pl-layers button{padding:5px 0;font:12px var(--mono);border:1px solid var(--line);background:white;border-radius:4px;color:var(--ink);cursor:pointer}.pl-layers button[aria-pressed=true]{background:var(--violet-soft);color:var(--violet-dark);border-color:var(--violet);font-weight:650}
+.pl-lesson-layout{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:16px;flex:1 0 auto;min-height:min-content}.pl-primary{display:flex;flex-direction:column;justify-content:space-evenly;gap:10px;min-width:0}.pl-overview h2{font-size:15px;line-height:1.4;margin:0 0 6px}.pl-path-section{padding:3px 0}
+.pl-path{display:grid;grid-template-columns:minmax(65px,.85fr) 10px minmax(76px,1fr) 10px minmax(86px,1.15fr) 10px minmax(63px,.85fr) 10px minmax(76px,1fr) 10px minmax(86px,1.15fr) 10px minmax(63px,.85fr) 10px minmax(65px,.85fr);gap:0 3px;align-items:stretch}
+.pl-path-node{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:9px 3px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);text-align:center;line-height:1.5;min-height:92px}button.pl-path-node{cursor:pointer}.pl-path-node strong{font-size:12px;font-weight:600}.pl-path-node small{font-size:10px;color:var(--muted)}.pl-path-node span{font:10px var(--mono)}.pl-path-node code{font:10px var(--mono);color:var(--violet-dark)}.pl-path-node em{font-size:10px;font-style:normal;color:var(--violet-dark)}.pl-path-node.pl-active{border-color:var(--violet);background:var(--violet-soft)}.pl-path-node:hover{border-color:var(--violet)}.pl-endpoint{background:white}.pl-sum-node{border:0;background:transparent}.pl-sum-node strong{font-size:23px;color:var(--violet);line-height:1}.pl-arrow{align-self:center;color:var(--violet-dark);font-size:17px;text-align:center}
+.pl-bypass{grid-row:2;border-bottom:1px solid var(--violet);border-inline:1px solid var(--violet);border-radius:0 0 5px 5px;text-align:center;font-size:11px;line-height:1.5;color:var(--violet-dark);padding:4px 0;margin-top:5px}.pl-bypass-attn{grid-column:1/8}.pl-bypass-ffn{grid-column:7/14;margin-left:10px}
+.pl-selected{border-top:1px solid var(--line);padding-top:6px}.pl-selected>header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.pl-selected header small{font-size:11px;color:var(--muted)}.pl-selected h2{margin:2px 0 0}.pl-selected .button{font-size:12px;padding:6px 10px;min-height:31px}
+.pl-summary-body{display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:15px;font-size:12px;line-height:1.65}.pl-summary-body>div{min-width:0}.pl-summary-body>div+div{border-left:1px solid var(--line);padding-left:12px}.pl-summary-body h3{font-size:13px;margin:0 0 4px}.pl-summary-body p{font-size:12px;color:var(--muted);margin:4px 0}.pl-vector{font:11px/1.5 var(--mono);white-space:nowrap}.pl-vector code,.pl-summary-body code{font:11px/1.5 var(--mono);color:var(--violet-dark)}.pl-summary-formula{font:20px/1.7 Cambria,serif;color:var(--violet-dark);margin:5px 0}.pl-summary-body .text-button{font-size:11px;margin-top:7px}
+.pl-aside{border-left:1px solid var(--line);padding-left:14px;display:flex;flex-direction:column;justify-content:space-evenly;gap:8px}.pl-aside h2{font-size:14px}.pl-aside section{font-size:12px;line-height:1.6}.pl-relations{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:3px}.pl-relations h2{text-align:left}.pl-relations button,.pl-relations>div{border:1px solid var(--line);border-radius:4px;background:white;padding:5px 3px;font-size:12px;color:var(--ink)}.pl-relations button{cursor:pointer}.pl-relations>strong{padding:4px;background:var(--violet-soft);color:var(--violet-dark);border-radius:4px;font-size:12px}.pl-relations small,.pl-relations>span{font-size:10px;color:var(--muted)}.pl-aside ul{padding-left:15px;margin:0;color:var(--muted)}.pl-aside li{margin:2px 0}
+.pl-note{font-size:11px;line-height:1.5;color:var(--muted);margin:0}
+@media(max-width:1150px){.pl-layers{grid-template-columns:repeat(12,minmax(0,1fr))}.pl-lesson-layout{grid-template-columns:minmax(0,1fr)}.pl-aside{display:none}.pf-status dd{font-size:13px}.pl-path{grid-template-columns:repeat(15,minmax(0,1fr))}.pl-path-node{grid-column:span 1;padding-inline:0}.pl-path-node strong{font-size:10px}}
+@media(max-width:760px){.pl-layers{grid-template-columns:repeat(8,minmax(0,1fr))}.pf-status{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-path{display:flex;flex-direction:column}.pl-arrow{transform:rotate(90deg)}.pl-bypass{display:block;margin:0}.pl-summary-body{grid-template-columns:1fr}.pl-summary-body>div+div{border-left:0;padding:0}.pl-primary{gap:18px}.pf-main-context .pf-tracking>small{margin-left:0}}
+
 #lab[data-prefill-pilot=true] .pf-tracking label{margin-left:8px}#lab[data-prefill-pilot=true] .pf-tracking label:first-of-type{margin-left:auto}
 /* Shared lesson content stays intact; avoid repeating the same Token/Layer context. */
 #lab[data-prefill-pilot=true] .pl-embedded .ei-heading .ei-context>span,#lab[data-prefill-pilot=true] .pl-embedded .ei-token-strip,#lab[data-prefill-pilot=true] .pl-embedded .rn-layer,#lab[data-prefill-pilot=true] .pl-embedded .sg-layer,#lab[data-prefill-pilot=true] .pl-embedded .ei-context-note{display:none}
@@ -90,6 +99,9 @@ export const PREFILL_LAYER_CSS=`
 #lab[data-prefill-pilot=true] .pl-embedded .sg-rule{padding:7px 10px}#lab[data-prefill-pilot=true] .pl-embedded .sg-main{overflow:visible}
 #lab[data-prefill-pilot=true] .pl-embedded .sg-branches>section{padding:4px}#lab[data-prefill-pilot=true] .pl-embedded .sg-branches math{margin-bottom:2px}
 #lab[data-prefill-pilot=true] .pl-embedded .sg-notes{padding-top:5px}
+#lab[data-inference=true] .pl-embedded .sg-elementwise td{padding-block:0}
+#lab[data-inference=true] .pl-embedded .sg-element-example{margin-top:5px!important}
+#lab[data-inference=true] .pl-embedded.swiglu-lesson .ei-next{padding-top:2px}
 #lab[data-prefill-pilot=true] .pl-embedded :is(p,small,.sg-notes,.rn-why p){color:var(--muted)}
 @media(min-width:761px) and (max-height:800px){
  #lab[data-prefill-pilot=true][data-prefill-view=swiglu] #stage-input-context{padding-top:10px}

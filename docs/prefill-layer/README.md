@@ -1,6 +1,6 @@
 # Prefill · 通用 Transformer Layer 教学融合
 
-入口：左侧 Attention 下的 **推理过程 · Prefill · Transformer Layer**。保留原有独立课程入口和浅色工作台，不新增网站或第二套教程。
+当前入口：左侧“一次完整的 LLM 推理”下的独立 **Prefill** 阶段，面包屑为“推理过程 › Prefill › Transformer Layer”。不再归属 Attention 课程。最新页面、主线状态及验证见 [推理主线](../inference-mainline/README.md)；以下保留首轮 Layer 数据融合记录。
 
 ## 审查结论与真实接口映射
 

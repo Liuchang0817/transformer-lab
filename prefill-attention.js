@@ -1,5 +1,6 @@
 // Presentation of one completed Prefill record. No Worker execution or sampling.
 import {attentionMatrices,dotTrace,integer} from './tensor-data.js';
+import {journeyBreadcrumb} from './inference-journey.js';
 import {escapeHTML as esc} from './matrix-view.js';
 
 const fmt=x=>x!==0&&(Math.abs(x)<.0001||Math.abs(x)>10000)?x.toExponential(3):String(Number(x.toPrecision(5)));
@@ -21,12 +22,14 @@ export const PREFILL_STEP_FLOW=[
  ['只读复算的未遮罩分数','将当前 Query 之后的位置加 −∞','带因果约束的分数'],
  ['Mask 后的一行分数','稳定化、指数、全行归一化','当前 Query 的完整权重行'],
  ['当前权重行与共享 KV Head 的 V','按同一特征维度乘积累加','当前 Query Head 的上下文向量'],
- ['各个 Query Head 的真实输出','拼接、输出投影、正确的输入残差','第一层 Attention 子层的更新表示'],
+ ['各个 Query Head 的真实输出','拼接、输出投影、正确的输入残差','当前层 Attention 子层的更新表示'],
 ];
 
 export function prefillContextMarkup(o){
  const {record,config:c,view:v,lesson,question}=o,T=record?.ids.length??0,layer=v.layer??0;
  const q=integer(v.row??lesson?.tokens[0]?.position??0,0,Math.max(0,T-1));
+ if(v.layerMode)return `<style>${PREFILL_CSS}</style><div class="pf-context pf-main-context" data-pf-record="${record.id}">${journeyBreadcrumb('prefill','Transformer Layer')}<div class="pf-context-title"><div><h1>Prefill · Transformer Layer</h1></div>${v.module?'<button type="button" data-pf-home data-pf-collapse>返回 Prefill 总览</button>':''}</div><p class="pf-subtitle">查看完整 Prompt 经过 Transformer 的计算过程，可选择任意一层深入学习。</p><dl class="pf-status"><div><dt>输入问题</dt><dd>${esc(question)}</dd></div><div><dt>Prompt Tokens</dt><dd>${T}</dd></div><div><dt>当前 Token</dt><dd>${esc(token(o,q))}<small>ID ${record.ids[q]}</small></dd></div><div><dt>Position</dt><dd>${q}</dd></div><div><dt>隐藏维度</dt><dd>${c.width}</dd></div></dl><div class="pf-tracking"><span>追踪</span>${lesson.tokens.map(t=>`<button type="button" data-pf-token="${t.position}" aria-pressed="${q===t.position}" title="真实 ID ${t.id} · Position ${t.position}">${esc(t.label)}</button>`).join('')}<label>完整位置 <select data-pf-position aria-label="追踪完整输入位置">${record.ids.map((id,p)=>`<option value="${p}" ${p===q?'selected':''}>${p} · ${esc(token(o,p))}</option>`).join('')}</select></label><label>Layer <select data-pf-layer-select aria-label="当前 Transformer Layer">${Array.from({length:c.layers},(_,i)=>`<option value="${i}" ${i===layer?'selected':''}>${i+1} / ${c.layers}</option>`).join('')}</select></label><label>Head <select data-pf-head aria-label="Prefill Query Head">${Array.from({length:c.heads},(_,h)=>`<option value="${h}" ${h===v.head?'selected':''}>Q${h+1} → KV${Math.floor(h/(c.heads/c.kvHeads))+1}</option>`).join('')}</select></label><small>记录 #${record.id} · Prefill 已完成 · 只读查看</small></div></div>`;
+
  return `<style>${PREFILL_CSS}</style><div class="pf-context" data-pf-record="${record?.id??''}"><div class="pf-context-title"><div><span class="pf-eyebrow">推理可视化试点 · 同一次输入</span><h1>Prefill <span>${v.layerMode?'· Transformer Layer':'第'+(layer+1)+'层 Attention'}${v.open?' · 计算回放':''}</span></h1></div>${v.layerMode&&v.module?'<button type="button" data-pf-home data-pf-collapse>返回 Layer 总览</button>':v.open?'<button type="button" data-pf-collapse>收起计算 · 返回主画面</button>':''}</div><div class="pf-context-line"><strong>输入「${esc(question)}」</strong><span>输入记录 #${record?.id??'—'}</span><span>Prefill · 第 ${layer+1} / ${c?.layers??'—'} 层</span><span>完整输入 ${T||'—'} Tokens（含聊天模板）</span><span>已完成记录 · 只读回放</span>${v.layerMode?`<span>模型：${esc(o.modelName)} · 当前 Token ID ${record.ids[q]} · Position ${q}</span>`:''}</div><div class="pf-tracking"><span>追踪 Token</span>${(lesson?.tokens??[]).map(t=>`<button type="button" data-pf-token="${t.position}" aria-pressed="${q===t.position}" title="真实 ID ${t.id} · 完整序列位置 ${t.position}">${esc(t.label)}<small>位置 ${t.position}</small></button>`).join('')}<label>完整序列位置 <select data-pf-position aria-label="追踪完整输入位置">${(record?.ids??[]).map((id,p)=>`<option value="${p}" ${p===q?'selected':''}>${p} · ${esc(token(o,p))}</option>`).join('')}</select></label>${v.layerMode?`<label>Layer <select data-pf-layer-select aria-label="当前 Transformer Layer">${Array.from({length:c.layers},(_,i)=>`<option value="${i}" ${i===layer?'selected':''}>${i+1} / ${c.layers}</option>`).join('')}</select></label>`:''}<label>Query Head <select data-pf-head aria-label="Prefill Query Head">${Array.from({length:c?.heads??0},(_,h)=>`<option value="${h}" ${h===v.head?'selected':''}>Q${h+1} → KV${Math.floor(h/(c.heads/c.kvHeads))+1}</option>`).join('')}</select></label></div></div>`;
 }
 
@@ -55,8 +58,6 @@ body:has(#lab[data-prefill-pilot=true]) #header-context{display:none}
 #lab[data-prefill-pilot=true]{grid-template-columns:220px minmax(0,1fr)}
 #lab[data-prefill-pilot=true][data-nav=collapsed]{grid-template-columns:58px minmax(0,1fr)}
 #lab[data-prefill-pilot=true] .attention-nav-pages,#lab[data-prefill-pilot=true] .attention-compute-routes{display:none}
-[data-prefill-entry]{display:block;width:calc(100% - 25px);margin:5px 0 9px 25px;border:0;border-left:2px solid var(--violet);padding:8px 9px;background:transparent;color:var(--violet-dark);text-align:left;font-size:12px;cursor:pointer}
-#lab[data-prefill-pilot=true] [data-prefill-entry]{background:var(--violet-soft);color:var(--violet-dark)}
 #lab[data-prefill-pilot=true] .workspace-heading,#lab[data-prefill-pilot=true] .workspace-options,#lab[data-prefill-pilot=true] #transport-explanation,#lab[data-prefill-pilot=true] .generation-dock,#lab[data-prefill-pilot=true] .scene-footnote{display:none}
 #lab[data-prefill-pilot=true] .central-workspace{overflow:hidden}
 #lab[data-prefill-pilot=true] #stage-input-context{display:block;padding:14px 22px 0;flex:none}
