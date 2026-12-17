@@ -88,11 +88,11 @@ getPrefillLayerContext({
 
 ## 实际截图
 
-- 总览：[1366×768](layer-overview-1366x768.png)、[1440×900](layer-overview-1440x900.png)。
-- Layer 1：[RMSNorm](layer-1-rms-2-1366x768.png)、[Attention](layer-1-attention-6-1366x768.png)、[SwiGLU](layer-1-swiglu-4-1366x768.png)。
-- Layer 12：[FFN RMSNorm](layer-12-ffnRms-2-1366x768.png)、[Attention](layer-12-attention-5-1366x768.png)。
-- Layer 24：[Attention](layer-24-attention-6-1366x768.png)、[SwiGLU 与第二次残差](layer-24-swiglu-4-1366x768.png)。
-- 其他模块和分辨率截图见本目录，命名包含实际 Layer、模块与页码。[返回 Layer 24 总览](returned-layer-24-1440x900.png)。返回／续看同时通过浏览器交互断言验证，未只用截图代替状态测试。
+- 总览：1366×768（本地文件：`layer-overview-1366x768.png`）、1440×900（本地文件：`layer-overview-1440x900.png`）。
+- Layer 1：RMSNorm（本地文件：`layer-1-rms-2-1366x768.png`）、Attention（本地文件：`layer-1-attention-6-1366x768.png`）、SwiGLU（本地文件：`layer-1-swiglu-4-1366x768.png`）。
+- Layer 12：FFN RMSNorm（本地文件：`layer-12-ffnRms-2-1366x768.png`）、Attention（本地文件：`layer-12-attention-5-1366x768.png`）。
+- Layer 24：Attention（本地文件：`layer-24-attention-6-1366x768.png`）、SwiGLU 与第二次残差（本地文件：`layer-24-swiglu-4-1366x768.png`）。
+- 其他模块和分辨率截图见本目录，命名包含实际 Layer、模块与页码。返回 Layer 24 总览（本地文件：`returned-layer-24-1440x900.png`）。返回／续看同时通过浏览器交互断言验证，未只用截图代替状态测试。
 
 ## 尚未扩展的范围
 
@@ -126,3 +126,5 @@ node tests/worker-protocol.mjs
 ```
 
 本轮旧浏览器回归用其输出目录环境变量写到 `_site/` 下独立临时目录，避免覆盖已交付的历史截图。
+
+本轮验收截图保留在本地，不随最新代码版本提交；上述截图名称为本地文件索引。

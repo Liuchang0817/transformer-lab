@@ -3,3 +3,10 @@
 __pycache__/
 /qwen-server.log
 /qwen-server-url.txt
+
+# Keep acceptance screenshots local.
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.jpeg
+/docs/**/*.webp
+/docs/**/*.gif

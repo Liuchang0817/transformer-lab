@@ -90,15 +90,17 @@ RoPE 页通过原 Worker `inspectRope` 读取当前 Position / pair 的真实 Fl
 
 | 验收内容 | 1366×768 | 1440×900 |
 | --- | --- | --- |
-| 原 Tokenization 教学与真实模板 | [第 1 页](prompt-1-1366x768.png)、[Token ID](prompt-5-1366x768.png) | [第 1 页](prompt-1-1440x900.png) |
-| 原 Embedding 查表 | [查表](embedding-1-1366x768.png) | [查表](embedding-1-1440x900.png) |
-| 输入矩阵 / 真实 RoPE | [矩阵](embedding-2-1366x768.png)、[RoPE](embedding-4-1366x768.png) | [RoPE](embedding-4-1440x900.png) |
-| Transformer Layer 总览 | [Layer 12](layer-12-1366x768.png) | [总览](layers-1-1440x900.png) |
-| RMSNorm 展开 | [完整平方/RMS](layer-12-rms-2-1366x768.png) | — |
-| Attention 展开 | [匹配分数](layer-12-attention-2-1366x768.png) | — |
-| FFN RMSNorm 展开 | [残差输入归一化](layer-12-ffnRms-2-1366x768.png) | — |
-| SwiGLU 展开 | [双分支](layer-12-swiglu-2-1366x768.png) | — |
-| KV Cache 第一步 | [K/V 来源](cache-1-1366x768.png) | [K/V 来源](cache-1-1440x900.png) |
-| Cache 存储 / 增长 / 读取 | [存储](cache-2-1366x768.png)、[增长](cache-3-1366x768.png)、[读取](cache-4-1366x768.png) | [增长](cache-3-1440x900.png) |
-| 不同 Layer 的 Cache | [Layer 12](cache-growth-l12-p1-1366x768.png)、[Layer 24](cache-growth-l24-p32-1366x768.png) | — |
-| Prefill 完成 | [完整状态](complete-1-1366x768.png)、[最后位置交接](complete-2-1366x768.png) | [最后位置交接](complete-2-1440x900.png) |
+| 原 Tokenization 教学与真实模板 | 第 1 页（本地文件：`prompt-1-1366x768.png`）、Token ID（本地文件：`prompt-5-1366x768.png`） | 第 1 页（本地文件：`prompt-1-1440x900.png`） |
+| 原 Embedding 查表 | 查表（本地文件：`embedding-1-1366x768.png`） | 查表（本地文件：`embedding-1-1440x900.png`） |
+| 输入矩阵 / 真实 RoPE | 矩阵（本地文件：`embedding-2-1366x768.png`）、RoPE（本地文件：`embedding-4-1366x768.png`） | RoPE（本地文件：`embedding-4-1440x900.png`） |
+| Transformer Layer 总览 | Layer 12（本地文件：`layer-12-1366x768.png`） | 总览（本地文件：`layers-1-1440x900.png`） |
+| RMSNorm 展开 | 完整平方/RMS（本地文件：`layer-12-rms-2-1366x768.png`） | — |
+| Attention 展开 | 匹配分数（本地文件：`layer-12-attention-2-1366x768.png`） | — |
+| FFN RMSNorm 展开 | 残差输入归一化（本地文件：`layer-12-ffnRms-2-1366x768.png`） | — |
+| SwiGLU 展开 | 双分支（本地文件：`layer-12-swiglu-2-1366x768.png`） | — |
+| KV Cache 第一步 | K/V 来源（本地文件：`cache-1-1366x768.png`） | K/V 来源（本地文件：`cache-1-1440x900.png`） |
+| Cache 存储 / 增长 / 读取 | 存储（本地文件：`cache-2-1366x768.png`）、增长（本地文件：`cache-3-1366x768.png`）、读取（本地文件：`cache-4-1366x768.png`） | 增长（本地文件：`cache-3-1440x900.png`） |
+| 不同 Layer 的 Cache | Layer 12（本地文件：`cache-growth-l12-p1-1366x768.png`）、Layer 24（本地文件：`cache-growth-l24-p32-1366x768.png`） | — |
+| Prefill 完成 | 完整状态（本地文件：`complete-1-1366x768.png`）、最后位置交接（本地文件：`complete-2-1366x768.png`） | 最后位置交接（本地文件：`complete-2-1440x900.png`） |
+
+本轮验收截图保留在本地，不随最新代码版本提交；上述截图名称为本地文件索引。

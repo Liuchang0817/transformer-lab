@@ -66,12 +66,14 @@
 
 ## 实际截图
 
-- [左侧导航](left-navigation-1366x768.png)
-- [Prefill 总览 1366×768](prefill-overview-1366x768.png)
-- [Layer 12 总览](layer-12-overview-1366x768.png)
-- [Layer 12 展开 Attention](layer-12-attention-expanded-1366x768.png)
-- [返回 Prefill](layer-12-attention-returned-1366x768.png)
-- [底部主线导航](mainline-footer-1366x768.png)
-- [1440×900 总览](prefill-overview-1440x900.png)
+- 左侧导航（本地文件：`left-navigation-1366x768.png`）
+- Prefill 总览 1366×768（本地文件：`prefill-overview-1366x768.png`）
+- Layer 12 总览（本地文件：`layer-12-overview-1366x768.png`）
+- Layer 12 展开 Attention（本地文件：`layer-12-attention-expanded-1366x768.png`）
+- 返回 Prefill（本地文件：`layer-12-attention-returned-1366x768.png`）
+- 底部主线导航（本地文件：`mainline-footer-1366x768.png`）
+- 1440×900 总览（本地文件：`prefill-overview-1440x900.png`）
 
 没有因缺少权重或浏览器而跳过上述检查。未宣称完成主线第 3–5 阶段，也未上线部署；移动端完整主线适配不属于本轮已验证的桌面范围。
+
+本轮验收截图保留在本地，不随最新代码版本提交；上述截图名称为本地文件索引。

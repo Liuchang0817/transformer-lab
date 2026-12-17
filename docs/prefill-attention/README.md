@@ -57,13 +57,13 @@ node tests/worker-protocol.mjs
 
 | 画面 | 1366×768 | 1440×900 |
 | --- | --- | --- |
-| Prefill 主画面 | [截图](overview-1366x768.png) | [截图](overview-1440x900.png) |
-| Q/K/V | [截图](step-1-1366x768.png) | [截图](step-1-1440x900.png) |
-| 匹配分数 | [截图](step-2-1366x768.png) | [截图](step-2-1440x900.png) |
-| Causal Mask | [截图](step-3-1366x768.png) | [截图](step-3-1440x900.png) |
-| Softmax | [截图](step-4-1366x768.png) | [截图](step-4-1440x900.png) |
-| Attention × Value | [截图](step-5-1366x768.png) | [截图](step-5-1440x900.png) |
-| 多头融合与残差 | [截图](step-6-1366x768.png) | [截图](step-6-1440x900.png) |
+| Prefill 主画面 | 截图（本地文件：`overview-1366x768.png`） | 截图（本地文件：`overview-1440x900.png`） |
+| Q/K/V | 截图（本地文件：`step-1-1366x768.png`） | 截图（本地文件：`step-1-1440x900.png`） |
+| 匹配分数 | 截图（本地文件：`step-2-1366x768.png`） | 截图（本地文件：`step-2-1440x900.png`） |
+| Causal Mask | 截图（本地文件：`step-3-1366x768.png`） | 截图（本地文件：`step-3-1440x900.png`） |
+| Softmax | 截图（本地文件：`step-4-1366x768.png`） | 截图（本地文件：`step-4-1440x900.png`） |
+| Attention × Value | 截图（本地文件：`step-5-1366x768.png`） | 截图（本地文件：`step-5-1440x900.png`） |
+| 多头融合与残差 | 截图（本地文件：`step-6-1366x768.png`） | 截图（本地文件：`step-6-1440x900.png`） |
 
 ## 修改文件
 
@@ -75,3 +75,5 @@ node tests/worker-protocol.mjs
 - `.github/workflows/pages.yml`：静态部署包含新模块。
 - `tests/prefill-attention.mjs`、`tests/browser-prefill-attention.mjs`、`tests/README.md`：真实数值、状态、布局和回归说明。
 - `docs/prefill-attention/`：本说明、两份检查记录和 14 张实际截图。
+
+本轮验收截图保留在本地，不随最新代码版本提交；上述截图名称为本地文件索引。

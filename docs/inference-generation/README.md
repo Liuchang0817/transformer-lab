@@ -122,24 +122,24 @@ python -m unittest discover -s tests -p test_serve.py -v
 
 | 要求画面 | 实际截图 |
 | --- | --- |
-| Final RMSNorm | [1366](first-1-1366x768.png) · [1440](first-1-1440x900.png) |
-| LM Head 矩阵与完整点积 | [1366](first-2-1366x768.png) · [1440](first-2-1440x900.png) |
-| Logits | [1366](first-3-1366x768.png) · [1440](first-3-1440x900.png) |
-| Softmax | [1366](first-4-1366x768.png) · [1440](first-4-1440x900.png) |
-| Temperature | [1366](first-5-1366x768.png) · [1440](first-5-1440x900.png) |
-| Top-k / Top-p | [1366](first-6-1366x768.png) · [1440](first-6-1440x900.png) |
-| Sampling | [1366](first-7-1366x768.png) · [1440](first-7-1440x900.png) |
-| 第一个实际回答 Token | [实际选择](first-actual-token-1366x768.png) |
-| Decode 执行前 | [待输入状态](decode-pending-1366x768.png) |
-| 新 Token ID / 真实 Embedding | [输入与查表](decode-new-token-1366x768.png) |
-| Decode Layer 总览 | [Layer 12](decode-layer-12-1366x768.png) |
-| Decode Attention 展开 | [六步中的 A×V](decode-layer-12-attention-5-1366x768.png) |
-| 历史 KV 读取 | [读取真实缓存](decode-cache-4-1366x768.png) |
-| 新 KV 追加 | [33→34](decode-cache-3-1366x768.png) |
-| 下一轮 Logits | [原 LM Head](decode-logits-2-1366x768.png) |
-| 真实 EOS / 完整回答 | [1366×768](complete-answer-1366x768.png) · [1440×900](complete-answer-1440x900.png) |
-| 原自回归完整循环 | [复用四页中的最后一页](shared-autoregressive-4-1440x900.png) |
-| 独立课程原 Cache 检视 | [Layer 24 / KV2](independent-shared-autoregressive-3-1366x768.png) |
+| Final RMSNorm | 1366（本地文件：`first-1-1366x768.png`） · 1440（本地文件：`first-1-1440x900.png`） |
+| LM Head 矩阵与完整点积 | 1366（本地文件：`first-2-1366x768.png`） · 1440（本地文件：`first-2-1440x900.png`） |
+| Logits | 1366（本地文件：`first-3-1366x768.png`） · 1440（本地文件：`first-3-1440x900.png`） |
+| Softmax | 1366（本地文件：`first-4-1366x768.png`） · 1440（本地文件：`first-4-1440x900.png`） |
+| Temperature | 1366（本地文件：`first-5-1366x768.png`） · 1440（本地文件：`first-5-1440x900.png`） |
+| Top-k / Top-p | 1366（本地文件：`first-6-1366x768.png`） · 1440（本地文件：`first-6-1440x900.png`） |
+| Sampling | 1366（本地文件：`first-7-1366x768.png`） · 1440（本地文件：`first-7-1440x900.png`） |
+| 第一个实际回答 Token | 实际选择（本地文件：`first-actual-token-1366x768.png`） |
+| Decode 执行前 | 待输入状态（本地文件：`decode-pending-1366x768.png`） |
+| 新 Token ID / 真实 Embedding | 输入与查表（本地文件：`decode-new-token-1366x768.png`） |
+| Decode Layer 总览 | Layer 12（本地文件：`decode-layer-12-1366x768.png`） |
+| Decode Attention 展开 | 六步中的 A×V（本地文件：`decode-layer-12-attention-5-1366x768.png`） |
+| 历史 KV 读取 | 读取真实缓存（本地文件：`decode-cache-4-1366x768.png`） |
+| 新 KV 追加 | 33→34（本地文件：`decode-cache-3-1366x768.png`） |
+| 下一轮 Logits | 原 LM Head（本地文件：`decode-logits-2-1366x768.png`） |
+| 真实 EOS / 完整回答 | 1366×768（本地文件：`complete-answer-1366x768.png`） · 1440×900（本地文件：`complete-answer-1440x900.png`） |
+| 原自回归完整循环 | 复用四页中的最后一页（本地文件：`shared-autoregressive-4-1440x900.png`） |
+| 独立课程原 Cache 检视 | Layer 24 / KV2（本地文件：`independent-shared-autoregressive-3-1366x768.png`） |
 
 本目录还包含 Layer 12 的所有原计算课程截图及完整首 Token / KV / Logits / 概率两种桌面尺寸截图。完整 Prompt 使用可选展开入口；未展开内容不计为可见内容。主教学内容没有通过隐藏溢出满足单屏。
 
@@ -155,3 +155,5 @@ python -m unittest discover -s tests -p test_serve.py -v
 Decode 输入页只将原组件末尾的下一步提示改为当前 Layer/KV 交接，保留全部查表与向量内容；更新后的真实截图及单独浏览器检查见 `context-caption-check.json`。
 
 未发现本轮桌面/真实数据检查中的未解决问题；上述移动端、多浏览器和压力测试边界仍未验证。
+
+本轮验收截图保留在本地，不随最新代码版本提交；上述截图名称为本地文件索引。

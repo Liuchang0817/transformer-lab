@@ -58,15 +58,15 @@ python -m unittest discover -s tests -p test_serve.py -v
 
 | 画面 | 浅色 1366×768 | 浅色 1440×900 | 首轮黑底 1366×768 |
 | --- | --- | --- | --- |
-| 主画面 | [查看](overview-1366x768.png) | [查看](overview-1440x900.png) | [对照](../overview-1366x768.png) |
-| Q/K/V | [查看](step-1-1366x768.png) | [查看](step-1-1440x900.png) | [对照](../step-1-1366x768.png) |
-| 匹配分数 | [查看](step-2-1366x768.png) | [查看](step-2-1440x900.png) | [对照](../step-2-1366x768.png) |
-| Causal Mask | [查看](step-3-1366x768.png) | [查看](step-3-1440x900.png) | [对照](../step-3-1366x768.png) |
-| Softmax | [查看](step-4-1366x768.png) | [查看](step-4-1440x900.png) | [对照](../step-4-1366x768.png) |
-| Attention × Value | [查看](step-5-1366x768.png) | [查看](step-5-1440x900.png) | [对照](../step-5-1366x768.png) |
-| 多头融合与残差 | [查看](step-6-1366x768.png) | [查看](step-6-1440x900.png) | [对照](../step-6-1366x768.png) |
+| 主画面 | 查看（本地文件：`overview-1366x768.png`） | 查看（本地文件：`overview-1440x900.png`） | 对照（本地文件：`../overview-1366x768.png`） |
+| Q/K/V | 查看（本地文件：`step-1-1366x768.png`） | 查看（本地文件：`step-1-1440x900.png`） | 对照（本地文件：`../step-1-1366x768.png`） |
+| 匹配分数 | 查看（本地文件：`step-2-1366x768.png`） | 查看（本地文件：`step-2-1440x900.png`） | 对照（本地文件：`../step-2-1366x768.png`） |
+| Causal Mask | 查看（本地文件：`step-3-1366x768.png`） | 查看（本地文件：`step-3-1440x900.png`） | 对照（本地文件：`../step-3-1366x768.png`） |
+| Softmax | 查看（本地文件：`step-4-1366x768.png`） | 查看（本地文件：`step-4-1440x900.png`） | 对照（本地文件：`../step-4-1366x768.png`） |
+| Attention × Value | 查看（本地文件：`step-5-1366x768.png`） | 查看（本地文件：`step-5-1440x900.png`） | 对照（本地文件：`../step-5-1366x768.png`） |
+| 多头融合与残差 | 查看（本地文件：`step-6-1366x768.png`） | 查看（本地文件：`step-6-1440x900.png`） | 对照（本地文件：`../step-6-1366x768.png`） |
 
-普通课程：[进入前](ordinary-before-1366x768.png)、[退出后](ordinary-after-1024x768.png)。截图来自真实本地模型和页面。
+普通课程：进入前（本地文件：`ordinary-before-1366x768.png`）、退出后（本地文件：`ordinary-after-1024x768.png`）。截图来自真实本地模型和页面。
 
 ## 边界与尚未处理
 
@@ -74,3 +74,5 @@ python -m unittest discover -s tests -p test_serve.py -v
 - 普通 Tokenization 原页面中 11 个灰色辅助标签低于 4.5:1 的严格文字对比标准；进入前和退出后的结果一致，记录在主题检查中。本轮按限定范围保留原页面，未顺带调整该模块。
 - 1024×768 保留原有外层阅读滚动；本轮单屏验收以要求的两种桌面尺寸为准。没有扩大移动端验收范围。
 - 仅本地提交，不推送、不发布线上版本。
+
+本轮验收截图保留在本地，不随最新代码版本提交；上述截图名称为本地文件索引。
