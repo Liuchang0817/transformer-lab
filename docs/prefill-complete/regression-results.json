@@ -1,0 +1,37 @@
+{
+  "baseline": "b5f25ac",
+  "testDate": "2026-12-16",
+  "deliveryDate": "2026-12-17",
+  "environment": {
+    "realLocalWeights": true,
+    "nativeWorkerAndRuntime": true,
+    "transport": "HTTP http://127.0.0.1:8880/",
+    "browser": "Chrome headless / playwright-core",
+    "simulatedModelData": false
+  },
+  "actualRunsPassed": [
+    {"command":"node tests/prefill-complete.mjs","nativeCacheComponents":202752,"displayedSources":11376,"sharedEmbeddingRenders":132,"sharedTokenizationPages":6,"kvPages":4,"completionPages":2,"readOnlyHashUnchanged":true,"report":"verification.json"},
+    {"command":"node tests/browser-prefill-complete.mjs","layouts":99,"nativeSourceGroups":85,"extraInputCacheCompletionValues":559,"viewportSizes":[[1366,768],[1440,900]],"all24Layers":true,"prefillCalls":1,"appendCalls":0,"returnResume":true,"independentCourses":true,"report":"browser-checks.json"},
+    {"command":"node tests/prefill-layer.mjs","layers":24,"contexts":144,"scalarChecks":518688,"fullVectorLayerLinks":138,"report":"layer-verification.json"},
+    {"command":"node tests/prefill-attention.mjs","cases":252,"displayedSources":16282,"fullAVTerms":8316,"report":"attention-verification.json"},
+    {"command":"node tests/computation-lessons.mjs","matrixProofs":116,"teachingFrames":124,"calculationScenes":832,"learningViews":36,"workbenchViews":36,"inspectorViews":180,"generationPauseResetOverflowRegression":true},
+    {"command":"node tests/embedding-intro.mjs","exactStoredWeightComponents":3584,"displayedValues":20,"allBodyTokens":true},
+    {"command":"node tests/embedding-continuation.mjs","embeddingMatrixComponents":29568,"QKRotationComponents":14336,"allHeadsAndPairs":true,"trueSvgCoordinates":true},
+    {"command":"node tests/tokenization-lesson.mjs","utf8Bytes":18,"realBpeMerges":14,"vocabularyIds":4,"pages":6},
+    {"command":"node tests/browser-tokenization.mjs","pages":6,"viewportSizes":[[1366,768],[1440,900],[1024,768],[390,844]],"selectionAndProgress":true,"noAutoplayOrGeneration":true},
+    {"command":"node tests/browser-embedding-intro.mjs","allBodyTokens":true,"desktopSizes":3,"mobile":true,"trueLookupValues":true,"noRepeatedInference":true},
+    {"command":"node tests/browser-embedding-continuation.mjs","sharedContinuationPages":3,"desktopSizes":3,"mobile":true,"actualWorkerQKCosSin":true,"tokenHeadPairLayerSwitch":true},
+    {"command":"node tests/browser-attention-single-screen.mjs","pages":6,"viewportSizes":5,"maskSoftmaxValueFullInputs":true,"freeExploration":true,"manualNavigation":true,"realGeneration":true},
+    {"command":"node tests/worker-protocol.mjs","requestCorrelationAndReadOnlyInspections":true},
+    {"command":"node build.mjs","generatedIndexContentUnchanged":true},
+    {"command":"git diff --check","status":"passed"}
+  ],
+  "staticChecksPassed": ["node tests/inference-journey.mjs", "node tests/stage-navigation.mjs", "node tests/workbench-shell.mjs (49 deployment modules)"],
+  "historicalReports": "Other docs directories retain previous delivery records; they are not reused as evidence for this run.",
+  "scopeLimits": [
+    "Full Decode, first-answer-token and stop mainline teaching are not implemented in this round and remain clearly labelled pending",
+    "New Prefill mobile layouts were not validated; only the original independent courses have mobile browser regression results",
+    "Necessary original matrix viewport scrolling remains available; default prose/formulas fit the two target desktop sizes",
+    "No remote push or deployment was performed"
+  ]
+}

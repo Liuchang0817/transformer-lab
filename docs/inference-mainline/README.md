@@ -1,5 +1,7 @@
 # 推理主线与 Prefill · Transformer Layer
 
+此目录保留导航分层重构时的记录。当前 Prefill 入口已发展为完整五步教学，Transformer Layer 是其中第三步；最新共享课程、KV Cache 与交接截图见 [完整 Prefill 教学](../prefill-complete/README.md)。
+
 本轮把已有 Transformer Layer 放到独立的 Prefill 主线页面，保留原有浅色主题、24 层真实数据和四类原位教学。未更改模型、Tokenizer、Worker、矩阵计算或原课程内容。
 
 ## 导航与页面身份

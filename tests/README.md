@@ -1,5 +1,16 @@
 # 验证方法
 
+## 完整 Prefill：共享原课程与新 KV Cache 教学
+
+```text
+node tests/prefill-complete.mjs
+node tests/browser-prefill-complete.mjs
+```
+
+原 Tokenization 六页和 Embedding 四页在当前 Prefill 记录中复用；Cache 新增四页，完成交接两页。数值测试逐项对照真实 Runtime Cache 的 202,752 个分量，覆盖全部输入位置的 Embedding、GQA、前缀和最后位置交接。浏览器覆盖两种桌面尺寸、完整五步、Layer 1/12/24 原课程、切换、返回、进度和独立学习；检查文字、公式、SVG、裁切与滚动边界，保留原矩阵视口必要的局部滚动。
+
+历史命令 `node tests/browser-prefill-flow.mjs` 现委托同一完整课程套件，不再执行已替换的摘要页断言。`PREFILL_FLOW_URL` 和 `PREFILL_FLOW_OUTPUT` 可指定服务和截图目录。当前交付见 `docs/prefill-complete/README.md`。
+
 ## 推理主线与 Prefill 独立页面
 
 ```text

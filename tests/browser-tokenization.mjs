@@ -25,7 +25,7 @@ async function checkGeometry(width,n){
 }
 
 try{
- await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>!document.querySelector('#next').disabled,{},{timeout:60000});await step(1);
+ await page.goto(process.env.LAB_URL||'http://127.0.0.1:8880/');await page.waitForFunction(()=>!document.querySelector('#next').disabled,{},{timeout:60000});await page.locator('[data-nav-main][data-stage="0"]').click();await step(1);
  const initial=await page.locator('.tokenization-course').innerHTML();await page.waitForTimeout(1600);assert.equal(await page.locator('.tokenization-course').innerHTML(),initial,'no startup animation or auto page advance');
  await page.locator('[data-playback-toggle]').dispatchEvent('click');await page.locator('#replay-play').dispatchEvent('click');await page.waitForTimeout(1000);await step(1);
  await page.waitForFunction(()=>!document.querySelector('#generate').disabled,{},{timeout:240000});
