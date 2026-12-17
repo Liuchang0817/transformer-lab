@@ -377,6 +377,122 @@ body{height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto auto min
   .matrix-controls input,.matrix-controls select,.matrix-controls button{min-height:34px;font-size:12px}.matrix-controls{gap:7px}
   .matrix-focus input,.matrix-focus button{min-height:34px;font-size:12px}.dot-controls button,.dot-controls input[type=number]{min-height:36px;font-size:12px}.dot-controls input[type=range]{min-height:32px}
 }
+
+
+/* Shared lesson appearance. Colors come from the original Embedding/SwiGLU
+   teaching surfaces; inference routes keep their existing structure and state. */
+:root{
+  --lesson-surface:#fcf9ff;
+  --lesson-wash:#f7f3fe;
+  --lesson-line:#e6d8f3;
+  --lesson-selected:#eee3ff;
+}
+.app-header{border-bottom-color:var(--lesson-line)}
+.brand-mark{background:var(--violet)}
+.model-status{background:var(--lesson-wash);border-bottom-color:var(--lesson-line)}
+.stage-sidebar{background:#fbfaff;border-color:var(--lesson-line)}
+body #lab .stage-nav-button{color:var(--ink);border-radius:7px}
+body #lab .stage-nav-button .stage-name{font-weight:600}
+body #lab .stage-nav-button>.stage-number{
+  display:grid;place-items:center;width:24px;height:24px;flex:none;
+  border-radius:6px;background:var(--violet-soft);color:var(--violet-dark);
+  font:600 11px/1 var(--mono);
+}
+body #lab .stage-nav-button:hover{background:var(--lesson-wash)}
+body #lab .stage-nav-button[aria-current=step],
+body #lab .stage-nav-button[data-flow-module-current=true]{
+  background:var(--lesson-selected);color:var(--violet-dark);
+}
+body #lab .stage-nav-button[aria-current=step]>.stage-number{
+  background:var(--violet);color:white;
+}
+body #lab .stage-nav-button small{color:var(--muted);font-weight:400}
+body #lab .attention-nav-pages{border-color:var(--lesson-line)}
+body #lab[data-surface] .transport{background:white;border-color:var(--lesson-line)}
+body #lab[data-surface] .transport .button{
+  border-radius:6px;font-size:13px;font-weight:600;line-height:1.4;
+  min-height:33px;padding:6px 11px;
+}
+body #lab[data-surface] .transport .primary{
+  background:var(--violet);border-color:var(--violet);color:white;
+}
+body #lab[data-surface] .transport .primary:hover:not(:disabled){background:var(--violet-dark)}
+body #lab[data-surface] :is(.button,.tiny-button){border-radius:6px}
+body #lab[data-surface] :is(.pflow-context-bar,.gen-layer-controls,.kv-toolbar) :is(select,input),
+body #lab[data-surface] :is(.pl-layers,.pl-module-selectors,.pflow-steps,.gen-decode-steps) button{
+  border-radius:6px;border-color:var(--lesson-line);color:var(--ink);
+}
+body #lab[data-surface] :is(.pflow-context-bar,.gen-layer-controls,.kv-toolbar) :is(select,input){
+  background:var(--lesson-surface);
+}
+body #lab[data-surface] :is(.pflow-steps,.gen-first-progress,.gen-decode-steps){border-color:var(--lesson-line)}
+body #lab[data-surface] :is(.pflow-steps,.gen-decode-steps) [aria-current=step],
+body #lab[data-surface] .gen-first-progress [aria-current=step],
+body #lab[data-surface] :is(.pl-layers,.pl-module-selectors) [aria-pressed=true]{
+  background:var(--lesson-selected);color:var(--violet-dark);border-color:var(--violet);
+}
+
+/* One type hierarchy and one formula surface across courses and the mainline. */
+body #lab[data-surface] :is(.embedding-intro,.tokenization-course,.attention-guide,.pl-overview,.kv-lesson,.pc-lesson,.gen-stop,.gen-execution){color:var(--ink)}
+body #lab[data-surface] :is(.embedding-intro,.tokenization-course,.attention-guide,.pl-overview,.kv-lesson,.pc-lesson,.gen-stop,.gen-execution) :is(h2,h3){color:var(--ink);font-weight:650}
+body #lab[data-surface] :is(.gen-heading,.pflow-heading) h1{color:var(--ink);font-weight:700}
+body #lab[data-surface] :is(.pl-embedded,.gen-shared) h2,
+body #lab[data-surface] .attention-guide>h2{font-size:20px;line-height:1.4}
+body #lab[data-surface] :is(.embedding-intro,.attention-guide,.kv-lesson,.pc-lesson) :is(.ei-rule,.guide-rule,.kv-formula,.pc-formula),
+body #lab[data-surface] :is(.pf-sum,.gen-selected){
+  background:var(--lesson-wash);color:var(--violet-dark);border-radius:8px;
+}
+body #lab[data-surface] :is(.ei-rule,.guide-rule) :is(math,.guide-formula){color:var(--violet-dark)}
+body #lab[data-surface] :is(.ei-rule p,.guide-caption){color:var(--ink)}
+body #lab[data-surface] :is(.ei-context-note,.ei-next,.sg-notes,.sg-local-note,.sg-branch-note,.ps-notes,.ps-caption,.fl-notes,.fl-local-note,.ar-notes,.rn-explanation){color:var(--muted)}
+
+/* Apply the original light lesson cards to the existing inference sections. */
+body #lab[data-surface] :is(.pl-path-section,.pl-selected){
+  border:1px solid var(--lesson-line);border-radius:8px;
+  background:var(--lesson-surface);padding:3px 8px;
+}
+body #lab[data-surface] .pl-selected{padding:6px 8px 0}
+body #lab[data-surface] .pl-path-node{
+  border-color:var(--lesson-line);background:white;border-radius:7px;
+}
+body #lab[data-surface] .pl-path-node.pl-active{
+  background:var(--lesson-selected);border-color:var(--violet);
+}
+body #lab[data-surface] .pl-sum-node{background:transparent;border-color:transparent}
+body #lab[data-surface] .pl-aside{border-color:var(--lesson-line)}
+body #lab[data-surface] .pl-aside>section{
+  border:0;border-radius:8px;outline:1px solid var(--lesson-line);outline-offset:3px;
+  background:var(--lesson-surface);padding:0;
+}
+body #lab[data-surface] :is(.journey-input,.journey-prompt){
+  border:1px solid var(--lesson-line);border-radius:8px;
+  background:var(--lesson-surface);padding:10px 12px;
+}
+body #lab[data-surface] .gen-execution-path>section{
+  background:var(--lesson-surface);border-color:var(--lesson-line);border-radius:8px;
+}
+body #lab[data-surface] .gen-answer{
+  background:var(--lesson-wash);border-radius:8px;border-left-color:var(--violet);
+}
+body #lab[data-surface] :is(.gen-stop-rule,.gen-history){
+  background:var(--lesson-surface);border:1px solid var(--lesson-line);
+  border-radius:8px;padding-inline:8px;
+}
+body #lab[data-surface] :is(.gen-history td,.gen-history th,.pc-rows td,.pc-rows th,.kv-matrix td,.kv-matrix th){border-color:var(--lesson-line)}
+body #lab[data-surface] :is(.kv-index-example,.kv-growth-equation>section,.kv-result){background:var(--lesson-wash);border-radius:7px}
+body #lab[data-surface] :is(.kv-formula,.pc-formula){color:var(--violet-dark)}
+body #lab[data-surface] :is(.kv-gqa,.kv-core,.kv-decode-bridge,.pc-next-stage){border-color:var(--lesson-line)}
+body #lab[data-surface] :is(.pc-last,.kv-selected,.gen-current){background:var(--lesson-selected)}
+body #lab[data-surface] :is(.pc-cache-layers,.kv-toolbar,.gen-history,.gen-stop-actions,.gen-review-detail) button{
+  border-color:var(--lesson-line);color:var(--violet-dark);border-radius:6px;
+}
+
+@media(max-width:760px){
+  body #lab .stage-nav-button>.stage-number{width:22px;height:22px}
+  body #lab[data-surface] :is(.pl-embedded,.gen-shared) h2,
+  body #lab[data-surface] .attention-guide>h2{font-size:20px}
+  body #lab[data-surface] :is(.journey-input,.journey-prompt){padding:8px}
+}
 </style>
 </head>
 <body>
