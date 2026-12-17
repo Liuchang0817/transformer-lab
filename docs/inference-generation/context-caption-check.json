@@ -1,0 +1,8 @@
+{
+  "type": "actual browser with native Qwen Worker",
+  "scope": "Decode input handoff caption and updated actual screenshot",
+  "captionVerified": true,
+  "twoManualDecodeStepsCompleted": true,
+  "pageErrors": [],
+  "screenshot": "decode-new-token-1366x768.png"
+}

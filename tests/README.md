@@ -1,5 +1,18 @@
 # 验证方法
 
+## 完整推理主线：首 Token、Decode、停止
+
+```text
+node tests/inference-generation.mjs
+node tests/browser-inference-generation.mjs
+node tests/prefill-complete.mjs
+node tests/browser-prefill-complete.mjs
+```
+
+使用本地真实 Qwen 权重。新数值套件将全部手动选择/Decode 与独立 Runtime 逐轮对照，核对完整词表、24 层残差、历史 K/V、原始 Prefill 快照，以及 EOS/END_OF_TEXT/MAX_NEW/普通标点的隔离测试条件。浏览器不替换 Worker 或模型数据，检查首 Token 七页、两轮 Decode、24 层选择、四个原课程、KV、完整回答、历史回放、独立课程和桌面文字/公式/SVG 边界。`GENERATION_OUTPUT` 可指定浏览器报告/截图目录；`PREFILL_COMPLETE_REPORT` 可指定原 Prefill 数值报告路径。
+
+当前交付、实际测试与截图见 [完整生成说明](../docs/inference-generation/README.md)。旧 `browser-inference-journey.mjs` 命令现在依次委托完整 Prefill 与完整生成浏览器套件，旧的“尚未接入”占位断言已撤下。
+
 ## 完整 Prefill：共享原课程与新 KV Cache 教学
 
 ```text
@@ -20,7 +33,7 @@ node tests/prefill-layer.mjs
 node tests/browser-prefill-layer.mjs
 ```
 
-主线使用五个独立字符串阶段，原数字计算阶段仍用于独立课程。检查两个导航区域、Prefill 归属与面包屑、主线底栏、真实 24 层、四模块原位展开及继续、两次残差、独立课程书签与第 3–5 阶段明确占位。数据/浏览器报告见 `docs/inference-mainline/README.md`。`LAYER_REPORT` 与 `LAYER_SCREENSHOTS` 可指定输出路径；独立课程浏览器回归可使用各自的截图目录环境变量。
+主线使用五个独立字符串阶段，原数字计算阶段仍用于独立课程。检查两个导航区域、Prefill 归属与面包屑、主线底栏、真实 24 层、四模块原位展开及继续、两次残差、独立课程书签与首 Token / Decode / 停止阶段衔接。数据/浏览器报告见 `docs/inference-mainline/README.md`。`LAYER_REPORT` 与 `LAYER_SCREENSHOTS` 可指定输出路径；独立课程浏览器回归可使用各自的截图目录环境变量。
 
 ## Prefill 第一层 Attention 融合试点
 

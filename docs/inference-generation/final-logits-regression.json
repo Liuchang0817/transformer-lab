@@ -1,0 +1,150 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct / shipped INT8 weights",
+  "contextTokens": 33,
+  "lastPredictionPosition": 32,
+  "lastTokenId": 198,
+  "lastTokenLabel": "↵",
+  "hiddenDimension": 896,
+  "storedVocabularyRows": 151936,
+  "validTokenizerIds": 151665,
+  "paddingRows": 271,
+  "weightSharing": {
+    "verified": true,
+    "tied": true,
+    "tensor": "embedding",
+    "evidence": "Qwen2.logits(row): matvec(row.final.out, this.embedding)"
+  },
+  "storedWeightShape": [
+    151936,
+    896
+  ],
+  "logicalProjectionShape": [
+    896,
+    151936
+  ],
+  "epsilon": 0.000001,
+  "finalNormComponents": 29568,
+  "fullVocabularyLogitChecks": 151936,
+  "maxLogitDifference": 0,
+  "htmlSourceValueChecks": 2400,
+  "top10": [
+    {
+      "score": 21.89289093017578,
+      "id": 104198,
+      "token": "我是"
+    },
+    {
+      "score": 20.41573143005371,
+      "id": 35946,
+      "token": "我"
+    },
+    {
+      "score": 17.929302215576172,
+      "id": 108386,
+      "token": "你好"
+    },
+    {
+      "score": 17.243309020996094,
+      "id": 100622,
+      "token": "作为"
+    },
+    {
+      "score": 16.496564865112305,
+      "id": 111308,
+      "token": "您好"
+    },
+    {
+      "score": 15.866524696350098,
+      "id": 97611,
+      "token": "我的"
+    },
+    {
+      "score": 15.824145317077637,
+      "id": 104786,
+      "token": "我在"
+    },
+    {
+      "score": 15.431001663208008,
+      "id": 106249,
+      "token": "作为一个"
+    },
+    {
+      "score": 15.4154634475708,
+      "id": 9707,
+      "token": "Hello"
+    },
+    {
+      "score": 14.857151985168457,
+      "id": 106922,
+      "token": "我很"
+    }
+  ],
+  "readOnly": true,
+  "positionRolesVerified": true,
+  "staleRepliesAndFailureVerified": true,
+  "generatedAndHistoricalRoundsVerified": true,
+  "example": {
+    "tracked": {
+      "token": "你",
+      "position": 24,
+      "input": [
+        -1.9000225067138672,
+        -0.002048969268798828,
+        1.2224842309951782,
+        -2.6789262294769287,
+        0.373838871717453
+      ],
+      "meanSquare": 4.54392363514171,
+      "divisor": 2.131648337588006,
+      "normalized": [
+        -0.8913395404815674,
+        -0.000961213547270745,
+        0.5734924674034119,
+        -1.2567392587661743,
+        0.17537549138069153
+      ],
+      "gamma": [
+        7.59375,
+        6.875,
+        7.25,
+        7,
+        6.65625
+      ],
+      "output": [
+        -6.768609523773193,
+        -0.006608343217521906,
+        4.157820224761963,
+        -8.797174453735352,
+        1.1673431396484375
+      ]
+    },
+    "prediction": {
+      "position": 32,
+      "input": [
+        -0.04926348477602005,
+        1.3095777034759521,
+        2.127354860305786,
+        0.4886261820793152,
+        1.429816722869873
+      ],
+      "divisor": 1.5660695494094747,
+      "hidden": [
+        -0.23887483775615692,
+        5.7490081787109375,
+        9.848427772521973,
+        2.184055805206299,
+        6.077136039733887
+      ],
+      "candidate": 104198,
+      "token": "我是",
+      "weightPrefix": [
+        0.0031142346560955048,
+        0.009342703968286514,
+        -0.0006228469428606331,
+        -0.0024913877714425325,
+        0.0012456938857212663
+      ],
+      "fullLogit": 21.89289093017578
+    }
+  }
+}

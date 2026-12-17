@@ -1,0 +1,245 @@
+{
+  "config": {
+    "width": 896,
+    "vocab": 151936,
+    "layers": 24,
+    "heads": 14,
+    "kvHeads": 2,
+    "headDim": 64,
+    "intermediate": 4864,
+    "tensors": {
+      "q_proj": [
+        896,
+        896
+      ],
+      "k_proj": [
+        128,
+        896
+      ],
+      "v_proj": [
+        128,
+        896
+      ],
+      "o_proj": [
+        896,
+        896
+      ],
+      "gate_proj": [
+        4864,
+        896
+      ],
+      "up_proj": [
+        4864,
+        896
+      ],
+      "down_proj": [
+        896,
+        4864
+      ]
+    }
+  },
+  "events": [
+    {
+      "index": 0,
+      "id": 104198,
+      "position": 33,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 33,
+      "cacheAfter": 34
+    },
+    {
+      "index": 1,
+      "id": 101919,
+      "position": 34,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 34,
+      "cacheAfter": 35
+    },
+    {
+      "index": 2,
+      "id": 102661,
+      "position": 35,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 35,
+      "cacheAfter": 36
+    },
+    {
+      "index": 3,
+      "id": 99718,
+      "position": 36,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 36,
+      "cacheAfter": 37
+    },
+    {
+      "index": 4,
+      "id": 9370,
+      "position": 37,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 37,
+      "cacheAfter": 38
+    },
+    {
+      "index": 5,
+      "id": 71304,
+      "position": 38,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 38,
+      "cacheAfter": 39
+    },
+    {
+      "index": 6,
+      "id": 105483,
+      "position": 39,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 39,
+      "cacheAfter": 40
+    },
+    {
+      "index": 7,
+      "id": 102064,
+      "position": 40,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 40,
+      "cacheAfter": 41
+    },
+    {
+      "index": 8,
+      "id": 104949,
+      "position": 41,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 41,
+      "cacheAfter": 42
+    },
+    {
+      "index": 9,
+      "id": 3837,
+      "position": 42,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 42,
+      "cacheAfter": 43
+    },
+    {
+      "index": 10,
+      "id": 35946,
+      "position": 43,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 43,
+      "cacheAfter": 44
+    },
+    {
+      "index": 11,
+      "id": 99882,
+      "position": 44,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 44,
+      "cacheAfter": 45
+    },
+    {
+      "index": 12,
+      "id": 31935,
+      "position": 45,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 45,
+      "cacheAfter": 46
+    },
+    {
+      "index": 13,
+      "id": 64559,
+      "position": 46,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 46,
+      "cacheAfter": 47
+    },
+    {
+      "index": 14,
+      "id": 99320,
+      "position": 47,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 47,
+      "cacheAfter": 48
+    },
+    {
+      "index": 15,
+      "id": 56007,
+      "position": 48,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 48,
+      "cacheAfter": 49
+    },
+    {
+      "index": 16,
+      "id": 1773,
+      "position": 49,
+      "append": true,
+      "processed": 1,
+      "cacheBefore": 49,
+      "cacheAfter": 50
+    },
+    {
+      "index": 17,
+      "id": 151645,
+      "stop": "EOS",
+      "append": false,
+      "length": 50
+    }
+  ],
+  "answer": "我是来自阿里云的超大规模语言模型，我叫通义千问。",
+  "stopReason": "EOS",
+  "appendCalls": 17,
+  "logitChecks": 2582912,
+  "layerChecks": 731136,
+  "cacheChecks": 13824,
+  "renderSources": 1584,
+  "fixtures": [
+    {
+      "id": 151645,
+      "condition": "EOS",
+      "appendCalls": 0,
+      "testFixture": true
+    },
+    {
+      "id": 151643,
+      "condition": "END_OF_TEXT",
+      "appendCalls": 0,
+      "testFixture": true
+    },
+    {
+      "id": 1773,
+      "condition": "MAX_NEW",
+      "appendCalls": 0,
+      "testFixture": true
+    },
+    {
+      "id": 1773,
+      "condition": "ordinary punctuation",
+      "appendCalls": 1,
+      "testFixture": true
+    }
+  ],
+  "prefillHashBefore": "371a63b6964dc3bb2b7b2adeaf83aa10e1e2aff84d9d9df0e8c984e7a411daa0",
+  "prefillHashAfter": "371a63b6964dc3bb2b7b2adeaf83aa10e1e2aff84d9d9df0e8c984e7a411daa0",
+  "independentEmitTokenUnchanged": true,
+  "lmBinding": {
+    "verified": true,
+    "tied": true,
+    "tensor": "embedding",
+    "evidence": "Qwen2.logits(row): matvec(row.final.out, this.embedding)"
+  }
+}

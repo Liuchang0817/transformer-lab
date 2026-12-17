@@ -16,7 +16,7 @@ export const LAYER_MODULES={
 export function getPrefillLayerContext(o){return o.record?.cache?.phase==='Prefill'?getTransformerLayerContext(o):null;}
 
 // The caller supplies a complete position-aligned trace, including past rows for Decode.
-// This adapter never executes or schedules inference; only Prefill is connected to UI here.
+// This adapter never executes or schedules inference; the shared renderer supports both Prefill and Decode.
 export function getTransformerLayerContext({record,position,layerIndex,config,norms,tokenById=String}){
  if(!['Prefill','Decode'].includes(record?.cache?.phase)||!Array.isArray(record.rows)||!Array.isArray(record.ids)||record.rows.length!==record.ids.length||!config||!Number.isInteger(position)||position<0||position>=record.ids.length||!Number.isInteger(layerIndex)||layerIndex<0||layerIndex>=config.layers)return null;
  const row=record.rows[position],r=row?.layers?.[layerIndex];
@@ -34,8 +34,10 @@ export function getTransformerLayerContext({record,position,layerIndex,config,no
 const fmt=x=>Number(x.toPrecision(4)).toString();
 const scalar=(x,role,dim=0)=>`<code data-pl-value="${x}" data-pl-role="${role}" data-pl-dim="${dim}" title="真实值 ${x}">${fmt(x)}</code>`;
 const vector=(x,role,count=3)=>`<span class="pl-vector">[${Array.from(x.subarray(0,count),(v,i)=>scalar(v,role,i)).join(', ')}<span>, …</span>]</span>`;
-export function renderPrefillLayer(o){
- const {config:c,view:v}=o,m=getPrefillLayerContext({...o,position:v.row,layerIndex:v.layer??0});
+export function renderPrefillLayer(o){return renderLayer(o,getPrefillLayerContext);}
+export function renderTransformerLayer(o){return renderLayer(o,getTransformerLayerContext);}
+function renderLayer(o,adapt){
+ const {config:c,view:v}=o,m=adapt({...o,position:v.row,layerIndex:v.layer??0});
  if(!m)return '<p role="status">等待同一次 Prefill 的完整 Layer 记录，不使用示例数据补齐。</p>';
  const l=m.layerIndex,r=m.record,shape=`1 × ${c.width}`,selected=LAYER_MODULES[v.summary]?v.summary:'attention';
  const summaries={
@@ -51,12 +53,12 @@ export function renderPrefillLayer(o){
  const sum=(text,out,role,module,page)=>`<button type="button" class="pl-path-node pl-sum-node" data-pl-residual="${module}" data-pl-page="${page}"><strong>＋</strong><small>${text}</small><span>${scalar(out[0],role)}</span><em>[${shape}]</em></button>`;
  return `<style>${PREFILL_LAYER_CSS}</style><article class="pl-overview" data-pl-ready="true" data-pl-layer="${l}" data-pl-position="${v.row}" data-pl-record="${m.recordId}">
  <div class="pl-layer-label"><strong>选择查看的 Layer</strong><span>当前查看：Layer ${l+1} / ${c.layers}</span><small>自由查看，无需逐层完成</small></div><nav class="pl-layers" aria-label="自由选择 Transformer Layer">${Array.from({length:c.layers},(_,i)=>`<button type="button" data-pf-layer="${i}" aria-pressed="${i===l}" aria-label="Layer ${i+1}">${String(i+1).padStart(2,'0')}</button>`).join('')}</nav>
- <div class="pl-lesson-layout"><div class="pl-primary"><section class="pl-path-section" aria-label="当前 Layer 完整计算路径"><h2>一层 Transformer，怎样更新当前 Token 的表示？</h2><p class="pl-note">追踪 Position ${v.row}「${esc(m.token.label)}」；本层对完整 Prompt 的 ${m.T} 个位置进行计算，Attention 仅汇总当前位置及之前的信息。</p><div class="pl-path">
+ <div class="pl-lesson-layout"><div class="pl-primary"><section class="pl-path-section" aria-label="当前 Layer 完整计算路径"><h2>一层 Transformer，怎样更新当前 Token 的表示？</h2><p class="pl-note">追踪 Position ${v.row}「${esc(m.token.label)}」；${m.phase==='Decode'?`本轮只计算新增 Position ${v.row}，读取历史 K/V，没有重跑完整 Prompt。`:`本层对完整 Prompt 的 ${m.T} 个位置进行计算，Attention 仅汇总当前位置及之前的信息。`}</p><div class="pl-path">
  ${endpoint('Layer 输入 X',m.input,'input')}${arrow}${node('rms','RMSNorm<br>注意力前',m.rms.output,'rms1Out',c.width)}${arrow}${node('attention','Self-Attention',m.projection,'projected',c.width)}${arrow}${sum('X + O = R',m.residual,'residual','attention',6)}${arrow}${node('ffnRms','RMSNorm<br>FFN 前',m.ffnRms.output,'rms2Out',c.width)}${arrow}${node('swiglu','SwiGLU FFN',r.compressed,'compressed',`${c.intermediate} → ${c.width}`)}${arrow}${sum('R + F = Y',m.output,'output','swiglu',4)}${arrow}${endpoint('Layer 输出 Y',m.output,'output')}
  <div class="pl-bypass pl-bypass-attn">原始 X 沿直接路径保留 ──→ X + O</div><div class="pl-bypass pl-bypass-ffn">R 沿直接路径保留 ──→ R + F</div></div></section>
 <section class="pl-selected"><header><div><small>当前模块摘要</small><h2>${d.title}</h2></div><nav class="pl-module-selectors" aria-label="选择当前模块摘要">${Object.entries(LAYER_MODULES).map(([id,mod])=>`<button type="button" data-pf-summary="${id}" aria-pressed="${selected===id}">${mod.title}</button>`).join('')}</nav><button type="button" class="button primary" data-pf-module="${selected}">展开完整计算 →</button></header><div class="pl-summary-body"><div><h3>输入 / 输出</h3><p>当前 Token 行 · [${shape}]</p><div>输入 ${vector(d.input,d.ir)}</div><div>输出 ${vector(d.output,d.or)}</div>${selected==='swiglu'?`<p>中间特征 ${c.intermediate} 维</p>`:''}</div><div><h3>这一步做什么？</h3><div class="pl-summary-formula">${d.formula}</div><p>${d.purpose}</p>${selected==='attention'?'<button type="button" class="text-button" data-pf-module="attention-summary">查看完整权重行与 Value 汇总 ↗</button>':''}</div><div><h3>对应的真实计算</h3><div>${d.detail}</div></div></div></section></div>
- <aside class="pl-aside"><section class="pl-relations"><h2>层间关系</h2>${l>0?`<button type="button" data-pf-layer="${l-1}">Layer ${l} 输出<br><small>d0 ${fmt(m.previousOutput[0])}</small></button>`:'<div>Token Embedding<br><small>第一层的真实输入</small></div>'}<span>↓ 与本层输入一致</span><strong>Layer ${l+1} · 当前</strong><span>↓ 输出交给下一层</span>${l<c.layers-1?`<button type="button" data-pf-layer="${l+1}">Layer ${l+2} 输入<br><small>d0 ${fmt(m.nextInput[0])}</small></button>`:'<div>Final RMSNorm<br><small>末层输出的后续计算</small></div>'}</section>${renderPrefillCache(o,{compact:true})}</aside></div>
- <p class="pl-note">向量仅列前 3 项，路径节点仅列 d0；完整隐藏维 ${c.width}、FFN 中间维 ${c.intermediate}。记录 #${m.recordId} 只读查看，切层与展开不重跑推理。</p></article>`;
+ <aside class="pl-aside"><section class="pl-relations"><h2>层间关系</h2>${l>0?`<button type="button" data-pf-layer="${l-1}">Layer ${l} 输出<br><small>d0 ${fmt(m.previousOutput[0])}</small></button>`:'<div>Token Embedding<br><small>第一层的真实输入</small></div>'}<span>↓ 与本层输入一致</span><strong>Layer ${l+1} · 当前</strong><span>↓ 输出交给下一层</span>${l<c.layers-1?`<button type="button" data-pf-layer="${l+1}">Layer ${l+2} 输入<br><small>d0 ${fmt(m.nextInput[0])}</small></button>`:'<div>Final RMSNorm<br><small>末层输出的后续计算</small></div>'}</section>${o.renderCacheBrief?o.renderCacheBrief(o):renderPrefillCache(o,{compact:true})}</aside></div>
+ <p class="pl-note">向量仅列前 3 项，路径节点仅列 d0；完整隐藏维 ${c.width}、FFN 中间维 ${c.intermediate}。${m.phase} 记录 #${m.recordId} 只读查看，切层与展开不重跑推理。</p></article>`;
 }
 
 export const PREFILL_LAYER_CSS=`

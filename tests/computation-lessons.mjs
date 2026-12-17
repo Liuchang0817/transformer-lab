@@ -38,6 +38,8 @@ import * as prefillAttention from '../prefill-attention.js';
 import * as prefillFlow from '../prefill-flow.js';
 import * as prefillInput from '../prefill-input.js';
 import * as prefillKv from '../prefill-kv.js';
+import * as generationFlow from '../generation-flow.js';
+import * as generationLesson from '../generation-lesson.js';
 import * as prefillCompletion from '../prefill-completion.js';
 
 const base = new URL('../', import.meta.url);
@@ -216,7 +218,7 @@ source += '\nglobalThis.acceptance = { get state() { return state; }, go, naviga
 source += '\nglobalThis.interactions = {startPlayback,stopPlayback,readLinear,readCache,applySetting,resetModel,generate, get playbackMode(){return playbackMode;}, installWorker(callback){worker={postMessage(message){const pending=workerPending;workerPending=undefined;Promise.resolve(callback(message)).then(pending.resolve,pending.reject);}};}};';
 source=source.replace('questionLesson = fixture.questionLesson;', 'questionLesson = fixture.questionLesson; tokenizationData = prepareTokenization(QUESTION,questionLesson,tokenizer);');
 const timers=new Map();let timerId=0;
-const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...probabilityModule, ...autoregressiveModule, ...inferenceJourney, ...prefillLayer, ...prefillAttention, ...prefillFlow, ...prefillInput, ...prefillKv, ...prefillCompletion, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
+const context = vm.createContext({ ...engine, ...lesson, ...computation, ...tokenModule, ...tokenizationLesson, ...navigation, ...embeddingIntro, ...embeddingContinuation, ...rmsnormLesson, ...ffnRmsnormLesson, ...swigluLessonModule, ...finalLogitsModule, ...probabilityModule, ...autoregressiveModule, ...inferenceJourney, ...prefillLayer, ...prefillAttention, ...prefillFlow, ...prefillInput, ...prefillKv, ...prefillCompletion, ...generationFlow, ...generationLesson, ...learning, ...workbench, ...teaching, LEARNING_CONTENT, createMatrixWorkbench,lessonStep,createLessonMotion,createDOMLesson,ATTENTION_COURSE,attentionPlan,createAttentionLesson,
   setTimeout(callback){timers.set(++timerId,callback);return timerId;},clearTimeout(id){timers.delete(id);},
   createFlow: () => () => {}, modelJSON() { throw new Error('unexpected network'); }, URL,
   document: { head:{insertAdjacentHTML(){}}, documentElement:{dataset:{},classList:{toggle(){}}}, getElementById: element, addEventListener(event,callback) {if(event==='click')clicks.push(callback);if(event==='change')changes.push(callback);}, querySelectorAll: () => [] },
